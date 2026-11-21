@@ -244,6 +244,39 @@ export function CollaborativeWhiteboard({
   const [stampTab, setStampTab] = useState<'stamps' | 'emojis'>('stamps');
   const [laserPos, setLaserPos] = useState<{ x: number; y: number } | null>(null);
 
+  // Offline resilience & stroke buffering
+  const [isWhiteboardOffline, setIsWhiteboardOffline] = useState<boolean>(false);
+  const offlineStrokeQueueRef = useRef<StrokeElement[]>([]);
+
+  useEffect(() => {
+    const handleOff = () => setIsWhiteboardOffline(true);
+    const handleOn = () => {
+      setIsWhiteboardOffline(false);
+      // Flush queued strokes to room channel when network reconnects
+      if (channelRef.current && offlineStrokeQueueRef.current.length > 0) {
+        offlineStrokeQueueRef.current.forEach((st) => {
+          try {
+            channelRef.current.send({
+              type: 'broadcast',
+              event: 'stroke-added',
+              payload: st,
+            });
+          } catch (_) {}
+        });
+        offlineStrokeQueueRef.current = [];
+      }
+    };
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsWhiteboardOffline(true);
+    }
+    window.addEventListener('offline', handleOff);
+    window.addEventListener('online', handleOn);
+    return () => {
+      window.removeEventListener('offline', handleOff);
+      window.removeEventListener('online', handleOn);
+    };
+  }, []);
+
   // Inline text editing state (NO browser window.prompt!)
   const [inlineTextState, setInlineTextState] = useState<{ x: number; y: number; value: string } | null>(null);
 
@@ -789,11 +822,15 @@ export function CollaborativeWhiteboard({
     redoStackRef.current = [];
 
     if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'stroke-added',
-        payload: currentStrokeRef.current,
-      });
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        offlineStrokeQueueRef.current.push(currentStrokeRef.current);
+      } else {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'stroke-added',
+          payload: currentStrokeRef.current,
+        });
+      }
     }
 
     currentStrokeRef.current = null;
@@ -1019,9 +1056,15 @@ export function CollaborativeWhiteboard({
           ) : (
             <>
               <span className="flex items-center gap-1.5 text-xs font-black text-dark tracking-tight">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse border border-dark" />
-                Interactive Whiteboard
+                <span className={`w-2.5 h-2.5 rounded-full ${isWhiteboardOffline ? 'bg-amber-400 animate-ping' : 'bg-emerald-500 animate-pulse'} border border-dark`} />
+                {isWhiteboardOffline ? 'Offline Board (Drawing Locally)' : 'Interactive Whiteboard'}
               </span>
+
+              {isWhiteboardOffline && (
+                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] font-black uppercase text-amber-950 bg-amber-400 px-2 py-0.5 rounded-md border border-dark shadow-[1px_1px_0px_#060E1C] animate-pulse">
+                  ⚡ Auto-syncs on WiFi
+                </span>
+              )}
 
               {role === 'tutor' && (
                 <button

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Syne, DM_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FloatingQuickChat from "@/components/marketing/FloatingQuickChat";
+import { OfflineStatusIndicator } from "@/components/offline/OfflineStatusIndicator";
 
 const syne = Syne({
   variable: "--font-syne",
@@ -244,6 +245,7 @@ export default function RootLayout({
       <body suppressHydrationWarning className="min-h-full flex flex-col antialiased">
         {children}
         <FloatingQuickChat />
+        <OfflineStatusIndicator />
         <script
           dangerouslySetInnerHTML={{
             __html: `

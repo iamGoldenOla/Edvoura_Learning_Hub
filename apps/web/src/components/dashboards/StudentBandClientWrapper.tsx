@@ -13,6 +13,7 @@ import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
 import { CelebrationBanner } from '@/components/ui/CelebrationBanner';
 import { StudentSkillHeatmap } from '@/components/dashboards/student/StudentSkillHeatmap';
+import { EdvouraOfflineBackpack } from '@/components/offline/EdvouraOfflineBackpack';
 
 const bandCopy = {
   '1-3': {
@@ -185,6 +186,9 @@ export default function StudentBandClientWrapper({
             </div>
           </div>
         </div>
+
+        {/* 🎒 EDVOURA OFFLINE BACKPACK */}
+        <EdvouraOfflineBackpack grade="grade-2" region="NG" />
 
         {/* 🗺️ VISUAL TOPIC MASTERY HEATMAP & SKILL MATRIX */}
         <StudentSkillHeatmap />
@@ -479,6 +483,9 @@ export default function StudentBandClientWrapper({
           <StatCard label="Attendance" value={formatPercent(dashboard.stats.attendanceRate)} icon={Target} color="bg-amber-100" />
         </div>
       </div>
+
+      {/* 🎒 EDVOURA OFFLINE BACKPACK */}
+      <EdvouraOfflineBackpack grade={band === '4-6' ? 'grade-4' : 'grade-8'} region="NG" />
 
       <section className="grid grid-cols-1 gap-6 sm:gap-8 xl:grid-cols-12">
         <div className="space-y-6 sm:space-y-8 xl:col-span-8">
