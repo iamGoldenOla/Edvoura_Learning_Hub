@@ -1,17 +1,64 @@
 {
+  "id": "com.edvoura.learninghub",
   "name": "Edvoura Learning Hub",
   "short_name": "Edvoura",
   "description": "Comprehensive K-12 learning portal with official curriculum lesson notes, practice quizzes, and interactive 3D learning games.",
   "start_url": "/dash/student",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#060E1C",
   "theme_color": "#F5C518",
+  "categories": ["education", "productivity", "kids"],
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Student Dashboard",
+      "url": "/dash/student",
+      "description": "Access today's missions and quizzes",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "3D & VR Lab",
+      "url": "/dash/student/3d-lab",
+      "description": "Explore 3D science and anatomy models",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Offline Learning Station",
+      "url": "/offline",
+      "description": "Learn with zero internet connection",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

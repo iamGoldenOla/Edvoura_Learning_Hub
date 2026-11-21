@@ -3,6 +3,7 @@ import { Syne, DM_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FloatingQuickChat from "@/components/marketing/FloatingQuickChat";
 import { OfflineStatusIndicator } from "@/components/offline/OfflineStatusIndicator";
+import { PWAInstallConnector } from "@/components/pwa/PWAInstallConnector";
 
 const syne = Syne({
   variable: "--font-syne",
@@ -236,7 +237,12 @@ export default function RootLayout({
     >
       <head>
         <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#F5C518" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Edvoura" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdGraph) }}
@@ -246,6 +252,7 @@ export default function RootLayout({
         {children}
         <FloatingQuickChat />
         <OfflineStatusIndicator />
+        <PWAInstallConnector variant="banner" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

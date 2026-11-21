@@ -14,6 +14,7 @@ import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
 import { CelebrationBanner } from '@/components/ui/CelebrationBanner';
 import { StudentSkillHeatmap } from '@/components/dashboards/student/StudentSkillHeatmap';
 import { EdvouraOfflineBackpack } from '@/components/offline/EdvouraOfflineBackpack';
+import { PWAInstallConnector } from '@/components/pwa/PWAInstallConnector';
 
 const bandCopy = {
   '1-3': {
@@ -145,9 +146,12 @@ export default function StudentBandClientWrapper({
 
         <header className="bg-white border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[40px] p-5 sm:p-8 md:p-12 shadow-[6px_6px_0px_#060E1C] sm:shadow-[12px_12px_0px_#060E1C] flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 w-full min-w-0">
           <div className="text-center md:text-left min-w-0">
-            <h1 className="text-3xl sm:text-4xl md:text-6xl font-heading font-black text-dark tracking-tight leading-none break-words">
-              Hi, {dashboard.profile.fullName?.split(' ')[0] || 'Explorer'}! 👋
-            </h1>
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <h1 className="text-3xl sm:text-4xl md:text-6xl font-heading font-black text-dark tracking-tight leading-none break-words">
+                Hi, {dashboard.profile.fullName?.split(' ')[0] || 'Explorer'}! 👋
+              </h1>
+              <PWAInstallConnector variant="button" />
+            </div>
             <p className="mt-3 sm:mt-4 text-base sm:text-xl md:text-2xl font-bold text-dark/60 italic break-words">Ready for your magic missions today?</p>
           </div>
           <div className="flex gap-3 sm:gap-4 flex-wrap justify-center min-w-0 w-full md:w-auto">
@@ -466,14 +470,17 @@ export default function StudentBandClientWrapper({
       />
 
       <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[28px] bg-white shadow-[6px_6px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
-        <div className="p-4 sm:p-5 md:p-8 border-b-[3px] sm:border-b-[4px] border-dark bg-yellow/20">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-dark/60 mb-2">{copy.label}</p>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.92] text-dark break-words">
-            Hello, {dashboard.profile.fullName ?? 'Student'}
-          </h1>
-          <p className="mt-4 text-sm md:text-base font-bold text-dark/70 max-w-xl">
-            {copy.subtitle}
-          </p>
+        <div className="p-4 sm:p-5 md:p-8 border-b-[3px] sm:border-b-[4px] border-dark bg-yellow/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-dark/60 mb-2">{copy.label}</p>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.92] text-dark break-words">
+              Hello, {dashboard.profile.fullName ?? 'Student'}
+            </h1>
+            <p className="mt-4 text-sm md:text-base font-bold text-dark/70 max-w-xl">
+              {copy.subtitle}
+            </p>
+          </div>
+          <PWAInstallConnector variant="button" />
         </div>
         
         <div className="p-4 sm:p-8 bg-off-white grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
