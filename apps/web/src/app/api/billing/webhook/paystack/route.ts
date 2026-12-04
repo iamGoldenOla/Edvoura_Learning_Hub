@@ -7,17 +7,25 @@ export async function POST(request: Request) {
     const body = await request.text();
     const signature = request.headers.get('x-paystack-signature');
 
-    if (!signature) {
-      return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
+    const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET || process.env.PAYSTACK_LIVE_SECRET_KEY_EDVOURA || process.env.PAYSTACK_SECRET_KEY || '';
+    if (!webhookSecret) {
+      console.error('Paystack billing webhook rejected: webhook secret is not configured');
+      return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 500 });
     }
 
-    const webhookSecret = process.env.PAYSTACK_LIVE_SECRET_KEY_EDVOURA || process.env.PAYSTACK_SECRET_KEY || '';
+    if (!signature) {
+      return NextResponse.json({ error: 'Missing signature' }, { status: 401 });
+    }
+
     const hash = crypto
       .createHmac('sha512', webhookSecret)
       .update(body)
       .digest('hex');
 
-    if (hash !== signature) {
+    const expectedBuf = Buffer.from(hash, 'utf8');
+    const actualBuf = Buffer.from(signature, 'utf8');
+
+    if (expectedBuf.length !== actualBuf.length || !crypto.timingSafeEqual(expectedBuf, actualBuf)) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
 

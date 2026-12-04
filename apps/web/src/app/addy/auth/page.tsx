@@ -67,14 +67,24 @@ export default function AdminAuthPage() {
 
         <form action={mode === 'signin' ? signInAction : signUpAction} className="mt-4 space-y-4">
           {mode === 'signup' ? (
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Full name</label>
-              <input
-                name="fullName"
-                required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
+            <>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">Full name</label>
+                <input
+                  name="fullName"
+                  required
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">Bootstrap Token (if not signed in as Admin)</label>
+                <input
+                  name="bootstrapToken"
+                  type="password"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </>
           ) : null}
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>

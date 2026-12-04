@@ -10,17 +10,25 @@ export async function POST(request: Request) {
 
   const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET || process.env.PAYSTACK_LIVE_SECRET_KEY_EDVOURA || process.env.PAYSTACK_SECRET_KEY || '';
   if (!webhookSecret) {
-    console.warn('PAYSTACK_WEBHOOK_SECRET/SECRET_KEY not set — skipping signature verification in dev mode');
-  } else {
-    const hash = crypto
-      .createHmac('sha512', webhookSecret)
-      .update(rawBody)
-      .digest('hex');
+    console.error('Paystack webhook rejected: webhook secret is not configured');
+    return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 500 });
+  }
 
-    if (hash !== signature) {
-      console.warn('Paystack webhook signature verification failed');
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
-    }
+  if (!signature) {
+    return NextResponse.json({ error: 'Missing signature' }, { status: 401 });
+  }
+
+  const hash = crypto
+    .createHmac('sha512', webhookSecret)
+    .update(rawBody)
+    .digest('hex');
+
+  const expectedBuf = Buffer.from(hash, 'utf8');
+  const actualBuf = Buffer.from(signature, 'utf8');
+
+  if (expectedBuf.length !== actualBuf.length || !crypto.timingSafeEqual(expectedBuf, actualBuf)) {
+    console.warn('Paystack webhook signature verification failed');
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
   }
 
   let event: any;

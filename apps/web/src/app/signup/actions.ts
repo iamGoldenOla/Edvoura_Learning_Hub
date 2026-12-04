@@ -56,6 +56,10 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       return { error: 'Please select a role' }
     }
 
+    if (role !== 'student' && role !== 'parent' && role !== 'tutor') {
+      return { error: 'Invalid signup role selected' }
+    }
+
     const parsedGrade = Number.parseInt(selectedGrade, 10)
     const gradeLevelCode =
       Number.isFinite(parsedGrade) && parsedGrade >= 1 && parsedGrade <= 12

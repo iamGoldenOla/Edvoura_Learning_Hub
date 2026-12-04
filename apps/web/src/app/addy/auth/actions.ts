@@ -1,9 +1,30 @@
 'use server'
 
+import crypto from 'crypto'
 import { redirect } from 'next/navigation'
 import { createClient as createAdminSupabaseClient } from '@supabase/supabase-js'
 
 import { createClient } from '@/utils/supabase/server'
+
+function verifyBootstrapToken(submittedToken: string): boolean {
+  const configuredToken = (process.env.ADMIN_BOOTSTRAP_TOKEN || process.env.ADMIN_INVITE_TOKEN || '').trim()
+  const candidate = submittedToken.trim()
+  if (!configuredToken || !candidate) return false
+  const a = Buffer.from(configuredToken, 'utf8')
+  const b = Buffer.from(candidate, 'utf8')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+
+async function isVerifiedExistingAdmin(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user) return false
+  const { data: roles } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .is('revoked_at', null)
+  return (roles ?? []).some((r) => r.role === 'admin' || r.role === 'super_admin')
+}
 
 export type FormState = {
   error?: string
@@ -74,16 +95,21 @@ export async function adminSignIn(_: FormState, formData: FormData): Promise<For
   // Security Gate Verification
   const { data: { user } } = await supabase.auth.getUser()
   if (user) {
-    const assignedCode = (user.user_metadata?.unique_code as string | undefined || '').trim().toUpperCase();
-    if (assignedCode && assignedCode !== uniqueCodeInput) {
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .is('revoked_at', null)
+    const isAdmin = (roles ?? []).some((r) => r.role === 'admin' || r.role === 'super_admin')
+    if (!isAdmin) {
       await supabase.auth.signOut()
-      return { error: 'Invalid Admin Unique Access Pass Code. Authentication rejected.' }
+      return { error: 'Forbidden: verified administrator role required.' }
     }
 
-    if (!assignedCode) {
-      await supabase.auth.updateUser({
-        data: { ...user.user_metadata, unique_code: uniqueCodeInput }
-      })
+    const assignedCode = (user.user_metadata?.unique_code as string | undefined || '').trim().toUpperCase();
+    if (!assignedCode || assignedCode !== uniqueCodeInput) {
+      await supabase.auth.signOut()
+      return { error: 'Invalid Admin Unique Access Pass Code. Authentication rejected.' }
     }
   }
 
@@ -93,6 +119,16 @@ export async function adminSignIn(_: FormState, formData: FormData): Promise<For
 export async function adminSignUp(_: FormState, formData: FormData): Promise<FormState> {
   const supabase = await createClient()
 
+  const bootstrapToken = ((formData.get('bootstrapToken') as string | null) ?? '').trim()
+  const authorizedBySession = await isVerifiedExistingAdmin(supabase)
+  const authorizedByToken = verifyBootstrapToken(bootstrapToken)
+
+  if (!authorizedBySession && !authorizedByToken) {
+    return {
+      error: 'Admin registration is locked. Sign in as an existing verified admin or provide a valid bootstrap token.',
+    }
+  }
+
   const fullName = ((formData.get('fullName') as string | null) ?? '').trim()
   const email = ((formData.get('email') as string | null) ?? '').trim().toLowerCase()
   const password = formData.get('password') as string
@@ -101,83 +137,30 @@ export async function adminSignUp(_: FormState, formData: FormData): Promise<For
     return { error: 'Full name, email and password are required' }
   }
 
-  const uniqueCode = generateGuaranteedUniqueCode(fullName, 'admin')
   const adminClient = getAdminClient()
-
-  if (adminClient) {
-    const { data: adminUserData, error: adminCreateErr } = await adminClient.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: fullName,
-        role: 'admin',
-        unique_code: uniqueCode,
-      },
-    })
-
-    if (!adminCreateErr && adminUserData?.user) {
-      const userId = adminUserData.user.id
-      await supabase.from('user_roles').insert({ user_id: userId, role: 'admin' })
-      await supabase.from('admin_profiles').insert({ user_id: userId, full_name: fullName, access_level: 'super_admin' })
-
-      await supabase.auth.signInWithPassword({ email, password })
-      return {
-        pendingVerification: true,
-        fullName,
-        email,
-        role: 'admin',
-        uniqueCode,
-      }
-    }
+  if (!adminClient) {
+    return { error: 'Admin provisioning requires server configuration.' }
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.edvouralearninghub.com'
-  const { data, error } = await supabase.auth.signUp({
+  const uniqueCode = generateGuaranteedUniqueCode(fullName, 'admin')
+  const { data: adminUserData, error: adminCreateErr } = await adminClient.auth.admin.createUser({
     email,
     password,
-    options: {
-      emailRedirectTo: `${siteUrl}/addy`,
-      data: {
-        full_name: fullName,
-        role: 'admin',
-        unique_code: uniqueCode,
-      },
+    email_confirm: true,
+    user_metadata: {
+      full_name: fullName,
+      role: 'admin',
+      unique_code: uniqueCode,
     },
   })
 
-  if (error) {
-    if (error.message.toLowerCase().includes('error sending confirmation email') || error.message.toLowerCase().includes('confirmation email')) {
-      const signInRes = await supabase.auth.signInWithPassword({ email, password })
-      if (!signInRes.error) {
-        return {
-          pendingVerification: true,
-          fullName,
-          email,
-          role: 'admin',
-          uniqueCode,
-        }
-      }
-      return {
-        error: 'Email confirmation is active in your Supabase Auth project. Please go to Supabase Dashboard -> Authentication -> Sign In / Providers -> Email -> Toggle OFF "Confirm email" to complete registration instantly.',
-      }
-    }
-    return { error: error.message }
+  if (adminCreateErr || !adminUserData?.user) {
+    return { error: adminCreateErr?.message || 'Failed to create admin account.' }
   }
 
-  if (data.user) {
-    await supabase.from('user_roles').insert({ user_id: data.user.id, role: 'admin' })
-    await supabase.from('admin_profiles').insert({ user_id: data.user.id, full_name: fullName, access_level: 'super_admin' })
-
-    await supabase.auth.signInWithPassword({ email, password })
-    return {
-      pendingVerification: true,
-      fullName,
-      email,
-      role: 'admin',
-      uniqueCode,
-    }
-  }
+  const userId = adminUserData.user.id
+  await adminClient.from('user_roles').upsert({ user_id: userId, role: 'admin' })
+  await adminClient.from('admin_profiles').upsert({ user_id: userId, full_name: fullName, access_level: 'admin' })
 
   return {
     pendingVerification: true,

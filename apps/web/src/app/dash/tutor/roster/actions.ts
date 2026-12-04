@@ -1,12 +1,49 @@
 'use server';
 
+import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 
-export async function updateStudentPersonalLink(studentId: string, joinUrl: string, hostUrl: string) {
+async function requireTutorOrAdmin() {
   const supabase = await createClient();
-  
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error('Unauthorized: authentication required');
+  }
+
+  const { data: roleRows, error: roleError } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .is('revoked_at', null);
+
+  if (roleError) {
+    throw new Error('Failed to verify caller role');
+  }
+
+  const allowed = (roleRows ?? []).some((row) =>
+    row.role === 'tutor' || row.role === 'admin' || row.role === 'super_admin'
+  );
+
+  if (!allowed) {
+    throw new Error('Forbidden: tutor or admin role required');
+  }
+
+  return { supabase, user };
+}
+
+function generateOneTimePassword(): string {
+  return crypto.randomBytes(24).toString('base64url');
+}
+
+export async function updateStudentPersonalLink(studentId: string, joinUrl: string, hostUrl: string) {
+  const { supabase } = await requireTutorOrAdmin();
+
   const { error } = await supabase
     .from('student_profiles')
     .update({
@@ -31,6 +68,7 @@ export async function quickOnboardPupil(data: {
   scheduleNotes?: string;
 }) {
   try {
+    await requireTutorOrAdmin();
     const { fullName, gradeLevel, meetUrl, parentEmail, scheduleNotes } = data;
 
     // Fetch matching grade level
@@ -58,14 +96,15 @@ export async function quickOnboardPupil(data: {
     if (existingProfiles && existingProfiles.length > 0) {
       studentUserId = existingProfiles[0].id;
     } else {
-      // Create user in auth
+      // Create user in auth with cryptographically random one-time password
       const { data: newUser, error: createErr } = await supabaseAdmin.auth.admin.createUser({
         email: sanitizedEmail,
-        password: 'EdvouraPupil2026!',
+        password: generateOneTimePassword(),
         email_confirm: true,
         user_metadata: {
           full_name: fullName.trim(),
           role: 'student',
+          onboarding_password_reset_required: true,
         },
       });
 
@@ -104,10 +143,11 @@ export async function quickOnboardPupil(data: {
       if (!parentId) {
         const { data: newParent } = await supabaseAdmin.auth.admin.createUser({
           email: parentEmail.trim().toLowerCase(),
-          password: 'EdvouraParent2026!',
+          password: generateOneTimePassword(),
           email_confirm: true,
           user_metadata: {
             role: 'parent',
+            onboarding_password_reset_required: true,
           },
         });
         if (newParent?.user) {

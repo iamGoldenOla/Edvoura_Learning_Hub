@@ -82,15 +82,26 @@ export default function EddyAuthPage() {
 
         <form action={mode === 'signin' ? signInAction : signUpAction} className="mt-6 space-y-4">
           {mode === 'signup' ? (
-            <div>
-              <label className="block text-xs font-black uppercase text-dark">Full Name</label>
-              <input name="fullName"
-                type="text"
-                required
-                aria-label="Akinola Olujobi" placeholder="Akinola Olujobi"
-                className="mt-1.5 w-full rounded-xl border-[2px] border-dark px-4 py-3 text-xs font-bold text-dark focus:outline-none shadow-[2px_2px_0px_#000]"
-              />
-            </div>
+            <>
+              <div>
+                <label className="block text-xs font-black uppercase text-dark">Full Name</label>
+                <input name="fullName"
+                  type="text"
+                  required
+                  aria-label="Akinola Olujobi" placeholder="Akinola Olujobi"
+                  className="mt-1.5 w-full rounded-xl border-[2px] border-dark px-4 py-3 text-xs font-bold text-dark focus:outline-none shadow-[2px_2px_0px_#000]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase text-dark">Admin Bootstrap Token</label>
+                <input
+                  name="bootstrapToken"
+                  type="password"
+                  placeholder="Required unless signed in as admin"
+                  className="mt-1.5 w-full rounded-xl border-[2px] border-dark px-4 py-3 text-xs font-bold text-dark focus:outline-none shadow-[2px_2px_0px_#000]"
+                />
+              </div>
+            </>
           ) : null}
 
           <div>
