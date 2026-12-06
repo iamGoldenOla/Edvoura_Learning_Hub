@@ -9,6 +9,9 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 if (!supabaseUrl.startsWith('http://127.0.0.1:') && !supabaseUrl.startsWith('http://localhost:')) {
   throw new Error(`Refusing to run local E2E tests against non-local Supabase URL: ${supabaseUrl}`);
 }
+if (!anonKey || !serviceRoleKey) {
+  throw new Error('Missing NEXT_PUBLIC_SUPABASE_ANON_KEY or SUPABASE_SERVICE_ROLE_KEY in environment');
+}
 
 const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -329,6 +332,20 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
     }
     await tutorPage.waitForURL('**/dash/tutor**');
 
+    const studentCtx = await browser.newContext();
+    const studentPage = await studentCtx.newPage();
+    if (!studentCode) {
+      const student3bEmail = `synth.student.3b.${RUN_ID}@edvoura.test`;
+      await signupViaUi(studentPage, {
+        role: 'Student',
+        fullName: 'Synthetic Student ThreeB',
+        email: student3bEmail,
+        password: TEST_PASS,
+        studentGrade: '7',
+      });
+      await studentPage.waitForURL('**/dash/student**');
+    }
+
     // B. Tutor creates a Grade 7 Mathematics assignment on /dash/tutor/builder
     const assignmentTitle = `Synthetic Algebra Mission ${RUN_ID}`;
     await tutorPage.goto('/dash/tutor/builder');
@@ -337,22 +354,30 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
       await newAssignmentBtn.click();
     }
     await tutorPage.getByPlaceholder('Assignment title').fill(assignmentTitle);
-    const builderSelects = tutorPage.locator('select');
-    await builderSelects.nth(0).selectOption('Mathematics');
-    await builderSelects.nth(1).selectOption('grade_7');
+    const subjectSelect = tutorPage.locator('select').filter({ has: tutorPage.locator('option[value="Mathematics"]') }).first();
+    const gradeSelect = tutorPage.locator('select').filter({ has: tutorPage.locator('option[value="grade_7"]') }).first();
+    await subjectSelect.waitFor({ state: 'visible' });
+    await gradeSelect.waitFor({ state: 'visible' });
+    // Wait for initial loadBuilderData() hydration to populate default subject/grade before overriding
+    await expect(subjectSelect).not.toHaveValue('');
+    await expect(gradeSelect).not.toHaveValue('');
+    await subjectSelect.selectOption('Mathematics');
+    await gradeSelect.selectOption('grade_7');
+    await expect(subjectSelect).toHaveValue('Mathematics');
+    await expect(gradeSelect).toHaveValue('grade_7');
     await tutorPage.getByPlaceholder('Instructions for students').fill('Solve 2x + 4 = 10 cleanly.');
     await tutorPage.getByRole('button', { name: /publish assignment/i }).click();
-    await expect(tutorPage.getByText(/Assignment published and shared with/i)).toBeVisible();
+    await expect(tutorPage.getByText(/Assignment published and shared with/i).first()).toBeVisible();
 
-    // C. Student signs in, sees assignment, and submits response (+ storage upload)
-    const studentCtx = await browser.newContext();
-    const studentPage = await studentCtx.newPage();
-    await studentPage.goto('/login');
-    await studentPage.locator('input[name="email"]').fill(existingChildEmail);
-    await studentPage.locator('input[name="uniqueCode"]').fill(studentCode);
-    await studentPage.locator('input[name="password"]').fill(TEST_PASS);
-    await studentPage.getByRole('button', { name: /sign in/i }).click();
-    await studentPage.waitForURL('**/dash/student**');
+    // C. Student signs in (if using Test 1 student), sees assignment, and submits response (+ storage upload)
+    if (studentCode) {
+      await studentPage.goto('/login');
+      await studentPage.locator('input[name="email"]').fill(existingChildEmail);
+      await studentPage.locator('input[name="uniqueCode"]').fill(studentCode);
+      await studentPage.locator('input[name="password"]').fill(TEST_PASS);
+      await studentPage.getByRole('button', { name: /sign in/i }).click();
+      await studentPage.waitForURL('**/dash/student**');
+    }
 
     await studentPage.goto('/dash/student/assignments');
     const card = studentPage.locator('article', { hasText: assignmentTitle });
