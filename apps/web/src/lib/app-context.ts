@@ -368,7 +368,6 @@ async function getDirectStudentDashboardFromSupabase(
         .select('id, class_id, title, due_at, instructions, points_possible, status')
         .in('class_id', classIds)
         .neq('status', 'archived')
-        .neq('status', 'offline_resource')
         .order('created_at', { ascending: false })
     : { data: [] as Array<{ id: string; class_id: string; title: string; due_at: string | null; instructions: string | null; points_possible?: number | null; status?: string | null }> };
 
