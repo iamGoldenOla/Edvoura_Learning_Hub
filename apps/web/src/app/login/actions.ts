@@ -100,6 +100,20 @@ export async function login(prevState: FormState, formData: FormData): Promise<F
         await supabase.auth.signOut();
         return { error: `Invalid Unique Security Pass Code (${uniqueCodeInput}). Authentication failed. Your assigned Security Pass Code is: ${assignedCode}` };
       }
+
+      const { data: userRolesRows } = await supabase
+        .from('user_roles')
+        .select('role, revoked_at')
+        .eq('user_id', user.id);
+
+      if (
+        userRolesRows &&
+        userRolesRows.length > 0 &&
+        userRolesRows.every((r) => Boolean(r.revoked_at))
+      ) {
+        await supabase.auth.signOut();
+        return { error: 'Your account access has been removed. Please contact Edvoura Support.' };
+      }
     }
 
     revalidatePath('/', 'layout')

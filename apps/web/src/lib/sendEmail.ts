@@ -8,11 +8,13 @@ export async function sendDirectEmail({
   subject,
   html,
   from = 'Edvoura Learning Hub <support@edvouralearninghub.com>',
+  timeoutMs = 4000,
 }: {
   to: string;
   subject: string;
   html: string;
   from?: string;
+  timeoutMs?: number;
 }) {
   const apiKey = process.env.RESEND_API_KEY || process.env.EMAIL_API_KEY;
 
@@ -25,8 +27,12 @@ export async function sendDirectEmail({
     };
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
-    const res = await fetch('https://api.resend.com/emails', {
+    const resendEndpoint = process.env.RESEND_API_URL || 'https://api.resend.com/emails';
+    const res = await fetch(resendEndpoint, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -38,6 +44,7 @@ export async function sendDirectEmail({
         subject,
         html,
       }),
+      signal: controller.signal,
     });
 
     const data = await res.json();
@@ -54,7 +61,14 @@ export async function sendDirectEmail({
 
     return { success: true, id: data.id, to, subject };
   } catch (error) {
-    console.error('[EMAIL DISPATCH EXCEPTION]', error);
-    return { success: false, error: String(error) };
+    const isAbort = error instanceof Error && error.name === 'AbortError';
+    console.error('[EMAIL DISPATCH EXCEPTION]', isAbort ? `Timed out after ${timeoutMs}ms` : error);
+    return {
+      success: false,
+      reason: isAbort ? 'TIMEOUT' : 'FETCH_ERROR',
+      error: isAbort ? `Email dispatch timed out after ${timeoutMs}ms` : String(error),
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }

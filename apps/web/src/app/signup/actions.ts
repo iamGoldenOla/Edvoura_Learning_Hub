@@ -3,7 +3,46 @@
 import { createClient as createAdminSupabaseClient } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { sendDirectEmail } from '@/lib/sendEmail'
 import { type FormState } from '../login/actions'
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+async function sendParentSignupWelcomeEmailNonBlocking(params: {
+  role: string
+  email: string
+  fullName: string
+  uniqueCode: string
+}) {
+  if (params.role !== 'parent') return
+  try {
+    const safeName = escapeHtml((params.fullName || 'Parent').trim())
+    const safeCode = escapeHtml(params.uniqueCode)
+    await Promise.race([
+      sendDirectEmail({
+        to: params.email,
+        subject: 'Welcome to Edvoura Learning Hub — Your Parent Security Pass Code',
+        html: [
+          `<p>Hello <strong>${safeName}</strong>,</p>`,
+          `<p>Welcome to Edvoura Learning Hub! Your parent portal account has been created.</p>`,
+          `<p><strong>Your Security Pass Code:</strong> <code style="font-size:16px;padding:4px 8px;background:#f1f5f9;border-radius:6px;">${safeCode}</code></p>`,
+          `<p>Keep this pass code safe — you will need it each time you sign in to your Parent Dashboard.</p>`,
+        ].join('\n'),
+        timeoutMs: 4000,
+      }),
+      new Promise((resolve) => setTimeout(resolve, 4500)),
+    ])
+  } catch (err) {
+    console.warn('[PARENT SIGNUP EMAIL NON-BLOCKING ERROR]', err)
+  }
+}
 
 function getAdminClient() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -163,6 +202,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
 
       if (!adminCreateErr && adminUserData?.user) {
         await supabase.auth.signInWithPassword({ email, password })
+        await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
         return {
           pendingVerification: true,
           fullName,
@@ -186,6 +226,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       if (error.message.toLowerCase().includes('error sending confirmation email') || error.message.toLowerCase().includes('confirmation email')) {
         const signInRes = await supabase.auth.signInWithPassword({ email, password })
         if (!signInRes.error) {
+          await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
           return {
             pendingVerification: true,
             fullName,
@@ -200,6 +241,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     }
 
     await supabase.auth.signInWithPassword({ email, password })
+    await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
 
     return {
       pendingVerification: true,

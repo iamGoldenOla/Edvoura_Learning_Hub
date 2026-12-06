@@ -1,9 +1,11 @@
 'use server';
 
 import crypto from 'crypto';
+import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { sendDirectEmail } from '@/lib/sendEmail';
 
 async function requireTutorOrAdmin() {
   const supabase = await createClient();
@@ -39,6 +41,77 @@ async function requireTutorOrAdmin() {
 
 function generateOneTimePassword(): string {
   return crypto.randomBytes(24).toString('base64url');
+}
+
+async function resolveRequestOrigin(): Promise<string> {
+  try {
+    const hdrs = await headers();
+    const origin = hdrs.get('origin');
+    if (origin && /^https?:\/\//i.test(origin)) {
+      return origin.replace(/\/+$/, '');
+    }
+    const host = hdrs.get('x-forwarded-host') || hdrs.get('host');
+    if (host) {
+      const proto =
+        hdrs.get('x-forwarded-proto') ||
+        (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+      return `${proto}://${host}`.replace(/\/+$/, '');
+    }
+  } catch {
+    // Fall back to configured site URL outside active request headers
+  }
+  const fallback =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    'http://localhost:3000';
+  return fallback.replace(/\/+$/, '');
+}
+
+async function generateOneTimeSetupLink(email: string, origin: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+    type: 'recovery',
+    email,
+  });
+
+  if (error || !data?.properties) {
+    console.error('[PUPIL SETUP LINK ERROR]', error?.message || 'Missing link properties');
+    return null;
+  }
+
+  if (data.properties.hashed_token) {
+    return `${origin}/auth/callback?token_hash=${encodeURIComponent(
+      data.properties.hashed_token,
+    )}&type=recovery&next=${encodeURIComponent('/reset-password')}`;
+  }
+
+  return data.properties.action_link || null;
+}
+
+function isRealEmailAddress(raw?: string | null): raw is string {
+  if (!raw) return false;
+  const email = raw.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return false;
+  const domain = email.split('@')[1] || '';
+  if (
+    domain.endsWith('.local') ||
+    domain.endsWith('.internal') ||
+    domain.endsWith('.invalid') ||
+    domain === 'localhost' ||
+    email.startsWith('no-reply@') ||
+    email.startsWith('noreply@')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export async function updateStudentPersonalLink(studentId: string, joinUrl: string, hostUrl: string) {
@@ -84,8 +157,10 @@ export async function quickOnboardPupil(data: {
 
     // Check if user already exists
     const sanitizedEmail = `${fullName.toLowerCase().replace(/[^a-z0-9]/g, '')}.student@edvoura.com`;
-    
+
     let studentUserId: string | null = null;
+    let studentCreated = false;
+    let studentEmailForSetup: string | null = null;
 
     const { data: existingProfiles } = await supabaseAdmin
       .from('profiles')
@@ -113,6 +188,8 @@ export async function quickOnboardPupil(data: {
       }
 
       studentUserId = newUser.user.id;
+      studentCreated = true;
+      studentEmailForSetup = sanitizedEmail;
       await supabaseAdmin.from('user_roles').upsert({ user_id: studentUserId, role: 'student' });
     }
 
@@ -130,19 +207,24 @@ export async function quickOnboardPupil(data: {
         updated_at: new Date().toISOString(),
       });
 
-    // If parent email provided, link parent
-    if (parentEmail && parentEmail.includes('@')) {
+    // If real parent email provided, link parent and prepare Option A delivery
+    const cleanParentEmail = isRealEmailAddress(parentEmail)
+      ? parentEmail.trim().toLowerCase()
+      : null;
+    let parentCreated = false;
+
+    if (cleanParentEmail) {
       const { data: parentProfiles } = await supabaseAdmin
         .from('profiles')
         .select('id')
-        .eq('email', parentEmail.trim().toLowerCase())
+        .eq('email', cleanParentEmail)
         .limit(1);
 
       let parentId = parentProfiles?.[0]?.id;
 
       if (!parentId) {
         const { data: newParent } = await supabaseAdmin.auth.admin.createUser({
-          email: parentEmail.trim().toLowerCase(),
+          email: cleanParentEmail,
           password: generateOneTimePassword(),
           email_confirm: true,
           user_metadata: {
@@ -152,6 +234,7 @@ export async function quickOnboardPupil(data: {
         });
         if (newParent?.user) {
           parentId = newParent.user.id;
+          parentCreated = true;
           await supabaseAdmin.from('user_roles').upsert({ user_id: parentId, role: 'parent' });
           await supabaseAdmin.from('parent_profiles').upsert({ user_id: parentId });
         }
@@ -178,6 +261,79 @@ export async function quickOnboardPupil(data: {
       throw new Error('Student user ID could not be resolved');
     }
 
+    const requestOrigin = await resolveRequestOrigin();
+    const studentSetupLink =
+      studentCreated && studentEmailForSetup
+        ? await generateOneTimeSetupLink(studentEmailForSetup, requestOrigin)
+        : null;
+
+    let parentEmailStatus: {
+      attempted: boolean;
+      to: string | null;
+      sent: boolean;
+      reason: string | null;
+    } = {
+      attempted: false,
+      to: cleanParentEmail,
+      sent: false,
+      reason: cleanParentEmail ? 'NO_NEW_SETUP_LINKS' : 'NO_REAL_PARENT_EMAIL',
+    };
+
+    if (cleanParentEmail && (studentSetupLink || parentCreated)) {
+      const parentSetupLink = parentCreated
+        ? await generateOneTimeSetupLink(cleanParentEmail, requestOrigin)
+        : null;
+
+      if (studentSetupLink || parentSetupLink) {
+        const safeName = escapeHtml(fullName.trim());
+        const safeMeetUrl = escapeHtml(meetUrl.trim());
+        const sections: string[] = [
+          `<p>Hello,</p>`,
+          `<p>A learning profile for <strong>${safeName}</strong> (Grade ${Number(gradeLevel)}) has been created on Edvoura Learning Hub.</p>`,
+          `<p><strong>Live Classroom Link:</strong> <a href="${safeMeetUrl}">${safeMeetUrl}</a></p>`,
+        ];
+
+        if (studentSetupLink) {
+          const safeStudentLink = escapeHtml(studentSetupLink);
+          const safeStudentEmail = escapeHtml(studentEmailForSetup || '');
+          sections.push(
+            `<p><strong>Pupil Login Email:</strong> ${safeStudentEmail}<br/>` +
+              `<a href="${safeStudentLink}">Click here to set ${safeName}&apos;s one-time password</a></p>`,
+          );
+        }
+
+        if (parentSetupLink) {
+          const safeParentLink = escapeHtml(parentSetupLink);
+          sections.push(
+            `<p><strong>Parent Portal Setup:</strong> ` +
+              `<a href="${safeParentLink}">Click here to set your one-time parent password</a></p>`,
+          );
+        }
+
+        sections.push(
+          `<p style="color:#64748b;font-size:12px;">These password setup links are single-use. If you were not expecting this message, please contact Edvoura Support.</p>`,
+        );
+
+        const emailRes = await sendDirectEmail({
+          to: cleanParentEmail,
+          subject: `Set up ${fullName.trim()}'s Edvoura account`,
+          html: sections.join('\n'),
+        });
+
+        parentEmailStatus = {
+          attempted: true,
+          to: cleanParentEmail,
+          sent: Boolean(emailRes.success),
+          reason: emailRes.success
+            ? null
+            : ('reason' in emailRes && emailRes.reason) ||
+              ('errorMsg' in emailRes && emailRes.errorMsg) ||
+              ('error' in emailRes && emailRes.error) ||
+              'SEND_FAILED',
+        };
+      }
+    }
+
     revalidatePath('/dash/tutor/roster');
     revalidatePath('/dash/tutor/lesson-notes');
     revalidatePath('/dash/student/live');
@@ -186,6 +342,10 @@ export async function quickOnboardPupil(data: {
     return {
       success: true,
       studentUserId,
+      studentEmail: studentEmailForSetup,
+      isNewStudentAccount: studentCreated,
+      studentSetupLink,
+      parentEmailStatus,
       student: {
         userId: studentUserId,
         name: fullName.trim(),

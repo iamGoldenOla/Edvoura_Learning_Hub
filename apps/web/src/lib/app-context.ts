@@ -233,8 +233,14 @@ const derivePrimaryRole = (roles: string[], sessionUser: SessionUserLike): AppRo
 async function syncCurrentUserMembership(supabase: SupabaseServerClient) {
   const { error } = await supabase.rpc('sync_current_user_membership');
 
-  if (error && !/function .*sync_current_user_membership/i.test(error.message)) {
-    throw error;
+  if (error) {
+    if (/account access removed|no active role assigned/i.test(error.message)) {
+      await supabase.auth.signOut().catch(() => {});
+      redirect('/login?error=' + encodeURIComponent('Your account access has been removed. Please contact Edvoura Support.'));
+    }
+    if (!/function .*sync_current_user_membership/i.test(error.message)) {
+      throw error;
+    }
   }
 }
 
