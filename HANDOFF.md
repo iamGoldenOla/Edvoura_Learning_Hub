@@ -84,10 +84,11 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
 - **What is built:**
   - **Level 1 (2D):** `globals.css` (`12 --gem-*` vars), `lib/school/grades.ts`, `SchoolBackdrop2D.tsx`, `GradeBuildingsRow.tsx`, `GradeDetailPanel.tsx`, `SchoolSheets.tsx`, `app/page.tsx`.
   - **Level 2 (3D):**
-    - `apps/web/package.json` & `pnpm-lock.yaml`: Pinned `three` (`0.187.0`) and `@types/three` (`0.187.0`) to exact versions.
-    - `apps/web/src/components/school/SchoolBackdrop3D.tsx`: Vanilla `three` campus avenue using the same `SCHOOL_GRADES` data and native scroll progress `0..1` (gates, 12 gemstone buildings with `#F7F8FC` walls and `#060E1C` edge outlines, dusk blend at Sheet `09`, `aria-hidden="true"`, clean GPU/listener disposal, `visibilitychange` + `IntersectionObserver` pause, and silent fallback to Lite if `< 30fps` for 3 consecutive seconds).
+    - `apps/web/package.json` & `pnpm-lock.yaml`: Pinned `three` (`0.187.0`) and `@types/three` (`0.187.0`) and synced `pnpm-lock.yaml` so `pnpm install --frozen-lockfile` passes on Vercel CI.
+    - `apps/web/src/components/school/SchoolBackdrop2D.tsx`: Vibrant illustrated 2D campus fallback (mint lawn, pond, Campus Gate, Clock Tower, 6 gemstone buildings with glowing dusk windows, trees).
+    - `apps/web/src/components/school/SchoolBackdrop3D.tsx`: Full `webbo3.com`-inspired 3D campus (mint lawn, blue pond, Campus Gate archway, animated Clock Tower, 12 clickable/hoverable gemstone buildings with glowing dusk windows, Live Classroom Billboard, Columned Library, Staff Room Dome, Admissions Trophy Hall, 18 walking avatars, streetlamps, zoom/orbit/day-dusk controls, visibility/off-screen pause, `< 30fps` 3s fallback).
     - `apps/web/src/components/school/SchoolGatesIntro.tsx`: Opening gates moment (max 1.5s, once per session via `sessionStorage`, visible `Skip` button, fade-only under `prefers-reduced-motion` or `Lite` mode).
-    - `apps/web/src/components/school/SchoolSheets.tsx`: Lazy-loads `SchoolBackdrop3D` via `next/dynamic` (`ssr: false`) only when `Full (3D)` is active; full 7-part capability gate (`WebGL2`, `Save-Data` off, `effectiveType` not `2g`/`3g`, `prefers-reduced-motion` off, `deviceMemory >= 4`, `hardwareConcurrency >= 4`, ~1s `>= 45fps` probe) with `Lite (2D)` / `Full (3D)` toggle.
+    - `apps/web/src/components/school/SchoolSheets.tsx`: Compact floating left Sheet cards (`00`–`09`) leaving 60–70% of desktop viewport open for the 3D campus, right-side zoom/rotate/dusk HUD, bottom quick-jump dock, hover tooltip, and always-available `Try 3D` / `Full (3D)` toggle (disabled only when WebGL or reduced-motion blocks it).
 - **Verification & Measured 3D Chunk Size:**
   - `npx tsc --noEmit`: exited `0`.
   - `npx next build` (local Supabase env): exited `0`; `/` prerendered static (`○ /`).
