@@ -1,214 +1,444 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { SCHOOL_GRADES } from '@/lib/school/grades';
+import React, { useEffect, useRef } from 'react';
+import { SCHOOL_GRADES, getGradeCampusPosition } from '@/lib/school/grades';
 
 /**
- * Rich 2D Isometric School Campus Backdrop (Lite fallback).
- * Renders asphalt perimeter road, moving school bus, central quad, sports pitch,
- * multi-part school buildings with glass bays, and walking student sprites.
- * Pauses animation when tab is hidden or scene is off-screen.
+ * Full 2D Interactive Isometric School World (HTML5 Canvas).
+ * Renders a vast isometric campus with extruded multi-part buildings, glass windows,
+ * curved perimeter road with moving school buses & cars, oval sports track, lake,
+ * drifting clouds, articulated walking student sprites, and scroll-linked camera pan.
  */
 export default function SchoolBackdrop2D({
+  selectedGradeId = null,
   isActive = true,
   forceDusk = false,
 }: {
+  selectedGradeId?: string | null;
   isActive?: boolean;
   forceDusk?: boolean;
 }) {
-  const [progress, setProgress] = useState(0);
-  const [busOffset, setBusOffset] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const selectedIdRef = useRef<string | null>(selectedGradeId);
+  const isActiveRef = useRef<boolean>(isActive);
+  const forceDuskRef = useRef<boolean>(forceDusk);
 
   useEffect(() => {
-    let rafId = 0;
-    let busRaf = 0;
-    let start = performance.now();
+    selectedIdRef.current = selectedGradeId;
+  }, [selectedGradeId]);
 
-    const updateScroll = () => {
-      if (document.hidden || !isActive) return;
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      setProgress(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
-    };
-
-    const tickBus = (now: number) => {
-      if (document.hidden || !isActive) {
-        busRaf = 0;
-        return;
-      }
-      const elapsed = (now - start) / 1000;
-      setBusOffset((elapsed * 75) % 1600);
-      busRaf = requestAnimationFrame(tickBus);
-    };
-
-    const onScroll = () => {
-      if (document.hidden || !isActive) return;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(updateScroll);
-    };
-
-    const onVisibility = () => {
-      if (document.hidden || !isActive) {
-        if (rafId) cancelAnimationFrame(rafId);
-        if (busRaf) cancelAnimationFrame(busRaf);
-        rafId = 0;
-        busRaf = 0;
-      } else {
-        start = performance.now();
-        updateScroll();
-        if (!busRaf) busRaf = requestAnimationFrame(tickBus);
-      }
-    };
-
-    updateScroll();
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced && isActive && !document.hidden) {
-      busRaf = requestAnimationFrame(tickBus);
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      if (busRaf) cancelAnimationFrame(busRaf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
+  useEffect(() => {
+    isActiveRef.current = isActive;
   }, [isActive]);
 
-  const duskOpacity = forceDusk ? 1 : Math.min(1, Math.max(0, (progress - 0.78) / 0.18));
-  const panX = Math.round(progress * 260);
-  const winFill = duskOpacity > 0.5 ? '#FFD166' : '#BAE6FD';
+  useEffect(() => {
+    forceDuskRef.current = forceDusk;
+  }, [forceDusk]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let disposed = false;
+    let scrollProgress = 0;
+    let targetProgress = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const updateScroll = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      targetProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    };
+
+    resize();
+    updateScroll();
+    window.addEventListener('resize', resize);
+    window.addEventListener('scroll', updateScroll, { passive: true });
+
+    // Isometric projection helper (world x, z -> screen sx, sy)
+    const iso = (wx: number, wz: number, camX: number, camY: number, scale: number) => {
+      const ix = (wx - wz) * 0.866 * scale;
+      const iy = (wx + wz) * 0.5 * scale;
+      return {
+        x: window.innerWidth * 0.62 + ix - camX,
+        y: window.innerHeight * 0.42 + iy - camY,
+      };
+    };
+
+    const drawIsoBox = (
+      wx: number,
+      wz: number,
+      w: number,
+      d: number,
+      h: number,
+      wallLeft: string,
+      wallRight: string,
+      roofColor: string,
+      camX: number,
+      camY: number,
+      scale: number,
+      windowGlow: string,
+      label?: string,
+      isSelected?: boolean,
+    ) => {
+      const p0 = iso(wx - w / 2, wz - d / 2, camX, camY, scale);
+      const p1 = iso(wx + w / 2, wz - d / 2, camX, camY, scale);
+      const p2 = iso(wx + w / 2, wz + d / 2, camX, camY, scale);
+      const p3 = iso(wx - w / 2, wz + d / 2, camX, camY, scale);
+      const elev = h * scale;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(6, 14, 28, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(p0.x + 8, p0.y + 6);
+      ctx.lineTo(p1.x + 12, p1.y + 8);
+      ctx.lineTo(p2.x + 12, p2.y + 8);
+      ctx.lineTo(p3.x + 8, p3.y + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left face (p3 -> p2)
+      ctx.fillStyle = wallLeft;
+      ctx.strokeStyle = isSelected ? '#F5C518' : '#060E1C';
+      ctx.lineWidth = isSelected ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(p3.x, p3.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p2.x, p2.y - elev);
+      ctx.lineTo(p3.x, p3.y - elev);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Right face (p2 -> p1)
+      ctx.fillStyle = wallRight;
+      ctx.beginPath();
+      ctx.moveTo(p2.x, p2.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p1.x, p1.y - elev);
+      ctx.lineTo(p2.x, p2.y - elev);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Windows on Left & Right facades
+      ctx.fillStyle = windowGlow;
+      for (let f = 0; f < 2; f++) {
+        const wy = elev * (0.35 + f * 0.35);
+        for (let t = 0.25; t <= 0.75; t += 0.25) {
+          const lx = p3.x + (p2.x - p3.x) * t;
+          const ly = p3.y + (p2.y - p3.y) * t - wy;
+          ctx.fillRect(lx - 3, ly - 4, 6, 7);
+          const rx = p2.x + (p1.x - p2.x) * t;
+          const ry = p2.y + (p1.y - p2.y) * t - wy;
+          ctx.fillRect(rx - 3, ry - 4, 6, 7);
+        }
+      }
+
+      // Pitched Roof Peak
+      const centerTop = {
+        x: (p0.x + p2.x) / 2,
+        y: (p0.y + p2.y) / 2 - elev - 14 * (scale / 12),
+      };
+
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(p3.x, p3.y - elev);
+      ctx.lineTo(p2.x, p2.y - elev);
+      ctx.lineTo(centerTop.x, centerTop.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p2.x, p2.y - elev);
+      ctx.lineTo(p1.x, p1.y - elev);
+      ctx.lineTo(centerTop.x, centerTop.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - elev);
+      ctx.lineTo(p1.x, p1.y - elev);
+      ctx.lineTo(centerTop.x, centerTop.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Crisp Sign Badge
+      if (label) {
+        ctx.font = '900 10px system-ui, sans-serif';
+        const tw = ctx.measureText(label).width + 12;
+        const bx = centerTop.x - tw / 2;
+        const by = centerTop.y - 20;
+        ctx.fillStyle = '#060E1C';
+        ctx.fillRect(bx, by, tw, 16);
+        ctx.fillStyle = '#F5C518';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, centerTop.x, by + 8);
+      }
+    };
+
+    const startTime = performance.now();
+
+    const render = (now: number) => {
+      if (disposed) return;
+      rafId = requestAnimationFrame(render);
+      if (document.hidden || !isActiveRef.current) return;
+
+      const t = (now - startTime) / 1000;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const animT = reduced ? 0 : t;
+
+      scrollProgress += (targetProgress - scrollProgress) * 0.08;
+      const dusk = forceDuskRef.current ? 1 : Math.min(1, Math.max(0, (scrollProgress - 0.78) / 0.18));
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const scale = W < 640 ? 9 : 13;
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      if (dusk > 0.5) {
+        skyGrad.addColorStop(0, '#060E1C');
+        skyGrad.addColorStop(1, '#1A2D4F');
+      } else {
+        skyGrad.addColorStop(0, '#CFE8FF');
+        skyGrad.addColorStop(0.55, '#E4F5EA');
+        skyGrad.addColorStop(1, '#BDE8CE');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Drifting Clouds
+      ctx.fillStyle = dusk > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.85)';
+      for (let i = 0; i < 5; i++) {
+        const cx = ((i * 340 + animT * (14 + i * 3)) % (W + 240)) - 120;
+        const cy = 65 + (i % 3) * 42;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, 110, 26, 13);
+        ctx.fill();
+      }
+
+      // Camera Pan along Campus Spine
+      const camX = (scrollProgress - 0.5) * 140;
+      const camY = (scrollProgress - 0.35) * 320;
+
+      // Vast Campus Lawn Diamond
+      const g0 = iso(-38, -50, camX, camY, scale);
+      const g1 = iso(38, -50, camX, camY, scale);
+      const g2 = iso(38, 38, camX, camY, scale);
+      const g3 = iso(-38, 38, camX, camY, scale);
+      ctx.fillStyle = dusk > 0.5 ? '#153024' : '#BFEAD0';
+      ctx.strokeStyle = '#060E1C';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g0.x, g0.y);
+      ctx.lineTo(g1.x, g1.y);
+      ctx.lineTo(g2.x, g2.y);
+      ctx.lineTo(g3.x, g3.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Perimeter Asphalt Road Loop
+      const rOuter = [
+        iso(-27, -45, camX, camY, scale),
+        iso(27, -45, camX, camY, scale),
+        iso(27, 32, camX, camY, scale),
+        iso(-27, 32, camX, camY, scale),
+      ];
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.2 * scale;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rOuter[0].x, rOuter[0].y);
+      ctx.lineTo(rOuter[1].x, rOuter[1].y);
+      ctx.lineTo(rOuter[2].x, rOuter[2].y);
+      ctx.lineTo(rOuter[3].x, rOuter[3].y);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Dashed Road Centerline
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10, 10]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Lake & Oval Track
+      const lakePos = iso(0, -10, camX, camY, scale);
+      ctx.fillStyle = '#60A5FA';
+      ctx.strokeStyle = '#FDE68A';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(lakePos.x, lakePos.y, 3.8 * scale, 2.1 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const trackPos = iso(0, -34, camX, camY, scale);
+      ctx.fillStyle = '#D97706';
+      ctx.strokeStyle = '#060E1C';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(trackPos.x, trackPos.y, 7.5 * scale, 3.8 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#15803D';
+      ctx.beginPath();
+      ctx.ellipse(trackPos.x, trackPos.y, 5.5 * scale, 2.5 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Central Stone Walkway
+      const wTop = iso(0, -32, camX, camY, scale);
+      const wBot = iso(0, 30, camX, camY, scale);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(wTop.x, wTop.y);
+      ctx.lineTo(wBot.x, wBot.y);
+      ctx.stroke();
+
+      const winGlow = dusk > 0.5 ? '#FFD166' : '#BAE6FD';
+
+      // Draw Buildings sorted back-to-front by (x + z) for crisp isometric painter's order
+      const buildings = [
+        ...SCHOOL_GRADES.map((g) => {
+          const pos = getGradeCampusPosition(g.gradeNumber);
+          return {
+            key: g.id,
+            x: pos.x,
+            z: pos.z,
+            w: 4.5,
+            d: 3.8,
+            h: 2.2 + (g.wing === 'Explorer' ? 0 : g.wing === 'Builder' ? 1 : 2) * 0.9,
+            roof: g.accentColor,
+            label: `G${g.gradeNumber} ${g.gemstoneName}`,
+            isSelected: selectedIdRef.current === g.id,
+          };
+        }),
+        {
+          key: 'admin',
+          x: 0,
+          z: 16,
+          w: 5.2,
+          d: 4.2,
+          h: 3.8,
+          roof: '#1E293B',
+          label: 'ADMIN HALL',
+          isSelected: false,
+        },
+        {
+          key: 'library',
+          x: -16,
+          z: -22,
+          w: 5.0,
+          d: 4.0,
+          h: 3.2,
+          roof: '#7E22CE',
+          label: 'LIBRARY',
+          isSelected: false,
+        },
+        {
+          key: 'science',
+          x: 16,
+          z: -22,
+          w: 5.0,
+          d: 4.0,
+          h: 3.2,
+          roof: '#0E7490',
+          label: 'SCIENCE LAB',
+          isSelected: false,
+        },
+      ].sort((a, b) => a.x + a.z - (b.x + b.z));
+
+      for (const b of buildings) {
+        drawIsoBox(
+          b.x,
+          b.z,
+          b.w,
+          b.d,
+          b.h,
+          '#FFFFFF',
+          '#E2E8F0',
+          b.roof,
+          camX,
+          camY,
+          scale,
+          winGlow,
+          b.label,
+          b.isSelected,
+        );
+      }
+
+      // Moving School Buses & Cars on Perimeter Loop
+      const sampleLoop = (u: number) => {
+        const p = ((u % 1) + 1) % 1;
+        if (p < 0.25) return { x: -27 + (p / 0.25) * 54, z: 32 };
+        if (p < 0.5) return { x: 27, z: 32 - ((p - 0.25) / 0.25) * 77 };
+        if (p < 0.75) return { x: 27 - ((p - 0.5) / 0.25) * 54, z: -45 };
+        return { x: -27, z: -45 + ((p - 0.75) / 0.25) * 77 };
+      };
+
+      for (let v = 0; v < 4; v++) {
+        const isBus = v < 2;
+        const pos = sampleLoop(v * 0.25 + animT * 0.035);
+        const sp = iso(pos.x, pos.z, camX, camY, scale);
+        ctx.fillStyle = isBus ? '#F5C518' : v === 2 ? '#1D4ED8' : '#DC2626';
+        ctx.strokeStyle = '#060E1C';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sp.x - (isBus ? 14 : 10), sp.y - 8, isBus ? 28 : 20, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Animated Walking Student Sprites
+      for (let s = 0; s < 14; s++) {
+        const z = -26 + ((s * 6 + animT * (2.5 + (s % 3))) % 52);
+        const x = ((s % 5) - 2) * 1.4;
+        const sp = iso(x, z, camX, camY, scale);
+        const bob = Math.abs(Math.sin(animT * 6 + s)) * 3;
+        ctx.fillStyle = SCHOOL_GRADES[s % 12].accentColor;
+        ctx.strokeStyle = '#060E1C';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(sp.x - 3, sp.y - 10 - bob, 6, 9, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#F1C27D';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y - 13 - bob, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    };
+
+    rafId = requestAnimationFrame(render);
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', updateScroll);
+    };
+  }, []);
 
   return (
-    <div
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
-    >
-      {/* Daylight Sky */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#DCEEFF] via-[#E8F6EE] to-[#C8EED6]" />
-
-      {/* Dusk Overlay */}
-      <div
-        className="absolute inset-0 bg-gradient-to-b from-[#060E1C] via-[#0E1E3A] to-[#192D4E] transition-opacity duration-300"
-        style={{ opacity: duskOpacity }}
-      />
-
-      {/* Sun / Dusk Moon */}
-      <div
-        className="absolute right-10 top-20 h-14 w-14 rounded-full border-3 border-[#060E1C] sm:right-20 sm:top-24 sm:h-20 sm:w-20"
-        style={{
-          backgroundColor: duskOpacity > 0.5 ? '#F5C518' : '#FFD84D',
-          transform: `translateY(${Math.round(progress * 40)}px)`,
-          boxShadow: '4px 4px 0px #060E1C',
-        }}
-      />
-
-      <svg
-        viewBox="0 0 1500 760"
-        preserveAspectRatio="xMidYMax slice"
-        className="absolute inset-x-0 bottom-0 h-[85vh] w-full"
-      >
-        {/* Campus Lawn & Asphalt Perimeter Road */}
-        <path
-          d="M0 440 L1500 440 L1500 760 L0 760 Z"
-          fill={duskOpacity > 0.5 ? '#132A20' : '#C8EED6'}
-          stroke="#060E1C"
-          strokeWidth="4"
-        />
-        <rect x="0" y="625" width="1500" height="72" fill="#334155" stroke="#060E1C" strokeWidth="4" />
-        <line
-          x1="0"
-          y1="661"
-          x2="1500"
-          y2="661"
-          stroke="#FFFFFF"
-          strokeWidth="4"
-          strokeDasharray="24 18"
-        />
-
-        {/* Moving School Bus & Parent Car on Perimeter Road */}
-        <g transform={`translate(${busOffset - 140}, 630)`}>
-          <rect x="0" y="4" width="96" height="36" rx="6" fill="#F5C518" stroke="#060E1C" strokeWidth="3" />
-          <rect x="10" y="10" width="20" height="14" rx="2" fill={winFill} stroke="#060E1C" strokeWidth="2" />
-          <rect x="35" y="10" width="20" height="14" rx="2" fill={winFill} stroke="#060E1C" strokeWidth="2" />
-          <rect x="60" y="10" width="24" height="14" rx="2" fill={winFill} stroke="#060E1C" strokeWidth="2" />
-          <circle cx="22" cy="42" r="8" fill="#060E1C" />
-          <circle cx="74" cy="42" r="8" fill="#060E1C" />
-        </g>
-
-        {/* Scroll-Panned Campus Master Plan */}
-        <g style={{ transform: `translateX(${-panX}px)` }}>
-          {/* Sports Pitch */}
-          <g transform="translate(1240, 465)">
-            <rect x="0" y="0" width="210" height="120" rx="8" fill="#15803D" stroke="#060E1C" strokeWidth="4" />
-            <rect x="14" y="12" width="182" height="96" fill="none" stroke="#FFFFFF" strokeWidth="3" />
-            <line x1="105" y1="12" x2="105" y2="108" stroke="#FFFFFF" strokeWidth="3" />
-            <circle cx="105" cy="60" r="18" fill="none" stroke="#FFFFFF" strokeWidth="3" />
-          </g>
-
-          {/* Main Entrance Gatehouse */}
-          <g transform="translate(520, 445)">
-            <rect x="0" y="26" width="24" height="155" fill="#CBD5E1" stroke="#060E1C" strokeWidth="4" />
-            <rect x="148" y="26" width="24" height="155" fill="#CBD5E1" stroke="#060E1C" strokeWidth="4" />
-            <rect x="-10" y="4" width="192" height="32" rx="6" fill="#F5C518" stroke="#060E1C" strokeWidth="4" />
-            <text x="86" y="25" textAnchor="middle" fill="#060E1C" fontSize="13" fontWeight="900">
-              EDVOURA SCHOOL
-            </text>
-          </g>
-
-          {/* Multi-Part School Grade Buildings */}
-          {SCHOOL_GRADES.slice(0, 8).map((grade, idx) => {
-            const bx = 735 + idx * 118;
-            const floors = idx < 3 ? 1 : idx < 6 ? 2 : 3;
-            const h = 76 + floors * 22;
-            const by = 520 - h;
-            return (
-              <g key={grade.id} transform={`translate(${bx}, ${by})`}>
-                {/* Stone Plinth */}
-                <rect x="-4" y={h} width="104" height="12" fill="#CBD5E1" stroke="#060E1C" strokeWidth="3" />
-                {/* Cream Hall */}
-                <rect x="0" y="24" width="96" height={h - 24} fill="#F7F8FC" stroke="#060E1C" strokeWidth="4" />
-                {/* Pitched Gemstone Roof */}
-                <polygon points="-8,24 48,0 104,24" fill={grade.accentColor} stroke="#060E1C" strokeWidth="4" />
-                {/* Glazed Windows */}
-                {Array.from({ length: floors }).map((_, r) =>
-                  [0, 1, 2].map((c) => (
-                    <rect
-                      key={`${r}-${c}`}
-                      x={12 + c * 28}
-                      y={36 + r * 24}
-                      width="16"
-                      height="14"
-                      rx="2"
-                      fill={winFill}
-                      stroke="#060E1C"
-                      strokeWidth="2"
-                    />
-                  )),
-                )}
-                {/* Portico Entrance */}
-                <rect x="30" y={h - 26} width="36" height="26" fill={grade.accentColor} stroke="#060E1C" strokeWidth="3" />
-                <text x="48" y="20" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="900">
-                  G{grade.gradeNumber}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Walking Student Sprites */}
-          {[590, 640, 710, 835, 960, 1085, 1175].map((sx, idx) => (
-            <g key={sx} transform={`translate(${sx}, ${575 + (idx % 2) * 16})`}>
-              <circle cx="8" cy="6" r="5" fill="#F1C27D" stroke="#060E1C" strokeWidth="2" />
-              <rect x="3" y="12" width="10" height="14" rx="3" fill={SCHOOL_GRADES[idx].accentColor} stroke="#060E1C" strokeWidth="2" />
-              <line x1="6" y1="26" x2="4" y2="35" stroke="#060E1C" strokeWidth="2.5" />
-              <line x1="10" y1="26" x2="12" y2="35" stroke="#060E1C" strokeWidth="2.5" />
-            </g>
-          ))}
-        </g>
-      </svg>
-    </div>
+      className="pointer-events-none fixed inset-0 z-0 block h-full w-full"
+    />
   );
 }

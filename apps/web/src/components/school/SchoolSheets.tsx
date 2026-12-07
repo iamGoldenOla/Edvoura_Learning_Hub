@@ -385,7 +385,11 @@ export default function SchoolSheets() {
           onLowPerformance={handleLowPerformance}
         />
       ) : (
-        <SchoolBackdrop2D isActive={isSceneActive} forceDusk={forceDusk === true} />
+        <SchoolBackdrop2D
+          selectedGradeId={selectedGrade?.id ?? null}
+          isActive={isSceneActive}
+          forceDusk={forceDusk === true}
+        />
       )}
 
       {/* 3D Building Hover Pill */}
@@ -452,6 +456,20 @@ export default function SchoolSheets() {
         >
           {forceDusk === true ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setZoomOffset(0);
+            setOrbitOffset(0);
+            setForceDusk(null);
+            handleCloseGrade();
+          }}
+          title="Reset camera view"
+          aria-label="Reset camera view"
+          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[10px] font-black text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
+        >
+          1x
+        </button>
       </div>
 
       {/* Bottom Floating Quick-Jump Campus Dock */}
@@ -496,7 +514,7 @@ export default function SchoolSheets() {
                   }`}
                 >
                   <Layers className="w-3 h-3" />
-                  Lite (2D)
+                  2D World
                 </button>
                 <button
                   type="button"
@@ -505,7 +523,7 @@ export default function SchoolSheets() {
                   title={
                     capability.canTry3D
                       ? capability.reason
-                        ? `Try 3D (${capability.reason})`
+                        ? `Open 3D Campus (${capability.reason})`
                         : 'Switch to interactive 3D campus'
                       : capability.reason ?? '3D unavailable'
                   }
@@ -526,9 +544,7 @@ export default function SchoolSheets() {
                   <Box className="w-3 h-3" />
                   {!capability.canTry3D
                     ? `3D (${capability.reason ?? 'Off'})`
-                    : capability.autoEnable
-                    ? 'Full (3D)'
-                    : 'Try 3D'}
+                    : '3D Campus'}
                 </button>
               </div>
             </div>
