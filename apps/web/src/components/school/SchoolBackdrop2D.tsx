@@ -54,8 +54,13 @@ export default function SchoolBackdrop2D({
     };
 
     const updateScroll = () => {
+      const scrollTop = Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body.scrollTop || 0,
+      );
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      targetProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      targetProgress = Math.min(1, Math.max(0, scrollTop / maxScroll));
     };
 
     resize();
@@ -200,7 +205,8 @@ export default function SchoolBackdrop2D({
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const animT = reduced ? 0 : t;
 
-      scrollProgress += (targetProgress - scrollProgress) * 0.08;
+      updateScroll();
+      scrollProgress += (targetProgress - scrollProgress) * 0.1;
       const dusk = forceDuskRef.current ? 1 : Math.min(1, Math.max(0, (scrollProgress - 0.78) / 0.18));
 
       const W = window.innerWidth;

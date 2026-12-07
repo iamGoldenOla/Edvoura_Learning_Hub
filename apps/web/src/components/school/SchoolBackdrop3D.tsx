@@ -584,7 +584,7 @@ export default function SchoolBackdrop3D({
         puff.position.set(p * 2.1, (p % 2) * 0.5, 0);
         cg.add(puff);
       }
-      cg.position.set(-60 + c * 22, 28 + (c % 3) * 4, -20 + (c % 2) * 28);
+      cg.position.set(-60 + c * 22, 16 + (c % 3) * 3, -24 + (c % 2) * 32);
       scene.add(cg);
       clouds.push({ group: cg, speed: 1.2 + (c % 3) * 0.5, baseZ: cg.position.z });
     }
@@ -721,12 +721,26 @@ export default function SchoolBackdrop3D({
       return gradeId ? gradeMap.get(gradeId) ?? null : null;
     };
 
+    const isOverUi = (target: EventTarget | null) => {
+      const el = target as HTMLElement | null;
+      return Boolean(
+        el?.closest(
+          'button, a, input, select, textarea, [role="dialog"], [role="button"], nav, [aria-label="Campus view controls"]',
+        ),
+      );
+    };
+
     const handlePointerMove = (e: PointerEvent) => {
+      if (isOverUi(e.target)) {
+        onHoverRef.current?.(null);
+        return;
+      }
       const hit = pickGrade(e.clientX, e.clientY);
       onHoverRef.current?.(hit, hit ? { x: e.clientX, y: e.clientY } : undefined);
     };
 
     const handleClick = (e: MouseEvent) => {
+      if (isOverUi(e.target)) return;
       const hit = pickGrade(e.clientX, e.clientY);
       if (hit) onSelectRef.current?.(hit);
     };
@@ -749,8 +763,16 @@ export default function SchoolBackdrop3D({
     const tmpLook = new THREE.Vector3();
 
     const updateTargetScroll = () => {
-      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-      targetProgress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+      const scrollTop = Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body.scrollTop || 0,
+      );
+      const maxScroll = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1,
+      );
+      targetProgress = Math.min(Math.max(scrollTop / maxScroll, 0), 1);
     };
 
     const handleResize = () => {
@@ -792,7 +814,8 @@ export default function SchoolBackdrop3D({
       }
 
       const elapsed = clock.getElapsedTime();
-      currentProgress += (targetProgress - currentProgress) * 0.08;
+      updateTargetScroll();
+      currentProgress += (targetProgress - currentProgress) * 0.1;
 
       const selected = selectedIdRef.current ? gradeMap.get(selectedIdRef.current) : null;
       if (selected) {
