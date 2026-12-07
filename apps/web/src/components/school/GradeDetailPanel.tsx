@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X, Users, User, Clock, BookOpen, Calendar, ArrowRight } from 'lucide-react';
-import type { GradeBuilding } from '@/lib/school/grades';
+import { getGradeDestinationRoute, type GradeBuilding } from '@/lib/school/grades';
 
 interface GradeDetailPanelProps {
   grade: GradeBuilding | null;
@@ -266,20 +266,25 @@ export default function GradeDetailPanel({ grade, onClose }: GradeDetailPanelPro
         </div>
 
         {/* Sticky Footer CTAs */}
-        <div className="sticky bottom-0 z-10 p-5 bg-[#F7F8FC] border-t-3 border-[#060E1C] flex flex-col sm:flex-row gap-3">
-          <Link
-            href="/signup"
-            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all text-center"
-          >
-            Enrol in {grade.gemstoneName} (Grade {grade.gradeNumber})
-            <ArrowRight className="w-4 h-4 shrink-0" />
-          </Link>
-          <Link
-            href="/contact"
-            className="inline-flex items-center justify-center px-4 py-3.5 rounded-xl bg-white text-[#060E1C] font-bold text-sm border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors text-center"
-          >
-            Ask about this grade
-          </Link>
+        <div className="sticky bottom-0 z-10 p-5 bg-[#F7F8FC] border-t-3 border-[#060E1C] space-y-2.5">
+          <p className="text-[11px] font-bold text-[#060E1C]/65">
+            Signed-in students enter their authorized grade dashboard directly; visitors can sign in or enrol.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link
+              href={getGradeDestinationRoute(grade.gradeNumber)}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all text-center"
+            >
+              Enter Grade {grade.gradeNumber} Classroom
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+            <Link
+              href="/signup"
+              className="inline-flex items-center justify-center px-4 py-3.5 rounded-xl bg-white text-[#060E1C] font-bold text-sm border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors text-center"
+            >
+              Enrol
+            </Link>
+          </div>
         </div>
       </div>
     </div>

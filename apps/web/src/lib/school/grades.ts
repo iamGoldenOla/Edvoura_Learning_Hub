@@ -461,3 +461,173 @@ export const SCHOOL_GRADES: GradeBuilding[] = [
     nextIntake: 'Next cohort opens Monday (mock schedule)',
   },
 ];
+
+export type FacilityCategory = 'Administration' | 'Academic' | 'Sports & Life';
+
+export interface CampusFacility {
+  id: string;
+  name: string;
+  shortLabel: string;
+  category: FacilityCategory;
+  status: 'operational' | 'planned';
+  route: string | null;
+  description: string;
+  accentColor: string;
+  position: { x: number; z: number };
+}
+
+export function getGradeCode(gradeNumber: number): string {
+  return `grade_${gradeNumber}`;
+}
+
+export function getGradeDestinationRoute(gradeNumber: number): string {
+  return `/dash?grade=grade_${gradeNumber}`;
+}
+
+/**
+ * Intentional Campus Master Plan coordinates for Grades 1–12:
+ * Arranged along West Academic Avenue (Grades 1–6) and East Academic Avenue (Grades 7–12)
+ * framing the Central Courtyard & Plaza.
+ */
+export function getGradeCampusPosition(gradeNumber: number): { x: number; z: number } {
+  if (gradeNumber <= 6) {
+    const idx = gradeNumber - 1;
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    return {
+      x: col === 0 ? -16 : -8.5,
+      z: 14 - row * 12,
+    };
+  }
+  const idx = gradeNumber - 7;
+  const col = idx % 2;
+  const row = Math.floor(idx / 2);
+  return {
+    x: col === 0 ? 8.5 : 16,
+    z: 14 - row * 12,
+  };
+}
+
+export const CAMPUS_FACILITIES: CampusFacility[] = [
+  {
+    id: 'main-gate',
+    name: 'Main Entrance & Security Gate',
+    shortLabel: 'MAIN GATE',
+    category: 'Administration',
+    status: 'operational',
+    route: '/login',
+    description: 'Campus reception, visitor check-in, and student/parent portal sign-in.',
+    accentColor: '#F5C518',
+    position: { x: 0, z: 28 },
+  },
+  {
+    id: 'admin-hall',
+    name: 'Administration & School Management',
+    shortLabel: 'ADMIN HALL',
+    category: 'Administration',
+    status: 'operational',
+    route: '/dash',
+    description: 'Central school management & role-verified portal for students, parents, tutors, and admins.',
+    accentColor: '#1E293B',
+    position: { x: 0, z: 16 },
+  },
+  {
+    id: 'library-centre',
+    name: 'Library & Reading Centre',
+    shortLabel: 'LIBRARY',
+    category: 'Academic',
+    status: 'operational',
+    route: '/dash/student/library',
+    description: 'Storybook library, reading guides, and quiet study resources.',
+    accentColor: '#7E22CE',
+    position: { x: -16, z: -22 },
+  },
+  {
+    id: 'science-lab',
+    name: 'Science & 3D Laboratories',
+    shortLabel: 'SCIENCE LAB',
+    category: 'Academic',
+    status: 'operational',
+    route: '/anatomy-lab',
+    description: 'Interactive 3D anatomy and virtual science discovery labs.',
+    accentColor: '#0E7490',
+    position: { x: 16, z: -22 },
+  },
+  {
+    id: 'math-centre',
+    name: 'Mathematics Discovery Centre',
+    shortLabel: 'MATH STUDIO',
+    category: 'Academic',
+    status: 'operational',
+    route: '/math-studio',
+    description: 'Visual math studio, problem-solving drills, and quantitative reasoning.',
+    accentColor: '#1D4ED8',
+    position: { x: -8.5, z: -22 },
+  },
+  {
+    id: 'exam-centre',
+    name: 'Examination & Assessment Centre',
+    shortLabel: 'EXAM HALL',
+    category: 'Academic',
+    status: 'operational',
+    route: '/dash/student/exam-prep',
+    description: 'Timed mock exams, past questions, and readiness diagnostics.',
+    accentColor: '#9F1239',
+    position: { x: 8.5, z: -22 },
+  },
+  {
+    id: 'tutoring-hub',
+    name: 'Live Classroom & Tutoring Rooms',
+    shortLabel: 'LIVE CLASSES',
+    category: 'Academic',
+    status: 'operational',
+    route: '/dash/student/live',
+    description: 'Live interactive whiteboard classrooms and 1-on-1 tutoring rooms.',
+    accentColor: '#15803D',
+    position: { x: -16, z: -34 },
+  },
+  {
+    id: 'staff-lounge',
+    name: 'Staff & Tutor Faculty Building',
+    shortLabel: 'STAFF ROOM',
+    category: 'Administration',
+    status: 'operational',
+    route: '/dash/tutor',
+    description: 'Faculty workspace, lesson builder, and grading rooms.',
+    accentColor: '#B45309',
+    position: { x: 16, z: -34 },
+  },
+  {
+    id: 'sports-pitch',
+    name: 'Sports Pitch & Play Yard',
+    shortLabel: 'SPORTS PITCH',
+    category: 'Sports & Life',
+    status: 'operational',
+    route: '/dash/student/games',
+    description: 'Outdoor football/soccer pitch, bleachers, and educational games.',
+    accentColor: '#15803D',
+    position: { x: 0, z: -34 },
+  },
+  {
+    id: 'coding-lab',
+    name: 'Technology & Coding Lab',
+    shortLabel: 'CODING LAB',
+    category: 'Academic',
+    status: 'planned',
+    route: null,
+    description: 'Dedicated student coding & robotics studio (coming soon).',
+    accentColor: '#4F46E5',
+    position: { x: -8.5, z: -34 },
+  },
+  {
+    id: 'cafeteria-social',
+    name: 'Cafeteria & Student Social Hall',
+    shortLabel: 'CAFETERIA',
+    category: 'Sports & Life',
+    status: 'planned',
+    route: null,
+    description: 'Peer clubs & social hangout pavilion (coming soon).',
+    accentColor: '#C2410C',
+    position: { x: 8.5, z: -34 },
+  },
+];

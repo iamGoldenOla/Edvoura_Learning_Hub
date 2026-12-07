@@ -34,6 +34,7 @@ import SchoolBackdrop2D from '@/components/school/SchoolBackdrop2D';
 import GradeBuildingsRow from '@/components/school/GradeBuildingsRow';
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
 import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
+import CampusDirectory from '@/components/school/CampusDirectory';
 
 const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
   ssr: false,
@@ -259,6 +260,7 @@ export default function SchoolSheets() {
   const [zoomOffset, setZoomOffset] = useState(0);
   const [orbitOffset, setOrbitOffset] = useState(0);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
+  const [directoryTab, setDirectoryTab] = useState<'buildings' | 'directory'>('buildings');
   const [capability, setCapability] = useState<{
     autoEnable: boolean;
     canTry3D: boolean;
@@ -569,23 +571,56 @@ export default function SchoolSheets() {
             </div>
           </div>
 
-          {/* 12 Gemstone Buildings Row */}
+          {/* 12 Gemstone Buildings Row & Searchable Campus Directory */}
           <div
             id="campus-buildings"
             className="mt-6 pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-4 sm:p-6 shadow-[8px_8px_0_0_#060E1C]"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-              <h2 className="text-base sm:text-lg font-black text-[#060E1C]">
-                Campus Street · Select Any Grade Building
-              </h2>
-              <span className="text-xs font-bold text-[#060E1C]/70">
-                Click or tap a building to inspect its classroom &amp; sample day
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-black text-[#060E1C]">
+                  Campus Street · Grade Buildings &amp; Facilities
+                </h2>
+                <p className="text-[11px] font-bold text-[#060E1C]/70">
+                  Select any Grade 1–12 building to focus the camera &amp; enter its classroom (ambient campus characters &amp; vehicles are simulated)
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl border-2 border-[#060E1C] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setDirectoryTab('buildings')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                    directoryTab === 'buildings'
+                      ? 'bg-[#060E1C] text-[#F5C518]'
+                      : 'text-[#060E1C] hover:bg-[#F7F8FC]'
+                  }`}
+                >
+                  12 Buildings
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDirectoryTab('directory')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                    directoryTab === 'directory'
+                      ? 'bg-[#060E1C] text-[#F5C518]'
+                      : 'text-[#060E1C] hover:bg-[#F7F8FC]'
+                  }`}
+                >
+                  Search Directory
+                </button>
+              </div>
             </div>
-            <GradeBuildingsRow
-              selectedGradeId={selectedGrade?.id ?? null}
-              onSelectGrade={handleSelectGrade}
-            />
+            {directoryTab === 'buildings' ? (
+              <GradeBuildingsRow
+                selectedGradeId={selectedGrade?.id ?? null}
+                onSelectGrade={handleSelectGrade}
+              />
+            ) : (
+              <CampusDirectory
+                selectedGradeId={selectedGrade?.id ?? null}
+                onSelectGrade={handleSelectGrade}
+              />
+            )}
           </div>
         </section>
 
