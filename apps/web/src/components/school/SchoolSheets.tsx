@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -150,22 +149,25 @@ const SAMPLE_TUTORS = [
 const SAMPLE_TESTIMONIALS = [
   {
     name: 'Sarah Jenkins',
+    initials: 'SJ',
+    accent: 'var(--gem-ruby)',
     location: 'Toronto, Canada · Parent of Grade 4 Student',
-    image: '/images/client_sarah.png',
     quote:
       'Having one calm, structured online school day with a consistent tutor changed how our daughter approaches math.',
   },
   {
     name: 'Wei Zhang',
+    initials: 'WZ',
+    accent: 'var(--gem-opal)',
     location: 'Shanghai, China · Parent of Grade 7 Student',
-    image: '/images/client_wei.png',
     quote:
       'The small group discussions keep our son engaged, and the weekly parent notes make it easy to follow his progress.',
   },
   {
     name: 'David Miller',
+    initials: 'DM',
+    accent: 'var(--gem-garnet)',
     location: 'Dubai, UAE · Parent of Grade 10 Student',
-    image: '/images/client_david.png',
     quote:
       'Switching between group seminars and focused one-on-one sessions gave our teenager clear structure before exams.',
   },
@@ -792,13 +794,13 @@ export default function SchoolSheets() {
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-4">
                       <div className="flex items-center gap-3">
-                        <Image
-                          src={item.image}
-                          alt={item.name}
-                          width={44}
-                          height={44}
-                          className="w-11 h-11 rounded-full object-cover border-2 border-[#060E1C]"
-                        />
+                        <span
+                          aria-hidden="true"
+                          className="w-11 h-11 rounded-full border-2 border-[#060E1C] flex items-center justify-center text-white font-black text-xs shrink-0"
+                          style={{ backgroundColor: item.accent }}
+                        >
+                          {item.initials}
+                        </span>
                         <div>
                           <figcaption className="text-sm font-black text-[#060E1C]">
                             {item.name}
