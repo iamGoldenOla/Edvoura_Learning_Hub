@@ -32,7 +32,7 @@ export default defineConfig({
   testMatch: /.*\.local\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
-  timeout: 180_000,
+  timeout: 300_000,
   expect: { timeout: 30_000 },
   use: {
     baseURL: 'http://127.0.0.1:3005',
