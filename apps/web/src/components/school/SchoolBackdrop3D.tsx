@@ -6,7 +6,9 @@ import { SCHOOL_GRADES, type GradeBuilding } from '@/lib/school/grades';
 
 interface SchoolBackdrop3DProps {
   selectedGradeId?: string | null;
+  isActive?: boolean;
   onWebGLError?: () => void;
+  onLowPerformance?: () => void;
 }
 
 function getWingDimensions(grade: GradeBuilding) {
@@ -21,14 +23,23 @@ function getWingDimensions(grade: GradeBuilding) {
 
 export default function SchoolBackdrop3D({
   selectedGradeId = null,
+  isActive = true,
   onWebGLError,
+  onLowPerformance,
 }: SchoolBackdrop3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedIdRef = useRef<string | null>(selectedGradeId);
+  const isActiveRef = useRef<boolean>(isActive);
+  const syncPlaybackRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     selectedIdRef.current = selectedGradeId;
   }, [selectedGradeId]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    syncPlaybackRef.current?.();
+  }, [isActive]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -192,6 +203,11 @@ export default function SchoolBackdrop3D({
     let currentProgress = 0;
     let rafId = 0;
     let disposed = false;
+    let paused = false;
+    let fpsWindowStart = performance.now();
+    let fpsFrames = 0;
+    let lowFpsSeconds = 0;
+    let fallbackTriggered = false;
 
     const updateTargetScroll = () => {
       const maxScroll = Math.max(
@@ -210,15 +226,34 @@ export default function SchoolBackdrop3D({
       renderer.setSize(w, h);
     };
 
-    updateTargetScroll();
-    window.addEventListener('scroll', updateTargetScroll, { passive: true });
-    window.addEventListener('resize', handleResize);
-
     const clock = new THREE.Clock();
 
     const animate = () => {
-      if (disposed) return;
+      if (disposed || paused) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(animate);
+
+      const now = performance.now();
+      fpsFrames += 1;
+      const windowElapsed = now - fpsWindowStart;
+      if (windowElapsed >= 1000) {
+        const currentFps = (fpsFrames * 1000) / windowElapsed;
+        if (currentFps < 30) {
+          lowFpsSeconds += 1;
+          if (lowFpsSeconds >= 3 && !fallbackTriggered) {
+            fallbackTriggered = true;
+            paused = true;
+            onLowPerformance?.();
+            return;
+          }
+        } else {
+          lowFpsSeconds = 0;
+        }
+        fpsFrames = 0;
+        fpsWindowStart = now;
+      }
 
       const elapsed = clock.getElapsedTime();
       currentProgress += (targetProgress - currentProgress) * 0.08;
@@ -247,13 +282,41 @@ export default function SchoolBackdrop3D({
       renderer.render(scene, camera);
     };
 
-    animate();
+    const syncPlayback = () => {
+      if (disposed || fallbackTriggered) return;
+      const shouldRun = !document.hidden && isActiveRef.current;
+      if (!shouldRun) {
+        paused = true;
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (paused || !rafId) {
+        paused = false;
+        fpsFrames = 0;
+        fpsWindowStart = performance.now();
+        lowFpsSeconds = 0;
+        clock.getDelta();
+        animate();
+      }
+    };
+
+    syncPlaybackRef.current = syncPlayback;
+
+    updateTargetScroll();
+    window.addEventListener('scroll', updateTargetScroll, { passive: true });
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', syncPlayback);
+
+    syncPlayback();
 
     return () => {
       disposed = true;
+      syncPlaybackRef.current = null;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateTargetScroll);
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', syncPlayback);
       for (const d of disposables) {
         d.dispose();
       }
@@ -262,7 +325,7 @@ export default function SchoolBackdrop3D({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [onWebGLError]);
+  }, [onWebGLError, onLowPerformance]);
 
   return <div ref={containerRef} aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none" />;
 }

@@ -7,13 +7,18 @@ import React, { useEffect, useState } from 'react';
  * Tracks native window.scrollY progress (0..1) via requestAnimationFrame without
  * intercepting wheel or touch events. Decorative only (aria-hidden).
  */
-export default function SchoolBackdrop2D() {
+export default function SchoolBackdrop2D({
+  isActive = true,
+}: {
+  isActive?: boolean;
+}) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     let rafId = 0;
 
     const update = () => {
+      if (document.hidden || !isActive) return;
       const doc = document.documentElement;
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
       const next = Math.min(1, Math.max(0, window.scrollY / maxScroll));
@@ -21,20 +26,32 @@ export default function SchoolBackdrop2D() {
     };
 
     const onScroll = () => {
+      if (document.hidden || !isActive) return;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(update);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!document.hidden && isActive) {
+        update();
+      }
     };
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [isActive]);
 
   // Dusk transition kicks in smoothly across the final 25% of the campus walk
   const duskOpacity = Math.min(1, Math.max(0, (progress - 0.72) / 0.25));

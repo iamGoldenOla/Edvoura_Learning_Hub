@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -28,6 +28,7 @@ import {
 import SchoolBackdrop2D from '@/components/school/SchoolBackdrop2D';
 import GradeBuildingsRow from '@/components/school/GradeBuildingsRow';
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
+import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
 
 const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
   ssr: false,
@@ -35,27 +36,73 @@ const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdro
 
 type BackdropMode = 'lite' | '3d';
 
-function check3DCapability(): { supported: boolean; reason: string | null } {
+interface NetworkInformationLike {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+function checkStatic3DCapability(): { supported: boolean; reason: string | null; reducedMotion: boolean } {
   if (typeof window === 'undefined') {
-    return { supported: false, reason: 'Client only' };
+    return { supported: false, reason: 'Client only', reducedMotion: false };
   }
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    return { supported: false, reason: 'Reduced motion' };
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  if (reducedMotion) {
+    return { supported: false, reason: 'Reduced motion', reducedMotion: true };
   }
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 2) {
-    return { supported: false, reason: 'Low memory device' };
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: NetworkInformationLike;
+  };
+  if (nav.connection?.saveData === true) {
+    return { supported: false, reason: 'Save-Data on', reducedMotion: false };
+  }
+  const eff = nav.connection?.effectiveType;
+  if (eff === 'slow-2g' || eff === '2g' || eff === '3g') {
+    return { supported: false, reason: `Slow network (${eff})`, reducedMotion: false };
+  }
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) {
+    return { supported: false, reason: 'Low memory device', reducedMotion: false };
+  }
+  if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency < 4) {
+    return { supported: false, reason: 'Low CPU cores', reducedMotion: false };
   }
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) {
-      return { supported: false, reason: 'WebGL unavailable' };
+    const gl2 = canvas.getContext('webgl2');
+    if (!gl2) {
+      return { supported: false, reason: 'WebGL2 unavailable', reducedMotion: false };
     }
-    return { supported: true, reason: null };
+    return { supported: true, reason: null, reducedMotion: false };
   } catch {
-    return { supported: false, reason: 'WebGL unavailable' };
+    return { supported: false, reason: 'WebGL2 unavailable', reducedMotion: false };
   }
+}
+
+function probeFrameRate(durationMs = 1000): Promise<number> {
+  return new Promise((resolve) => {
+    let frames = 0;
+    let start = 0;
+    let rafId = 0;
+    const step = (now: number) => {
+      if (!start) start = now;
+      frames += 1;
+      const elapsed = now - start;
+      if (elapsed >= durationMs) {
+        resolve((frames * 1000) / Math.max(elapsed, 1));
+        return;
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    window.setTimeout(() => {
+      window.cancelAnimationFrame(rafId);
+      if (frames > 0) {
+        resolve((frames * 1000) / durationMs);
+      } else {
+        resolve(0);
+      }
+    }, durationMs + 250);
+  });
 }
 
 const SAMPLE_INSIGHTS = [
@@ -169,20 +216,65 @@ function SheetBadge({ num, label }: { num: string; label: string }) {
 }
 
 export default function SchoolSheets() {
+  const sceneRef = useRef<HTMLDivElement>(null);
   const [selectedGrade, setSelectedGrade] = useState<GradeBuilding | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [backdropMode, setBackdropMode] = useState<BackdropMode>('lite');
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [isSceneActive, setIsSceneActive] = useState(true);
   const [capability, setCapability] = useState<{ supported: boolean; reason: string | null }>({
     supported: false,
     reason: null,
   });
 
   useEffect(() => {
-    setCapability(check3DCapability());
+    let cancelled = false;
+    const staticCheck = checkStatic3DCapability();
+    setReducedMotion(staticCheck.reducedMotion);
+
+    if (!staticCheck.supported) {
+      setCapability({ supported: false, reason: staticCheck.reason });
+      return;
+    }
+
+    // ~1s frame-rate probe: require >= 45fps before enabling 3D
+    probeFrameRate(1000).then((fps) => {
+      if (cancelled) return;
+      if (fps >= 45) {
+        setCapability({ supported: true, reason: null });
+      } else {
+        setCapability({ supported: false, reason: 'Low frame rate' });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = sceneRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsSceneActive(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   const handleWebGLError = useCallback(() => {
-    setCapability({ supported: false, reason: 'WebGL unavailable' });
+    setCapability({ supported: false, reason: 'WebGL2 unavailable' });
+    setBackdropMode('lite');
+  }, []);
+
+  const handleLowPerformance = useCallback(() => {
+    setCapability({ supported: false, reason: 'Low frame rate' });
     setBackdropMode('lite');
   }, []);
 
@@ -213,14 +305,18 @@ export default function SchoolSheets() {
   }, [handleSelectGrade]);
 
   return (
-    <div className="relative overflow-x-clip">
+    <div ref={sceneRef} className="relative overflow-x-clip">
+      <SchoolGatesIntro isLite={backdropMode === 'lite'} reducedMotion={reducedMotion} />
+
       {backdropMode === '3d' && capability.supported ? (
         <SchoolBackdrop3D
           selectedGradeId={selectedGrade?.id ?? null}
+          isActive={isSceneActive}
           onWebGLError={handleWebGLError}
+          onLowPerformance={handleLowPerformance}
         />
       ) : (
-        <SchoolBackdrop2D />
+        <SchoolBackdrop2D isActive={isSceneActive} />
       )}
 
       <div className="relative z-10">
