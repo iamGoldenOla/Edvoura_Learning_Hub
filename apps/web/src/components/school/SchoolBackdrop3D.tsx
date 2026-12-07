@@ -745,8 +745,8 @@ export default function SchoolBackdrop3D({
       if (hit) onSelectRef.current?.(hit);
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('click', handleClick);
+    renderer.domElement.addEventListener('pointermove', handlePointerMove, { passive: true });
+    renderer.domElement.addEventListener('click', handleClick);
 
     let targetProgress = 0;
     let currentProgress = 0;
@@ -931,8 +931,8 @@ export default function SchoolBackdrop3D({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateTargetScroll);
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('click', handleClick);
+      renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+      renderer.domElement.removeEventListener('click', handleClick);
       document.removeEventListener('visibilitychange', syncPlayback);
       for (const d of disposables) d.dispose();
       renderer.dispose();
@@ -942,5 +942,5 @@ export default function SchoolBackdrop3D({
     };
   }, [onWebGLError, onLowPerformance]);
 
-  return <div ref={containerRef} aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none" />;
+  return <div ref={containerRef} aria-hidden="true" className="fixed inset-0 z-0 pointer-events-auto" />;
 }
