@@ -17,8 +17,9 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
    - Adds `supabase/migrations/20261205130000_phase0c_fix_assignment_and_grading_rpcs.sql` + rollback (`supabase/rollbacks/20261205130000_phase0c_fix_assignment_and_grading_rpcs_rollback.sql`): fixes PL/pgSQL OUT-parameter / column ambiguity in `create_tutor_assignment`, `submit_student_assignment`, and `grade_student_submission` using `ON CONFLICT ON CONSTRAINT`.
    - Fixes `apps/web/src/lib/app-context.ts` by removing `.neq('status', 'offline_resource')` (invalid `public.assignment_status` enum value that broke `/dash/student/assignments`).
    - Fixes `apps/web/src/app/dash/tutor/builder/page.tsx` hydration race (`setFormSubject` / `setFormGradeCode` functional updates) + adds Test 10; updates `playwright.local.config.ts` to read local Supabase keys from environment variables.
-5. **`feat/school-homepage`** (`0507c396ec286afb2b3790ce8896459989705ede`, stacked on `sec/phase-0c`, pushed to `origin`)
-   - Implements Track 2 Step 2 (Level 1 2D Neo-Brutalist School Homepage) with zero edits to protected paths.
+5. **`feat/school-homepage`** (stacked on `sec/phase-0c`, pushed to `origin`)
+   - Step 2 (`0507c39`): Implements Track 2 Step 2 (Level 1 2D Neo-Brutalist School Homepage) with zero edits to protected paths.
+   - Step 3: Adds `three` + `@types/three`, lazy-loaded `SchoolBackdrop3D.tsx` (`next/dynamic` `ssr: false`), WebGL/reduced-motion/device-memory capability gate, and `Lite (2D)` / `Full (3D)` toggle in `SchoolSheets.tsx`.
 
 ---
 
@@ -77,25 +78,18 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
 
 ---
 
-## 6. School Homepage (Track 2 — Step 2 Level 1 Built, Awaiting OK for Step 3)
+## 6. School Homepage (Track 2 — Step 2 & Step 3 Built & Pushed)
 
-- **Branch & status:** `feat/school-homepage` (branched from `sec/phase-0c`). Step 2 (Level 1 — 2D) is built, verified, committed (`0507c39`), and pushed. **STOPPED here for user approval before Step 3 (Level 2 — 3D).**
-- **What is built in Step 2 (Level 1):**
-  - `apps/web/src/app/globals.css`: Added the 12 `--gem-*` CSS variables inside `:root`.
-  - `apps/web/src/lib/school/grades.ts`: Mock 12-grade gemstone config (`SCHOOL_GRADES`, `WING_META`, `// TODO: Replace with Supabase query -> grade_levels`).
-  - `apps/web/src/components/school/SchoolBackdrop2D.tsx`: Fixed 2D neo-brutalist grid/campus backdrop (`aria-hidden="true"`) driven by native `window.scrollY` (`requestAnimationFrame` `0..1`) with dusk transition at Sheet `09`.
-  - `apps/web/src/components/school/GradeBuildingsRow.tsx`: 12 `<button>` gemstone buildings in DOM order with wing silhouettes, distinct crests, shared `#F7F8FC` walls, `#060E1C` borders, and mobile horizontal snap (`min-w-[144px] min-h-[156px]`, sticky wing label, `"Swipe buildings ->"`).
-  - `apps/web/src/components/school/GradeDetailPanel.tsx`: Mobile bottom drawer / desktop right slide-over panel with Escape/backdrop close, Group vs One-on-One toggle + SVG classroom illustration, subjects, sample day, mock next intake, `"Enrol in <Name> (Grade N)"` (`/signup`), and `"Ask about this grade"` (`/contact`).
-  - `apps/web/src/components/school/SchoolSheets.tsx` & `apps/web/src/app/page.tsx`: `#grade-N` hash sync + Sheets `00`–`09` with headline `"Walk Through the Gates. Find Your Child's Grade."`, unverifiable claims removed/neutralized, `"Sample"` badges on testimonials/tutors, and all 6 `/online-tutoring-*` corridor links preserved in Sheet `08`.
-- **Step 2 Verification:**
-  - `npx tsc --noEmit`: exited 0.
-  - `npx next build` (local Supabase env): exited 0; `/` prerendered static (`○ /`).
-  - Local Playwright E2E (`playwright.local.config.ts`): 10 passed, 1 failed (Test 3b hit `canceling statement due to statement timeout` on `/dash/tutor/builder`, pre-existing slow-RLS local DB issue unrelated to `/`; Test 10 on `/dash/tutor/builder` passed).
-  - Visual & layout check on `next start -p 3005`: `0px` horizontal overflow at `360x800` (`scrollWidth: 360`) and `1280x800` (`scrollWidth: 1280`); `#grade-4` opens `Ruby` panel and sets `#grade-4` hash.
-- **What is next (Step 3 — Level 2, after user OK):**
-  - Install `three` + `@types/three` in `apps/web`, build lazy-loaded (`next/dynamic` `ssr: false`) 3D campus backdrop using the same `SCHOOL_GRADES` data and scroll progress `0..1`, add capability gate + Lite/Full switch, measure and report the 3D chunk size, re-run checks, update `HANDOFF.md`, commit, and push.
-- **Resume instructions:**
-  1. `git checkout feat/school-homepage && git pull origin feat/school-homepage`
-  2. Verify `git diff --name-only sec/phase-0c...HEAD` shows no protected-path files.
-  3. Install `three` and `@types/three` in `apps/web`, implement Step 3 (Level 2 3D), build & measure 3D chunk, and verify.
+- **Branch & status:** `feat/school-homepage` (branched from `sec/phase-0c`). Both Step 2 (Level 1 — 2D) and Step 3 (Level 2 — opt-in 3D) are built, verified, committed, and pushed to `origin` for Vercel preview.
+- **What is built:**
+  - **Level 1 (2D):** `globals.css` (`12 --gem-*` vars), `lib/school/grades.ts`, `SchoolBackdrop2D.tsx`, `GradeBuildingsRow.tsx`, `GradeDetailPanel.tsx`, `SchoolSheets.tsx`, `app/page.tsx`.
+  - **Level 2 (3D):**
+    - `apps/web/package.json` & `pnpm-lock.yaml`: Added `three` (`^0.187.0`) and `@types/three` (`^0.187.0`).
+    - `apps/web/src/components/school/SchoolBackdrop3D.tsx`: Vanilla `three` campus avenue using the same `SCHOOL_GRADES` data and native scroll progress `0..1` (gates, 12 gemstone buildings with `#F7F8FC` walls and `#060E1C` edge outlines, dusk blend at Sheet `09`, `aria-hidden="true"`, clean GPU/listener disposal).
+    - `apps/web/src/components/school/SchoolSheets.tsx`: Lazy-loads `SchoolBackdrop3D` via `next/dynamic` (`ssr: false`) only when `Full (3D)` is active; includes WebGL + `prefers-reduced-motion` + `deviceMemory` capability gate and `Lite (2D)` / `Full (3D)` toggle.
+- **Verification & Measured 3D Chunk Size:**
+  - `npx tsc --noEmit`: exited `0`.
+  - `npx next build` (local Supabase env): exited `0`; `/` prerendered static (`○ /`).
+  - Measured 3D lazy chunk (`.next/static/chunks/0dfk-2l_6~t2w.js`, loaded only when clicking `Full (3D)`): **`551,736` bytes (`538.80 KB` raw / `135,864` bytes = `132.68 KB` gzipped)**. Initial `Lite (2D)` load fetches `0` bytes of `three`.
+  - Browser check (`next start -p 3005`): `canvasCountBefore: 0`, `is3dEnabled: true`, `canvasCountAfter: 1`, `pageErrors: []`, `360x800` `overflowPx: 0`.
 - **Protected paths (do not touch):** auth, middleware/proxy, `/dash/*`, API routes, server actions, Supabase, migrations, env vars, billing, `/signup`, `/login`, `pricing/page.tsx`, `PROJECT_RULES.md`.
