@@ -1,17 +1,20 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
+  Box,
   CheckCircle2,
   ChevronDown,
   Compass,
   Globe,
   GraduationCap,
   HelpCircle,
+  Layers,
   Sparkles,
   User,
   Users,
@@ -25,6 +28,35 @@ import {
 import SchoolBackdrop2D from '@/components/school/SchoolBackdrop2D';
 import GradeBuildingsRow from '@/components/school/GradeBuildingsRow';
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
+
+const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
+  ssr: false,
+});
+
+type BackdropMode = 'lite' | '3d';
+
+function check3DCapability(): { supported: boolean; reason: string | null } {
+  if (typeof window === 'undefined') {
+    return { supported: false, reason: 'Client only' };
+  }
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return { supported: false, reason: 'Reduced motion' };
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 2) {
+    return { supported: false, reason: 'Low memory device' };
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (!gl) {
+      return { supported: false, reason: 'WebGL unavailable' };
+    }
+    return { supported: true, reason: null };
+  } catch {
+    return { supported: false, reason: 'WebGL unavailable' };
+  }
+}
 
 const SAMPLE_INSIGHTS = [
   {
@@ -139,6 +171,20 @@ function SheetBadge({ num, label }: { num: string; label: string }) {
 export default function SchoolSheets() {
   const [selectedGrade, setSelectedGrade] = useState<GradeBuilding | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [backdropMode, setBackdropMode] = useState<BackdropMode>('lite');
+  const [capability, setCapability] = useState<{ supported: boolean; reason: string | null }>({
+    supported: false,
+    reason: null,
+  });
+
+  useEffect(() => {
+    setCapability(check3DCapability());
+  }, []);
+
+  const handleWebGLError = useCallback(() => {
+    setCapability({ supported: false, reason: 'WebGL unavailable' });
+    setBackdropMode('lite');
+  }, []);
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -168,19 +214,68 @@ export default function SchoolSheets() {
 
   return (
     <div className="relative overflow-x-clip">
-      <SchoolBackdrop2D />
+      {backdropMode === '3d' && capability.supported ? (
+        <SchoolBackdrop3D
+          selectedGradeId={selectedGrade?.id ?? null}
+          onWebGLError={handleWebGLError}
+        />
+      ) : (
+        <SchoolBackdrop2D />
+      )}
 
       <div className="relative z-10">
         {/* 00 — SCHOOL FRONT */}
         <section id="school-front" className="pt-28 sm:pt-32 pb-14 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
-            <div className="bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
+            <div className="bg-[#F7F8FC]/90 backdrop-blur-[2px] border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <SheetBadge num="00" label="School Front" />
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border-2 border-[#060E1C] text-xs font-bold text-[#060E1C]">
-                  <Compass className="w-3.5 h-3.5" />
-                  Grades 1–12 · Live Online Campus
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border-2 border-[#060E1C] text-xs font-bold text-[#060E1C]">
+                    <Compass className="w-3.5 h-3.5" />
+                    Grades 1–12 · Live Online Campus
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Campus backdrop mode"
+                    className="inline-flex items-center rounded-full bg-white border-2 border-[#060E1C] p-0.5 shadow-[2px_2px_0_0_#060E1C]"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={backdropMode === 'lite'}
+                      onClick={() => setBackdropMode('lite')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black transition-colors cursor-pointer ${
+                        backdropMode === 'lite'
+                          ? 'bg-[#060E1C] text-[#F5C518]'
+                          : 'text-[#060E1C] hover:bg-[#F7F8FC]'
+                      }`}
+                    >
+                      <Layers className="w-3 h-3" />
+                      Lite (2D)
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={backdropMode === '3d'}
+                      disabled={!capability.supported}
+                      title={
+                        capability.supported
+                          ? 'Switch to interactive 3D campus backdrop'
+                          : capability.reason ?? '3D unavailable'
+                      }
+                      onClick={() => capability.supported && setBackdropMode('3d')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black transition-colors ${
+                        !capability.supported
+                          ? 'text-[#060E1C]/40 cursor-not-allowed'
+                          : backdropMode === '3d'
+                          ? 'bg-[#060E1C] text-[#F5C518] cursor-pointer'
+                          : 'text-[#060E1C] hover:bg-[#F7F8FC] cursor-pointer'
+                      }`}
+                    >
+                      <Box className="w-3 h-3" />
+                      {capability.supported ? 'Full (3D)' : `3D (${capability.reason ?? 'Off'})`}
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div className="grid lg:grid-cols-12 gap-8 items-center">
