@@ -14,7 +14,13 @@ import {
   GraduationCap,
   HelpCircle,
   Layers,
+  Minus,
+  Moon,
+  Plus,
+  RotateCcw,
+  RotateCw,
   Sparkles,
+  Sun,
   User,
   Users,
 } from 'lucide-react';
@@ -40,41 +46,57 @@ interface NetworkInformationLike {
   effectiveType?: string;
 }
 
-function checkStatic3DCapability(): { supported: boolean; reason: string | null; reducedMotion: boolean } {
+function checkStatic3DCapability(): {
+  autoEnable: boolean;
+  canTry3D: boolean;
+  reason: string | null;
+  reducedMotion: boolean;
+} {
   if (typeof window === 'undefined') {
-    return { supported: false, reason: 'Client only', reducedMotion: false };
+    return { autoEnable: false, canTry3D: false, reason: 'Client only', reducedMotion: false };
   }
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (reducedMotion) {
-    return { supported: false, reason: 'Reduced motion', reducedMotion: true };
+    return { autoEnable: false, canTry3D: false, reason: 'Reduced motion', reducedMotion: true };
   }
+
+  let hasWebGL2 = false;
+  let hasAnyWebGL = false;
+  try {
+    const canvas = document.createElement('canvas');
+    hasWebGL2 = Boolean(canvas.getContext('webgl2'));
+    hasAnyWebGL = hasWebGL2 || Boolean(canvas.getContext('webgl'));
+  } catch {
+    hasWebGL2 = false;
+    hasAnyWebGL = false;
+  }
+
+  if (!hasAnyWebGL) {
+    return { autoEnable: false, canTry3D: false, reason: 'WebGL unavailable', reducedMotion: false };
+  }
+
   const nav = navigator as Navigator & {
     deviceMemory?: number;
     connection?: NetworkInformationLike;
   };
+  if (!hasWebGL2) {
+    return { autoEnable: false, canTry3D: true, reason: 'WebGL2 unavailable', reducedMotion: false };
+  }
   if (nav.connection?.saveData === true) {
-    return { supported: false, reason: 'Save-Data on', reducedMotion: false };
+    return { autoEnable: false, canTry3D: true, reason: 'Save-Data on', reducedMotion: false };
   }
   const eff = nav.connection?.effectiveType;
   if (eff === 'slow-2g' || eff === '2g' || eff === '3g') {
-    return { supported: false, reason: `Slow network (${eff})`, reducedMotion: false };
+    return { autoEnable: false, canTry3D: true, reason: `Slow network (${eff})`, reducedMotion: false };
   }
   if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) {
-    return { supported: false, reason: 'Low memory device', reducedMotion: false };
+    return { autoEnable: false, canTry3D: true, reason: 'Low memory device', reducedMotion: false };
   }
   if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency < 4) {
-    return { supported: false, reason: 'Low CPU cores', reducedMotion: false };
+    return { autoEnable: false, canTry3D: true, reason: 'Low CPU cores', reducedMotion: false };
   }
-  try {
-    const canvas = document.createElement('canvas');
-    const gl2 = canvas.getContext('webgl2');
-    if (!gl2) {
-      return { supported: false, reason: 'WebGL2 unavailable', reducedMotion: false };
-    }
-    return { supported: true, reason: null, reducedMotion: false };
-  } catch {
-    return { supported: false, reason: 'WebGL2 unavailable', reducedMotion: false };
-  }
+
+  return { autoEnable: true, canTry3D: true, reason: null, reducedMotion: false };
 }
 
 function probeFrameRate(durationMs = 1000): Promise<number> {
@@ -95,11 +117,7 @@ function probeFrameRate(durationMs = 1000): Promise<number> {
     rafId = window.requestAnimationFrame(step);
     window.setTimeout(() => {
       window.cancelAnimationFrame(rafId);
-      if (frames > 0) {
-        resolve((frames * 1000) / durationMs);
-      } else {
-        resolve(0);
-      }
+      resolve(frames > 0 ? (frames * 1000) / durationMs : 0);
     }, durationMs + 250);
   });
 }
@@ -197,6 +215,16 @@ const CORRIDOR_LINKS = [
   { href: '/online-tutoring-uae', label: 'UAE' },
 ];
 
+const CAMPUS_DOCK = [
+  { href: '#school-front', label: 'Gates', code: '00' },
+  { href: '#wings', label: 'Wings', code: '01' },
+  { href: '#classroom', label: 'Classroom', code: '02' },
+  { href: '#library', label: 'Library', code: '04' },
+  { href: '#staff-room', label: 'Staff Room', code: '05' },
+  { href: '#admissions', label: 'Admissions', code: '08' },
+  { href: '#gates-at-dusk', label: 'Dusk', code: '09' },
+];
+
 function parseGradeFromHash(hash: string): GradeBuilding | null {
   const match = /^#grade-(\d{1,2})$/.exec(hash.trim());
   if (!match) return null;
@@ -206,11 +234,11 @@ function parseGradeFromHash(hash: string): GradeBuilding | null {
 
 function SheetBadge({ num, label }: { num: string; label: string }) {
   return (
-    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border-2 border-[#060E1C] shadow-[2px_2px_0_0_#060E1C] mb-4">
-      <span className="font-mono text-xs font-black px-1.5 py-0.5 rounded bg-[#060E1C] text-[#F5C518]">
+    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white border-2 border-[#060E1C] shadow-[2px_2px_0_0_#060E1C] mb-3">
+      <span className="font-mono text-[11px] font-black px-1.5 py-0.5 rounded bg-[#060E1C] text-[#F5C518]">
         {num}
       </span>
-      <span className="text-xs font-extrabold uppercase tracking-wider text-[#060E1C]">
+      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#060E1C]">
         {label}
       </span>
     </div>
@@ -220,12 +248,24 @@ function SheetBadge({ num, label }: { num: string; label: string }) {
 export default function SchoolSheets() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const [selectedGrade, setSelectedGrade] = useState<GradeBuilding | null>(null);
+  const [hoveredGrade, setHoveredGrade] = useState<{
+    grade: GradeBuilding;
+    pos: { x: number; y: number };
+  } | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [backdropMode, setBackdropMode] = useState<BackdropMode>('lite');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isSceneActive, setIsSceneActive] = useState(true);
-  const [capability, setCapability] = useState<{ supported: boolean; reason: string | null }>({
-    supported: false,
+  const [zoomOffset, setZoomOffset] = useState(0);
+  const [orbitOffset, setOrbitOffset] = useState(0);
+  const [forceDusk, setForceDusk] = useState<boolean | null>(null);
+  const [capability, setCapability] = useState<{
+    autoEnable: boolean;
+    canTry3D: boolean;
+    reason: string | null;
+  }>({
+    autoEnable: false,
+    canTry3D: false,
     reason: null,
   });
 
@@ -233,19 +273,23 @@ export default function SchoolSheets() {
     let cancelled = false;
     const staticCheck = checkStatic3DCapability();
     setReducedMotion(staticCheck.reducedMotion);
+    setCapability({
+      autoEnable: staticCheck.autoEnable,
+      canTry3D: staticCheck.canTry3D,
+      reason: staticCheck.reason,
+    });
 
-    if (!staticCheck.supported) {
-      setCapability({ supported: false, reason: staticCheck.reason });
+    if (!staticCheck.autoEnable) {
       return;
     }
 
-    // ~1s frame-rate probe: require >= 45fps before enabling 3D
+    // ~1s frame-rate probe: auto-enable 3D when >= 45fps; otherwise stay Lite with Try 3D unlocked
     probeFrameRate(1000).then((fps) => {
       if (cancelled) return;
       if (fps >= 45) {
-        setCapability({ supported: true, reason: null });
+        setBackdropMode('3d');
       } else {
-        setCapability({ supported: false, reason: 'Low frame rate' });
+        setCapability((prev) => ({ ...prev, autoEnable: false, reason: 'Low frame rate' }));
       }
     });
 
@@ -271,12 +315,12 @@ export default function SchoolSheets() {
   }, []);
 
   const handleWebGLError = useCallback(() => {
-    setCapability({ supported: false, reason: 'WebGL2 unavailable' });
+    setCapability({ autoEnable: false, canTry3D: false, reason: 'WebGL unavailable' });
     setBackdropMode('lite');
   }, []);
 
   const handleLowPerformance = useCallback(() => {
-    setCapability({ supported: false, reason: 'Low frame rate' });
+    setCapability((prev) => ({ ...prev, autoEnable: false, reason: 'Low frame rate' }));
     setBackdropMode('lite');
   }, []);
 
@@ -299,166 +343,266 @@ export default function SchoolSheets() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
-  const scrollToGradeNumber = useCallback((gradeNumber: number) => {
-    const grade = SCHOOL_GRADES.find((g) => g.gradeNumber === gradeNumber);
-    if (grade) {
-      handleSelectGrade(grade);
-    }
-  }, [handleSelectGrade]);
+  const handleHoverGrade = useCallback(
+    (grade: GradeBuilding | null, pos?: { x: number; y: number }) => {
+      if (grade && pos) {
+        setHoveredGrade({ grade, pos });
+      } else {
+        setHoveredGrade(null);
+      }
+    },
+    [],
+  );
+
+  const scrollToGradeNumber = useCallback(
+    (gradeNumber: number) => {
+      const grade = SCHOOL_GRADES.find((g) => g.gradeNumber === gradeNumber);
+      if (grade) {
+        handleSelectGrade(grade);
+      }
+    },
+    [handleSelectGrade],
+  );
 
   return (
     <div ref={sceneRef} className="relative overflow-x-clip">
       <SchoolGatesIntro isLite={backdropMode === 'lite'} reducedMotion={reducedMotion} />
 
-      {backdropMode === '3d' && capability.supported ? (
+      {backdropMode === '3d' && capability.canTry3D ? (
         <SchoolBackdrop3D
           selectedGradeId={selectedGrade?.id ?? null}
+          zoomOffset={zoomOffset}
+          orbitOffset={orbitOffset}
+          forceDusk={forceDusk}
           isActive={isSceneActive}
+          onSelectGrade={handleSelectGrade}
+          onHoverGrade={handleHoverGrade}
           onWebGLError={handleWebGLError}
           onLowPerformance={handleLowPerformance}
         />
       ) : (
-        <SchoolBackdrop2D isActive={isSceneActive} />
+        <SchoolBackdrop2D isActive={isSceneActive} forceDusk={forceDusk === true} />
       )}
 
-      <div className="relative z-10">
+      {/* 3D Building Hover Pill */}
+      {hoveredGrade && backdropMode === '3d' && (
+        <div
+          aria-hidden="true"
+          className="fixed z-40 pointer-events-none px-3 py-1.5 rounded-full bg-[#060E1C] text-white text-xs font-black border-2 border-[#F5C518] shadow-[3px_3px_0_0_#060E1C]"
+          style={{
+            left: Math.min(hoveredGrade.pos.x + 12, typeof window !== 'undefined' ? window.innerWidth - 220 : hoveredGrade.pos.x),
+            top: Math.max(hoveredGrade.pos.y - 38, 72),
+          }}
+        >
+          Grade {hoveredGrade.grade.gradeNumber} · {hoveredGrade.grade.gemstoneName} — Tap to enter
+        </div>
+      )}
+
+      {/* Right-Side 3D Camera / Day-Dusk HUD (matches webbo3.com controls) */}
+      <div
+        aria-label="Campus view controls"
+        className="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 hidden md:flex flex-col gap-1.5 pointer-events-auto"
+      >
+        <button
+          type="button"
+          onClick={() => setZoomOffset((z) => Math.max(-8, z - 3))}
+          title="Zoom in"
+          aria-label="Zoom in"
+          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoomOffset((z) => Math.min(10, z + 3))}
+          title="Zoom out"
+          aria-label="Zoom out"
+          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
+        >
+          <Minus className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setOrbitOffset((o) => o - 0.35)}
+          title="Rotate campus left"
+          aria-label="Rotate campus left"
+          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
+        >
+          <RotateCcw className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setOrbitOffset((o) => o + 0.35)}
+          title="Rotate campus right"
+          aria-label="Rotate campus right"
+          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
+        >
+          <RotateCw className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setForceDusk((d) => (d === true ? false : true))}
+          title="Toggle Day / Dusk"
+          aria-label="Toggle Day or Dusk lighting"
+          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
+        >
+          {forceDusk === true ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Bottom Floating Quick-Jump Campus Dock */}
+      <nav
+        aria-label="Campus quick jump"
+        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-2xl bg-white/95 backdrop-blur-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] pointer-events-auto"
+      >
+        {CAMPUS_DOCK.map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-[#060E1C] hover:bg-[#F5C518] transition-colors"
+          >
+            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#060E1C] text-[#F5C518]">
+              {item.code}
+            </span>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      {/* Scroll Track: Left Floating Sheets keep 60-70% of desktop viewport open for the 3D campus */}
+      <div className="relative z-10 pointer-events-none">
         {/* 00 — SCHOOL FRONT */}
-        <section id="school-front" className="pt-28 sm:pt-32 pb-14 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="bg-[#F7F8FC]/90 backdrop-blur-[2px] border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <SheetBadge num="00" label="School Front" />
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border-2 border-[#060E1C] text-xs font-bold text-[#060E1C]">
-                    <Compass className="w-3.5 h-3.5" />
-                    Grades 1–12 · Live Online Campus
-                  </span>
-                  <div
-                    role="group"
-                    aria-label="Campus backdrop mode"
-                    className="inline-flex items-center rounded-full bg-white border-2 border-[#060E1C] p-0.5 shadow-[2px_2px_0_0_#060E1C]"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={backdropMode === 'lite'}
-                      onClick={() => setBackdropMode('lite')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black transition-colors cursor-pointer ${
-                        backdropMode === 'lite'
-                          ? 'bg-[#060E1C] text-[#F5C518]'
-                          : 'text-[#060E1C] hover:bg-[#F7F8FC]'
-                      }`}
-                    >
-                      <Layers className="w-3 h-3" />
-                      Lite (2D)
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={backdropMode === '3d'}
-                      disabled={!capability.supported}
-                      title={
-                        capability.supported
-                          ? 'Switch to interactive 3D campus backdrop'
-                          : capability.reason ?? '3D unavailable'
-                      }
-                      onClick={() => capability.supported && setBackdropMode('3d')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black transition-colors ${
-                        !capability.supported
-                          ? 'text-[#060E1C]/40 cursor-not-allowed'
-                          : backdropMode === '3d'
-                          ? 'bg-[#060E1C] text-[#F5C518] cursor-pointer'
-                          : 'text-[#060E1C] hover:bg-[#F7F8FC] cursor-pointer'
-                      }`}
-                    >
-                      <Box className="w-3 h-3" />
-                      {capability.supported ? 'Full (3D)' : `3D (${capability.reason ?? 'Off'})`}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-8">
-                  <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-black tracking-tight text-[#060E1C] leading-[1.06]">
-                    Walk Through the Gates. Find Your Child&apos;s Grade.
-                  </h1>
-                  <p className="mt-4 text-base sm:text-lg font-medium text-[#060E1C]/80 max-w-2xl leading-relaxed">
-                    Every grade at Edvoura has its own building, pace, and live teaching format.
-                    Explore all twelve gemstone buildings below, compare Group and One-on-One
-                    classes, and step inside the right classroom for your child.
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <Link
-                      href="/signup"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm sm:text-base border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all"
-                    >
-                      Start Enrolment
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                    <a
-                      href="#campus-buildings"
-                      className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white text-[#060E1C] font-bold text-sm sm:text-base border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors"
-                    >
-                      Explore Grade Buildings
-                    </a>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-4">
-                  <div className="bg-white border-2 border-[#060E1C] rounded-2xl p-5 shadow-[4px_4px_0_0_#060E1C] space-y-3">
-                    <div className="text-xs font-black uppercase tracking-wider text-[#060E1C]/60">
-                      Campus Quick Guide
-                    </div>
-                    <ul className="space-y-2.5 text-sm font-semibold text-[#060E1C]">
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#15803D]" />
-                        <span>12 structured grade buildings from Grade 1 to Grade 12</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#1D4ED8]" />
-                        <span>Choose small Group cohorts or private One-on-One tutoring</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#7E22CE]" />
-                        <span>Clear weekly parent updates and guided homework support</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              {/* 12 Gemstone Buildings Row */}
-              <div id="campus-buildings" className="mt-8 pt-6 border-t-2 border-[#060E1C]/15">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-                  <h2 className="text-lg sm:text-xl font-black text-[#060E1C]">
-                    Campus Street · Select Any Grade Building
-                  </h2>
-                  <span className="text-xs font-bold text-[#060E1C]/70">
-                    Click or tap a building to inspect its classroom &amp; sample day
-                  </span>
-                </div>
-                <GradeBuildingsRow
-                  selectedGradeId={selectedGrade?.id ?? null}
-                  onSelectGrade={handleSelectGrade}
-                />
+        <section id="school-front" className="pt-24 sm:pt-28 pb-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <SheetBadge num="00" label="School Front" />
+              <div
+                role="group"
+                aria-label="Campus backdrop mode"
+                className="inline-flex items-center rounded-full bg-white border-2 border-[#060E1C] p-0.5 shadow-[2px_2px_0_0_#060E1C]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={backdropMode === 'lite'}
+                  onClick={() => setBackdropMode('lite')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black transition-colors cursor-pointer ${
+                    backdropMode === 'lite'
+                      ? 'bg-[#060E1C] text-[#F5C518]'
+                      : 'text-[#060E1C] hover:bg-[#F7F8FC]'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  Lite (2D)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={backdropMode === '3d'}
+                  disabled={!capability.canTry3D}
+                  title={
+                    capability.canTry3D
+                      ? capability.reason
+                        ? `Try 3D (${capability.reason})`
+                        : 'Switch to interactive 3D campus'
+                      : capability.reason ?? '3D unavailable'
+                  }
+                  onClick={() => capability.canTry3D && setBackdropMode('3d')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black transition-colors ${
+                    !capability.canTry3D
+                      ? 'text-[#060E1C]/40 cursor-not-allowed'
+                      : backdropMode === '3d'
+                      ? 'bg-[#060E1C] text-[#F5C518] cursor-pointer'
+                      : 'text-[#060E1C] hover:bg-[#F7F8FC] cursor-pointer'
+                  }`}
+                >
+                  <Box className="w-3 h-3" />
+                  {!capability.canTry3D
+                    ? `3D (${capability.reason ?? 'Off'})`
+                    : capability.autoEnable
+                    ? 'Full (3D)'
+                    : 'Try 3D'}
+                </button>
               </div>
             </div>
+
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#060E1C] text-[11px] font-bold text-[#060E1C] mb-3">
+              <Compass className="w-3 h-3" />
+              Grades 1–12 · Live Online Campus
+            </div>
+
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C] leading-[1.08]">
+              Walk Through the Gates. Find Your Child&apos;s Grade.
+            </h1>
+            <p className="mt-3 text-sm font-medium text-[#060E1C]/80 leading-relaxed">
+              Every grade at Edvoura has its own building, pace, and live teaching format. Click any
+              3D building on the campus or pick a grade below to step inside.
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all"
+              >
+                Start Enrolment
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href="#campus-buildings"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white text-[#060E1C] font-bold text-sm border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors"
+              >
+                Explore Grade Buildings
+              </a>
+            </div>
+
+            <div className="mt-5 bg-white border-2 border-[#060E1C] rounded-2xl p-4 space-y-2 text-xs font-semibold text-[#060E1C]">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#15803D]" />
+                <span>12 structured grade buildings from Grade 1 to Grade 12</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1D4ED8]" />
+                <span>Choose small Group cohorts or private One-on-One tutoring</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#7E22CE]" />
+                <span>Clear weekly parent updates and guided homework support</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 12 Gemstone Buildings Row */}
+          <div
+            id="campus-buildings"
+            className="mt-6 pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-4 sm:p-6 shadow-[8px_8px_0_0_#060E1C]"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+              <h2 className="text-base sm:text-lg font-black text-[#060E1C]">
+                Campus Street · Select Any Grade Building
+              </h2>
+              <span className="text-xs font-bold text-[#060E1C]/70">
+                Click or tap a building to inspect its classroom &amp; sample day
+              </span>
+            </div>
+            <GradeBuildingsRow
+              selectedGradeId={selectedGrade?.id ?? null}
+              onSelectGrade={handleSelectGrade}
+            />
           </div>
         </section>
 
         {/* 01 — WINGS */}
-        <section id="wings" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        <section id="wings" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="01" label="School Wings" />
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C] mb-2">
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Three Wings Built Around How Children Grow
             </h2>
-            <p className="text-sm sm:text-base font-medium text-[#060E1C]/80 max-w-2xl mb-8">
+            <p className="text-sm font-medium text-[#060E1C]/80 mt-2 mb-4">
               As students move from Grade 1 to Grade 12, their classroom environment evolves from
               story-led foundations to independent academic mastery.
             </p>
 
-            <div className="grid md:grid-cols-3 gap-6">
-              {(['Explorer', 'Builder', 'Achiever'] as SchoolWing[]).map((wing, idx) => {
+            <div className="space-y-3">
+              {(['Explorer', 'Builder', 'Achiever'] as SchoolWing[]).map((wing) => {
                 const meta = WING_META[wing];
                 const firstGradeNum = wing === 'Explorer' ? 1 : wing === 'Builder' ? 4 : 7;
                 const badgeColor =
@@ -470,47 +614,22 @@ export default function SchoolSheets() {
                 return (
                   <div
                     key={wing}
-                    className="bg-[#F7F8FC] border-3 border-[#060E1C] rounded-2xl p-6 shadow-[6px_6px_0_0_#060E1C] flex flex-col justify-between"
+                    className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span
-                          className="px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wider text-white border-2 border-[#060E1C]"
-                          style={{ backgroundColor: badgeColor }}
-                        >
-                          {meta.gradesLabel}
-                        </span>
-                        <span className="font-mono text-xs font-black text-[#060E1C]/50">
-                          WING 0{idx + 1}
-                        </span>
-                      </div>
-                      <h3 className="text-xl font-black text-[#060E1C]">{wing} Wing</h3>
-                      <p className="text-xs font-extrabold uppercase tracking-wider text-[#060E1C]/65 mt-0.5">
-                        {meta.subtitle}
-                      </p>
-                      <p className="text-sm font-medium text-[#060E1C]/80 mt-3 leading-relaxed">
-                        {meta.description}
-                      </p>
-                      <ul className="mt-4 space-y-1.5">
-                        {meta.highlights.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-center gap-2 text-xs font-bold text-[#060E1C]"
-                          >
-                            <span
-                              className="w-2 h-2 rounded-full border border-[#060E1C]"
-                              style={{ backgroundColor: badgeColor }}
-                            />
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <h3 className="text-base font-black text-[#060E1C]">{wing} Wing</h3>
+                      <span
+                        className="px-2 py-0.5 rounded-md text-[11px] font-black text-white border border-[#060E1C]"
+                        style={{ backgroundColor: badgeColor }}
+                      >
+                        {meta.gradesLabel}
+                      </span>
                     </div>
-
+                    <p className="text-xs font-medium text-[#060E1C]/75 mb-2.5">{meta.description}</p>
                     <button
                       type="button"
                       onClick={() => scrollToGradeNumber(firstGradeNum)}
-                      className="mt-6 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#060E1C] font-extrabold text-xs border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#F5C518] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-black text-[#060E1C] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8] cursor-pointer"
                     >
                       Open Grade {firstGradeNum} Building
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -523,198 +642,132 @@ export default function SchoolSheets() {
         </section>
 
         {/* 02 — CLASSROOM */}
-        <section id="classroom" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto bg-[#F7F8FC] border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
+        <section id="classroom" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="02" label="Inside the Classroom" />
-            <div className="grid lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-6">
-                <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C]">
-                  Live Teaching Designed for Real Interaction
-                </h2>
-                <p className="mt-3 text-sm sm:text-base font-medium text-[#060E1C]/80 leading-relaxed">
-                  Students do not just watch pre-recorded videos. Every live lesson combines shared
-                  interactive whiteboards, guided practice problems, and immediate tutor check-ins.
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
+              Live Teaching Designed for Real Interaction
+            </h2>
+            <p className="mt-2 text-sm font-medium text-[#060E1C]/80 leading-relaxed">
+              Students do not just watch pre-recorded videos. Every live lesson combines shared
+              interactive whiteboards, guided practice problems, and immediate tutor check-ins.
+            </p>
+            <div className="mt-4 space-y-2 text-xs">
+              <div className="p-3 rounded-xl bg-white border-2 border-[#060E1C]">
+                <span className="font-mono font-black text-[#1D4ED8]">00–10 MIN</span>
+                <p className="font-bold text-[#060E1C] mt-0.5">
+                  Warm-up recall &amp; concept check from last session
                 </p>
-                <div className="mt-6 grid sm:grid-cols-2 gap-3">
-                  {[
-                    'Interactive shared whiteboard',
-                    'Structured 45–60 min pacing',
-                    'Real-time tutor feedback',
-                    'Weekly parent summary notes',
-                  ].map((point) => (
-                    <div
-                      key={point}
-                      className="bg-white border-2 border-[#060E1C] rounded-xl px-4 py-3 text-xs font-extrabold text-[#060E1C] shadow-[3px_3px_0_0_#060E1C]"
-                    >
-                      {point}
-                    </div>
-                  ))}
-                </div>
               </div>
-
-              <div className="lg:col-span-6">
-                <div className="bg-white border-3 border-[#060E1C] rounded-2xl p-5 shadow-[6px_6px_0_0_#060E1C]">
-                  <div className="flex items-center justify-between border-b-2 border-[#060E1C] pb-3 mb-4">
-                    <span className="text-xs font-black uppercase tracking-wider text-[#060E1C]">
-                      Live Lesson Flow · Sample Session
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-[#15803D] text-white text-[11px] font-bold border border-[#060E1C]">
-                      Interactive
-                    </span>
-                  </div>
-                  <div className="space-y-3 text-sm">
-                    <div className="p-3 rounded-xl bg-[#F7F8FC] border-2 border-[#060E1C]">
-                      <span className="font-mono text-xs font-black text-[#1D4ED8]">00–10 MIN</span>
-                      <p className="font-bold text-[#060E1C] mt-0.5">
-                        Warm-up recall &amp; concept check from last session
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[#F7F8FC] border-2 border-[#060E1C]">
-                      <span className="font-mono text-xs font-black text-[#7E22CE]">10–35 MIN</span>
-                      <p className="font-bold text-[#060E1C] mt-0.5">
-                        Guided whiteboard walkthrough &amp; collaborative practice
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[#F7F8FC] border-2 border-[#060E1C]">
-                      <span className="font-mono text-xs font-black text-[#B45309]">35–50 MIN</span>
-                      <p className="font-bold text-[#060E1C] mt-0.5">
-                        Independent checkpoint &amp; next-step home assignment
-                      </p>
-                    </div>
-                  </div>
-                </div>
+              <div className="p-3 rounded-xl bg-white border-2 border-[#060E1C]">
+                <span className="font-mono font-black text-[#7E22CE]">10–35 MIN</span>
+                <p className="font-bold text-[#060E1C] mt-0.5">
+                  Guided whiteboard walkthrough &amp; collaborative practice
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-white border-2 border-[#060E1C]">
+                <span className="font-mono font-black text-[#B45309]">35–50 MIN</span>
+                <p className="font-bold text-[#060E1C] mt-0.5">
+                  Independent checkpoint &amp; next-step home assignment
+                </p>
               </div>
             </div>
           </div>
         </section>
 
         {/* 03 — GROUP VS ONE-ON-ONE */}
-        <section id="class-formats" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        <section id="class-formats" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="03" label="Group vs One-on-One" />
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C] mb-6">
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C] mb-4">
               Two Formats. One Consistent Curriculum.
             </h2>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-[#F7F8FC] border-3 border-[#060E1C] rounded-2xl p-6 sm:p-8 shadow-[6px_6px_0_0_#060E1C]">
-                <div className="w-11 h-11 rounded-xl bg-[#1D4ED8] text-white border-2 border-[#060E1C] flex items-center justify-center mb-4">
-                  <Users className="w-5 h-5" />
+            <div className="space-y-3">
+              <div className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]">
+                <div className="flex items-center gap-2 font-black text-base text-[#060E1C]">
+                  <Users className="w-4 h-4 text-[#1D4ED8]" />
+                  Small Group Classes
                 </div>
-                <h3 className="text-2xl font-black text-[#060E1C]">Small Group Classes</h3>
-                <p className="mt-2 text-sm font-medium text-[#060E1C]/80 leading-relaxed">
-                  Structured peer cohorts matched by grade level so students practice explaining
-                  ideas aloud, listening to classmates, and keeping a steady weekly routine.
+                <p className="mt-1.5 text-xs font-medium text-[#060E1C]/80 leading-relaxed">
+                  Structured peer cohorts matched by grade level with a fixed weekly timetable and
+                  guided group discussion.
                 </p>
-                <ul className="mt-4 space-y-2 text-xs font-bold text-[#060E1C]">
-                  <li>• Fixed weekly timetable across time zones</li>
-                  <li>• Guided peer discussion &amp; group projects</li>
-                  <li>• Ideal for steady term-long momentum</li>
-                </ul>
               </div>
-
-              <div className="bg-[#F7F8FC] border-3 border-[#060E1C] rounded-2xl p-6 sm:p-8 shadow-[6px_6px_0_0_#060E1C]">
-                <div className="w-11 h-11 rounded-xl bg-[#F5C518] text-[#060E1C] border-2 border-[#060E1C] flex items-center justify-center mb-4">
-                  <User className="w-5 h-5" />
+              <div className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]">
+                <div className="flex items-center gap-2 font-black text-base text-[#060E1C]">
+                  <User className="w-4 h-4 text-[#B45309]" />
+                  One-on-One Tutoring
                 </div>
-                <h3 className="text-2xl font-black text-[#060E1C]">One-on-One Tutoring</h3>
-                <p className="mt-2 text-sm font-medium text-[#060E1C]/80 leading-relaxed">
-                  Dedicated private sessions built around a single learner&apos;s pace—whether
-                  catching up on core concepts, accelerating ahead, or preparing for exams.
+                <p className="mt-1.5 text-xs font-medium text-[#060E1C]/80 leading-relaxed">
+                  Dedicated private sessions built around a single learner&apos;s pace, custom lesson
+                  depth, and flexible scheduling.
                 </p>
-                <ul className="mt-4 space-y-2 text-xs font-bold text-[#060E1C]">
-                  <li>• Flexible scheduling around family commitments</li>
-                  <li>• Custom lesson depth and immediate Q&amp;A</li>
-                  <li>• Ideal for targeted support or exam readiness</li>
-                </ul>
               </div>
             </div>
           </div>
         </section>
 
         {/* 04 — LIBRARY */}
-        <section id="library" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        <section id="library" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="04" label="School Library" />
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C]">
-                  Parent &amp; Student Reading Notes
-                </h2>
-                <p className="text-sm sm:text-base font-medium text-[#060E1C]/80 mt-1">
-                  Practical guides from our teaching team on study habits and subject readiness.
-                </p>
-              </div>
-              <Link
-                href="/about"
-                className="inline-flex items-center gap-1.5 text-sm font-black text-[#060E1C] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8]"
-              >
-                About our approach
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6">
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
+              Parent &amp; Student Reading Notes
+            </h2>
+            <div className="mt-4 space-y-3">
               {SAMPLE_INSIGHTS.map((article) => (
                 <article
                   key={article.title}
-                  className="bg-white border-3 border-[#060E1C] rounded-2xl p-6 shadow-[5px_5px_0_0_#060E1C] flex flex-col justify-between"
+                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
                 >
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F8FC] border border-[#060E1C] text-[11px] font-black uppercase tracking-wider text-[#060E1C]">
-                      <BookOpen className="w-3 h-3" />
-                      {article.tag}
-                    </span>
-                    <h3 className="mt-3 text-lg font-black text-[#060E1C] leading-snug">
-                      {article.title}
-                    </h3>
-                    <p className="mt-2 text-sm font-medium text-[#060E1C]/75 leading-relaxed">
-                      {article.summary}
-                    </p>
-                  </div>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#7E22CE]">
+                    <BookOpen className="w-3 h-3" />
+                    {article.tag}
+                  </span>
+                  <h3 className="mt-1 text-sm font-black text-[#060E1C]">{article.title}</h3>
+                  <p className="mt-1 text-xs font-medium text-[#060E1C]/75">{article.summary}</p>
                 </article>
               ))}
             </div>
+            <Link
+              href="/about"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-black text-[#060E1C] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8]"
+            >
+              About our approach
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </section>
 
         {/* 05 — STAFF ROOM */}
-        <section id="staff-room" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto bg-[#F7F8FC] border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
+        <section id="staff-room" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="05" label="Staff Room" />
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C]">
-                  Meet the Educators Behind Each Wing
-                </h2>
-                <p className="text-sm sm:text-base font-medium text-[#060E1C]/80 mt-1">
-                  Subject specialists matched to your child&apos;s grade level and learning style.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6">
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
+              Meet the Educators Behind Each Wing
+            </h2>
+            <div className="mt-4 space-y-3">
               {SAMPLE_TUTORS.map((tutor) => (
                 <div
                   key={tutor.name}
-                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-5 shadow-[4px_4px_0_0_#060E1C]"
+                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
                 >
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span
-                      className="w-9 h-9 rounded-xl border-2 border-[#060E1C] flex items-center justify-center text-white font-black text-sm"
-                      style={{ backgroundColor: tutor.accent }}
-                    >
-                      <GraduationCap className="w-4 h-4" />
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-[#F7F8FC] border border-[#060E1C] text-[10px] font-black uppercase tracking-wider text-[#060E1C]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-7 h-7 rounded-lg border-2 border-[#060E1C] flex items-center justify-center text-white"
+                        style={{ backgroundColor: tutor.accent }}
+                      >
+                        <GraduationCap className="w-3.5 h-3.5" />
+                      </span>
+                      <h3 className="text-sm font-black text-[#060E1C]">{tutor.name}</h3>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-[#F7F8FC] border border-[#060E1C] text-[10px] font-black uppercase">
                       Sample
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#060E1C]">{tutor.name}</h3>
-                  <p className="text-xs font-bold text-[#060E1C]/70 mt-0.5">{tutor.role}</p>
-                  <p className="text-sm font-medium text-[#060E1C]/80 mt-3 leading-relaxed">
-                    {tutor.bio}
-                  </p>
+                  <p className="text-[11px] font-bold text-[#060E1C]/65">{tutor.role}</p>
+                  <p className="text-xs font-medium text-[#060E1C]/80 mt-1">{tutor.bio}</p>
                 </div>
               ))}
             </div>
@@ -722,100 +775,70 @@ export default function SchoolSheets() {
         </section>
 
         {/* 06 — PLAY YARD */}
-        <section id="play-yard" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        <section id="play-yard" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="06" label="Play Yard & Clubs" />
-            <div className="bg-white border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
-              <div className="grid lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5">
-                  <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C]">
-                    Curiosity Beyond the Core Timetable
-                  </h2>
-                  <p className="mt-3 text-sm sm:text-base font-medium text-[#060E1C]/80 leading-relaxed">
-                    School life includes friendly challenges and creative clubs where students build
-                    confidence alongside peers from around the world.
-                  </p>
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
+              Curiosity Beyond the Core Timetable
+            </h2>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                { title: 'Weekly Spelling & Word Bee', desc: 'Friendly vocabulary rounds.' },
+                { title: 'Logic & Puzzle Studio', desc: 'Visual math riddles & strategy.' },
+                { title: 'Creative Writing Circle', desc: 'Story prompts & peer feedback.' },
+                { title: 'STEM Maker Showcases', desc: 'Termly live student projects.' },
+              ].map((club) => (
+                <div
+                  key={club.title}
+                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-3.5 shadow-[3px_3px_0_0_#060E1C]"
+                >
+                  <div className="flex items-center gap-1.5 font-black text-xs text-[#060E1C]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+                    {club.title}
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-[#060E1C]/75">{club.desc}</p>
                 </div>
-                <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
-                  {[
-                    {
-                      title: 'Weekly Spelling & Word Bee',
-                      desc: 'Friendly vocabulary rounds for Explorer and Builder grades.',
-                    },
-                    {
-                      title: 'Logic & Puzzle Studio',
-                      desc: 'Visual math riddles, pattern games, and chess-style strategy.',
-                    },
-                    {
-                      title: 'Creative Writing Circle',
-                      desc: 'Short story prompts, illustration sharing, and peer feedback.',
-                    },
-                    {
-                      title: 'STEM Maker Showcases',
-                      desc: 'Termly mini-projects presented live to classmates and parents.',
-                    },
-                  ].map((club) => (
-                    <div
-                      key={club.title}
-                      className="bg-[#F7F8FC] border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
-                    >
-                      <div className="flex items-center gap-2 font-black text-sm text-[#060E1C]">
-                        <Sparkles className="w-4 h-4 text-[#B45309] shrink-0" />
-                        {club.title}
-                      </div>
-                      <p className="mt-1.5 text-xs font-medium text-[#060E1C]/75 leading-relaxed">
-                        {club.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </section>
 
         {/* 07 — PARENTS' OFFICE */}
-        <section id="parents-office" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        <section id="parents-office" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="07" label="Parents' Office" />
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C] mb-2">
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C] mb-3">
               Voices from the Family Community
             </h2>
-            <p className="text-sm sm:text-base font-medium text-[#060E1C]/80 mb-6">
-              Illustrative family perspectives across our primary, middle, and secondary wings.
-            </p>
-
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="space-y-3">
               {SAMPLE_TESTIMONIALS.map((item) => (
                 <figure
                   key={item.name}
-                  className="bg-[#F7F8FC] border-3 border-[#060E1C] rounded-2xl p-6 shadow-[5px_5px_0_0_#060E1C] flex flex-col justify-between"
+                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-4">
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="w-11 h-11 rounded-full border-2 border-[#060E1C] flex items-center justify-center text-white font-black text-xs shrink-0"
-                          style={{ backgroundColor: item.accent }}
-                        >
-                          {item.initials}
-                        </span>
-                        <div>
-                          <figcaption className="text-sm font-black text-[#060E1C]">
-                            {item.name}
-                          </figcaption>
-                          <p className="text-[11px] font-bold text-[#060E1C]/65">{item.location}</p>
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 rounded bg-white border border-[#060E1C] text-[10px] font-black uppercase tracking-wider text-[#060E1C]">
-                        Sample
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="w-8 h-8 rounded-full border-2 border-[#060E1C] flex items-center justify-center text-white font-black text-[11px] shrink-0"
+                        style={{ backgroundColor: item.accent }}
+                      >
+                        {item.initials}
                       </span>
+                      <div>
+                        <figcaption className="text-xs font-black text-[#060E1C]">
+                          {item.name}
+                        </figcaption>
+                        <p className="text-[10px] font-bold text-[#060E1C]/65">{item.location}</p>
+                      </div>
                     </div>
-                    <blockquote className="text-sm font-medium text-[#060E1C]/85 leading-relaxed">
-                      &ldquo;{item.quote}&rdquo;
-                    </blockquote>
+                    <span className="px-2 py-0.5 rounded bg-[#F7F8FC] border border-[#060E1C] text-[10px] font-black uppercase">
+                      Sample
+                    </span>
                   </div>
+                  <blockquote className="text-xs font-medium text-[#060E1C]/85 leading-relaxed">
+                    &ldquo;{item.quote}&rdquo;
+                  </blockquote>
                 </figure>
               ))}
             </div>
@@ -823,97 +846,91 @@ export default function SchoolSheets() {
         </section>
 
         {/* 08 — ADMISSIONS OFFICE */}
-        <section id="admissions" className="py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto bg-[#F7F8FC] border-3 border-[#060E1C] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0_0_#060E1C]">
+        <section id="admissions" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[480px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="08" label="Admissions Office" />
-            <div className="grid lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-5 space-y-4">
-                <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C]">
-                  Simple Admissions &amp; Clear Tuition
-                </h2>
-                <p className="text-sm sm:text-base font-medium text-[#060E1C]/80 leading-relaxed">
-                  Sessions start at{' '}
-                  <span className="font-black text-[#060E1C]">$20/session</span>, with flexible
-                  options for Group cohorts and private One-on-One study.
-                </p>
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <Link
-                    href="/signup"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all"
-                  >
-                    Start Enrolment
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    href="/contact"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#060E1C] font-bold text-sm border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors"
-                  >
-                    Speak with Admissions
-                  </Link>
-                </div>
+            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
+              Simple Admissions &amp; Clear Tuition
+            </h2>
+            <p className="mt-2 text-sm font-medium text-[#060E1C]/80">
+              Sessions start at <span className="font-black text-[#060E1C]">$20/session</span>, with
+              flexible options for Group cohorts and private One-on-One study.
+            </p>
+            <div className="flex flex-wrap gap-2.5 mt-4 mb-5">
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-xs border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C]"
+              >
+                Start Enrolment
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#060E1C] font-bold text-xs border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C]"
+              >
+                Speak with Admissions
+              </Link>
+            </div>
 
-                {/* Preserved SEO Global Corridor Links */}
-                <div className="pt-4 border-t-2 border-[#060E1C]/15">
-                  <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#060E1C]/70 mb-2.5">
-                    <Globe className="w-3.5 h-3.5" />
-                    Global Learning Corridors
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {CORRIDOR_LINKS.map((corridor) => (
-                      <Link
-                        key={corridor.href}
-                        href={corridor.href}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-[#060E1C] text-xs font-bold text-[#060E1C] hover:bg-[#F5C518] transition-colors"
-                      >
-                        {corridor.label}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
+            <div className="space-y-2 mb-5">
+              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#060E1C]/70">
+                <HelpCircle className="w-3.5 h-3.5" />
+                Frequently Asked Questions
               </div>
-
-              <div className="lg:col-span-7 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#060E1C]/70 mb-1">
-                  <HelpCircle className="w-4 h-4" />
-                  Frequently Asked Questions
-                </div>
-                {ADMISSIONS_FAQS.map((faq, idx) => {
-                  const isOpen = openFaq === idx;
-                  return (
-                    <div
-                      key={faq.q}
-                      className="bg-white border-2 border-[#060E1C] rounded-2xl overflow-hidden shadow-[3px_3px_0_0_#060E1C]"
+              {ADMISSIONS_FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={faq.q}
+                    className="bg-white border-2 border-[#060E1C] rounded-xl overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left font-black text-xs text-[#060E1C] cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpenFaq(isOpen ? null : idx)}
-                        className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-black text-sm text-[#060E1C] cursor-pointer"
-                      >
-                        <span>{faq.q}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 shrink-0 transition-transform ${
-                            isOpen ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-                      {isOpen && (
-                        <div className="px-5 pb-4 text-sm font-medium text-[#060E1C]/80 border-t border-[#060E1C]/15 pt-3">
-                          {faq.a}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-4 pb-3 text-xs font-medium text-[#060E1C]/80 border-t border-[#060E1C]/15 pt-2">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-3 border-t-2 border-[#060E1C]/15">
+              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#060E1C]/70 mb-2">
+                <Globe className="w-3.5 h-3.5" />
+                Global Learning Corridors
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {CORRIDOR_LINKS.map((corridor) => (
+                  <Link
+                    key={corridor.href}
+                    href={corridor.href}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-[#060E1C] text-[11px] font-bold text-[#060E1C] hover:bg-[#F5C518] transition-colors"
+                  >
+                    {corridor.label}
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
         {/* 09 — GATES AT DUSK */}
-        <section id="gates-at-dusk" className="pt-12 pb-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto bg-[#060E1C] text-white border-3 border-[#060E1C] rounded-3xl p-8 sm:p-12 shadow-[8px_8px_0_0_#F5C518] text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/25 mb-4">
+        <section id="gates-at-dusk" className="pt-10 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="lg:max-w-[480px] pointer-events-auto bg-[#060E1C] text-white border-3 border-[#060E1C] rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0_0_#F5C518]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/25 mb-3">
               <span className="font-mono text-xs font-black px-1.5 py-0.5 rounded bg-[#F5C518] text-[#060E1C]">
                 09
               </span>
@@ -921,24 +938,24 @@ export default function SchoolSheets() {
                 Gates at Dusk
               </span>
             </div>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+            <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
               Every Grade Has a Door. Step Inside Today.
             </h2>
-            <p className="mt-4 text-sm sm:text-base font-medium text-white/80 max-w-xl mx-auto leading-relaxed">
+            <p className="mt-3 text-sm font-medium text-white/80 leading-relaxed">
               Book a placement conversation or start your family account in minutes. Explore
               pricing or jump straight into enrolment.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm sm:text-base border-2 border-[#060E1C] hover:bg-white transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] hover:bg-white transition-colors"
               >
                 Enrol Your Child
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-transparent text-white font-bold text-sm sm:text-base border-2 border-white/40 hover:border-white transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-transparent text-white font-bold text-sm border-2 border-white/40 hover:border-white transition-colors"
               >
                 View Tuition &amp; Plans
               </Link>

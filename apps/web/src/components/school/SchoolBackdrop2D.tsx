@@ -1,16 +1,19 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { SCHOOL_GRADES } from '@/lib/school/grades';
 
 /**
- * Fixed 2D Neo-Brutalist school campus backdrop.
- * Tracks native window.scrollY progress (0..1) via requestAnimationFrame without
- * intercepting wheel or touch events. Decorative only (aria-hidden).
+ * Vibrant 2D Neo-Brutalist illustrated campus backdrop (Lite fallback).
+ * Tracks native window.scrollY progress (0..1) via requestAnimationFrame and pauses
+ * when the tab is hidden or the scene is off-screen.
  */
 export default function SchoolBackdrop2D({
   isActive = true,
+  forceDusk = false,
 }: {
   isActive?: boolean;
+  forceDusk?: boolean;
 }) {
   const [progress, setProgress] = useState(0);
 
@@ -53,100 +56,176 @@ export default function SchoolBackdrop2D({
     };
   }, [isActive]);
 
-  // Dusk transition kicks in smoothly across the final 25% of the campus walk
-  const duskOpacity = Math.min(1, Math.max(0, (progress - 0.72) / 0.25));
-  const cloudShift = Math.round(progress * 48);
-  const skylineShift = Math.round(progress * 24);
+  const duskOpacity = forceDusk ? 1 : Math.min(1, Math.max(0, (progress - 0.76) / 0.2));
+  const panX = Math.round(progress * 180);
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Daylight sky base */}
-      <div className="absolute inset-0 bg-[#F7F8FC]" />
+      {/* Daylight sky + mint-green campus lawn */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#E6F2FF] via-[#EBF7EF] to-[#D4F0DE]" />
 
-      {/* Subtle architectural grid */}
+      {/* Dusk sky overlay */}
       <div
-        className="absolute inset-0 opacity-[0.045]"
-        style={{
-          backgroundImage:
-            'linear-gradient(#060E1C 1px, transparent 1px), linear-gradient(90deg, #060E1C 1px, transparent 1px)',
-          backgroundSize: '36px 36px',
-        }}
-      />
-
-      {/* Dusk sky overlay for Sheet 09 (Gates at Dusk) */}
-      <div
-        className="absolute inset-0 bg-gradient-to-b from-[#060E1C] via-[#0A1628] to-[#112240] transition-opacity duration-200"
+        className="absolute inset-0 bg-gradient-to-b from-[#060E1C] via-[#0F1E3A] to-[#1A2D4F] transition-opacity duration-300"
         style={{ opacity: duskOpacity }}
       />
 
       {/* Sun / Dusk Moon orb */}
       <div
-        className="absolute right-6 top-20 h-16 w-16 rounded-full border-4 border-[#060E1C] sm:right-16 sm:top-24 sm:h-24 sm:w-24"
+        className="absolute right-8 top-20 h-14 w-14 rounded-full border-3 border-[#060E1C] sm:right-20 sm:top-24 sm:h-20 sm:w-20"
         style={{
           backgroundColor: duskOpacity > 0.5 ? '#F5C518' : '#FFD84D',
-          transform: `translateY(${Math.round(progress * 60)}px)`,
-          boxShadow: '6px 6px 0px #060E1C',
-          opacity: 0.9,
+          transform: `translateY(${Math.round(progress * 42)}px)`,
+          boxShadow: '4px 4px 0px #060E1C',
         }}
       />
 
-      {/* Geometric Neo-Brutalist Clouds */}
+      {/* Illustrated Campus Panorama (right-weighted so it shines beside the left sheet) */}
       <svg
-        viewBox="0 0 1200 220"
-        className="absolute left-0 top-14 w-full opacity-70"
-        style={{ transform: `translateX(${-cloudShift}px)` }}
+        viewBox="0 0 1400 720"
+        preserveAspectRatio="xMidYMax slice"
+        className="absolute inset-x-0 bottom-0 h-[82vh] w-full"
       >
-        <g stroke="#060E1C" strokeWidth="4" fill="#FFFFFF">
-          <rect x="70" y="55" width="130" height="40" rx="20" />
-          <rect x="460" y="30" width="160" height="44" rx="22" />
-          <rect x="920" y="70" width="140" height="38" rx="19" />
+        <g style={{ transform: `translateX(${-panX * 0.25}px)` }}>
+          {/* Distant Campus Lawn & Pond */}
+          <ellipse
+            cx="1060"
+            cy="430"
+            rx="210"
+            ry="70"
+            fill="#60A5FA"
+            stroke="#060E1C"
+            strokeWidth="4"
+            opacity="0.85"
+          />
+          <path
+            d="M0 470 Q 380 410 740 465 T 1400 440 L 1400 720 L 0 720 Z"
+            fill={duskOpacity > 0.5 ? '#1B3B2B' : '#BCE8CA'}
+            stroke="#060E1C"
+            strokeWidth="4"
+          />
+          {/* Campus Walkway */}
+          <path
+            d="M520 720 L 660 470 L 820 470 L 980 720 Z"
+            fill={duskOpacity > 0.5 ? '#334155' : '#FFFFFF'}
+            stroke="#060E1C"
+            strokeWidth="4"
+          />
         </g>
-      </svg>
 
-      {/* Distant Campus Silhouette Strip (bottom) */}
-      <svg
-        viewBox="0 0 1440 260"
-        preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 h-40 w-full sm:h-56"
-        style={{ transform: `translateY(${Math.round(skylineShift * 0.4)}px)` }}
-      >
-        {/* Distant hills */}
-        <path
-          d="M0 190 Q240 130 480 185 T960 175 T1440 190 L1440 260 L0 260 Z"
-          fill={duskOpacity > 0.5 ? '#112240' : '#E8ECF2'}
-          stroke="#060E1C"
-          strokeWidth="4"
-        />
-        {/* Stylized campus roofline silhouettes */}
-        <g
-          fill={duskOpacity > 0.5 ? '#1B3461' : '#FFFFFF'}
-          stroke="#060E1C"
-          strokeWidth="4"
-        >
-          <rect x="60" y="130" width="110" height="90" />
-          <polygon points="50,130 115,90 180,130" />
+        {/* Campus Landmarks & Gemstone Buildings */}
+        <g style={{ transform: `translateX(${-panX}px)` }}>
+          {/* Grand Campus Gate */}
+          <g transform="translate(560, 355)">
+            <rect x="0" y="30" width="22" height="105" fill="#060E1C" />
+            <rect x="138" y="30" width="22" height="105" fill="#060E1C" />
+            <rect
+              x="-8"
+              y="10"
+              width="176"
+              height="30"
+              rx="6"
+              fill="#F5C518"
+              stroke="#060E1C"
+              strokeWidth="4"
+            />
+            <text
+              x="80"
+              y="30"
+              textAnchor="middle"
+              fill="#060E1C"
+              fontSize="12"
+              fontWeight="900"
+            >
+              EDVOURA GATES
+            </text>
+          </g>
 
-          <rect x="240" y="110" width="90" height="110" />
-          <rect x="270" y="80" width="30" height="30" />
+          {/* Clock Tower */}
+          <g transform="translate(790, 250)">
+            <rect
+              x="0"
+              y="40"
+              width="58"
+              height="185"
+              fill="#F7F8FC"
+              stroke="#060E1C"
+              strokeWidth="4"
+            />
+            <polygon
+              points="-4,40 29,0 62,40"
+              fill="#1D4ED8"
+              stroke="#060E1C"
+              strokeWidth="4"
+            />
+            <circle cx="29" cy="72" r="18" fill="#FFFFFF" stroke="#060E1C" strokeWidth="3" />
+            <line x1="29" y1="72" x2="29" y2="60" stroke="#060E1C" strokeWidth="3" />
+            <line x1="29" y1="72" x2="39" y2="75" stroke="#DC2626" strokeWidth="2.5" />
+          </g>
 
-          <rect x="1080" y="100" width="120" height="120" />
-          <polygon points="1070,100 1140,65 1210,100" />
+          {/* 6 Representative Gemstone Buildings */}
+          {SCHOOL_GRADES.slice(0, 6).map((grade, idx) => {
+            const x = 900 + idx * 115;
+            const h = 95 + (idx % 3) * 28;
+            const y = 470 - h;
+            return (
+              <g key={grade.id} transform={`translate(${x}, ${y})`}>
+                <rect
+                  x="0"
+                  y="24"
+                  width="92"
+                  height={h}
+                  rx="4"
+                  fill="#F7F8FC"
+                  stroke="#060E1C"
+                  strokeWidth="4"
+                />
+                <polygon
+                  points={`-6,24 46,0 98,24`}
+                  fill={grade.accentColor}
+                  stroke="#060E1C"
+                  strokeWidth="4"
+                />
+                {/* Windows */}
+                {[0, 1].map((row) =>
+                  [0, 1, 2].map((col) => (
+                    <rect
+                      key={`${row}-${col}`}
+                      x={12 + col * 26}
+                      y={38 + row * 24}
+                      width="16"
+                      height="14"
+                      rx="2"
+                      fill={duskOpacity > 0.5 ? '#FFD166' : '#CFE4FF'}
+                      stroke="#060E1C"
+                      strokeWidth="2"
+                    />
+                  )),
+                )}
+                <rect
+                  x="34"
+                  y={h - 8}
+                  width="24"
+                  height="32"
+                  fill={grade.accentColor}
+                  stroke="#060E1C"
+                  strokeWidth="3"
+                />
+              </g>
+            );
+          })}
 
-          <rect x="1260" y="125" width="110" height="95" />
+          {/* Trees */}
+          {[470, 520, 745, 865, 1180, 1340].map((tx, i) => (
+            <g key={tx} transform={`translate(${tx}, ${435 + (i % 2) * 18})`}>
+              <rect x="10" y="26" width="8" height="22" fill="#78350F" stroke="#060E1C" strokeWidth="2" />
+              <circle cx="14" cy="18" r="18" fill="#16A34A" stroke="#060E1C" strokeWidth="3" />
+            </g>
+          ))}
         </g>
-        {/* Campus ground */}
-        <rect
-          x="0"
-          y="215"
-          width="1440"
-          height="45"
-          fill={duskOpacity > 0.5 ? '#060E1C' : '#F7F8FC'}
-          stroke="#060E1C"
-          strokeWidth="4"
-        />
       </svg>
     </div>
   );
