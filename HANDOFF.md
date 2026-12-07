@@ -84,12 +84,14 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
 - **What is built:**
   - **Level 1 (2D):** `globals.css` (`12 --gem-*` vars), `lib/school/grades.ts`, `SchoolBackdrop2D.tsx`, `GradeBuildingsRow.tsx`, `GradeDetailPanel.tsx`, `SchoolSheets.tsx`, `app/page.tsx`.
   - **Level 2 (3D):**
-    - `apps/web/package.json` & `pnpm-lock.yaml`: Added `three` (`^0.187.0`) and `@types/three` (`^0.187.0`).
-    - `apps/web/src/components/school/SchoolBackdrop3D.tsx`: Vanilla `three` campus avenue using the same `SCHOOL_GRADES` data and native scroll progress `0..1` (gates, 12 gemstone buildings with `#F7F8FC` walls and `#060E1C` edge outlines, dusk blend at Sheet `09`, `aria-hidden="true"`, clean GPU/listener disposal).
-    - `apps/web/src/components/school/SchoolSheets.tsx`: Lazy-loads `SchoolBackdrop3D` via `next/dynamic` (`ssr: false`) only when `Full (3D)` is active; includes WebGL + `prefers-reduced-motion` + `deviceMemory` capability gate and `Lite (2D)` / `Full (3D)` toggle.
+    - `apps/web/package.json` & `pnpm-lock.yaml`: Pinned `three` (`0.187.0`) and `@types/three` (`0.187.0`) to exact versions.
+    - `apps/web/src/components/school/SchoolBackdrop3D.tsx`: Vanilla `three` campus avenue using the same `SCHOOL_GRADES` data and native scroll progress `0..1` (gates, 12 gemstone buildings with `#F7F8FC` walls and `#060E1C` edge outlines, dusk blend at Sheet `09`, `aria-hidden="true"`, clean GPU/listener disposal, `visibilitychange` + `IntersectionObserver` pause, and silent fallback to Lite if `< 30fps` for 3 consecutive seconds).
+    - `apps/web/src/components/school/SchoolGatesIntro.tsx`: Opening gates moment (max 1.5s, once per session via `sessionStorage`, visible `Skip` button, fade-only under `prefers-reduced-motion` or `Lite` mode).
+    - `apps/web/src/components/school/SchoolSheets.tsx`: Lazy-loads `SchoolBackdrop3D` via `next/dynamic` (`ssr: false`) only when `Full (3D)` is active; full 7-part capability gate (`WebGL2`, `Save-Data` off, `effectiveType` not `2g`/`3g`, `prefers-reduced-motion` off, `deviceMemory >= 4`, `hardwareConcurrency >= 4`, ~1s `>= 45fps` probe) with `Lite (2D)` / `Full (3D)` toggle.
 - **Verification & Measured 3D Chunk Size:**
   - `npx tsc --noEmit`: exited `0`.
   - `npx next build` (local Supabase env): exited `0`; `/` prerendered static (`○ /`).
   - Measured 3D lazy chunk (`.next/static/chunks/0dfk-2l_6~t2w.js`, loaded only when clicking `Full (3D)`): **`551,736` bytes (`538.80 KB` raw / `135,864` bytes = `132.68 KB` gzipped)**. Initial `Lite (2D)` load fetches `0` bytes of `three`.
-  - Browser check (`next start -p 3005`): `canvasCountBefore: 0`, `is3dEnabled: true`, `canvasCountAfter: 1`, `pageErrors: []`, `360x800` `overflowPx: 0`.
+  - Round 2 browser verification (`next start -p 3005`): opening gates (`Skip` visible, once per session), keyboard-only `Tab` walkthrough of all 12 buildings (`G1`–`G12`) + `Enter` open + `Escape` close, `reducedMotion: 'reduce'` (`fade` intro + `3D (Reduced motion)` disabled), `0px` horizontal overflow at `360x800`, `768x1024`, and `1280x800`.
+  - Lighthouse mobile on `/` (`next start -p 3005`): Performance `66`–`77`, Accessibility `91`–`95`, SEO `100` (local Windows headless Chrome; `sec/phase-0c` before baseline not separately benchmarked).
 - **Protected paths (do not touch):** auth, middleware/proxy, `/dash/*`, API routes, server actions, Supabase, migrations, env vars, billing, `/signup`, `/login`, `pricing/page.tsx`, `PROJECT_RULES.md`.
