@@ -23,22 +23,22 @@ export interface SchoolBackdrop3DProps {
 
 function makeSignTexture(title: string, subtitle: string, bgHex: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = 256;
+  canvas.height = 64;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = '#060E1C';
-    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillRect(0, 0, 256, 64);
     ctx.fillStyle = bgHex;
-    ctx.fillRect(8, 8, 496, 112);
+    ctx.fillRect(4, 4, 248, 56);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 42px system-ui, sans-serif';
+    ctx.font = 'bold 21px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, 256, 48);
-    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.fillText(title, 128, 24);
+    ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.fillStyle = '#F8FAFC';
-    ctx.fillText(subtitle, 256, 92);
+    ctx.fillText(subtitle, 128, 46);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -116,10 +116,9 @@ export default function SchoolBackdrop3D({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -141,14 +140,6 @@ export default function SchoolBackdrop3D({
 
     const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sun.position.set(28, 42, 26);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 5;
-    sun.shadow.camera.far = 120;
-    sun.shadow.camera.left = -45;
-    sun.shadow.camera.right = 45;
-    sun.shadow.camera.top = 45;
-    sun.shadow.camera.bottom = -45;
     scene.add(sun);
 
     // Materials
@@ -180,10 +171,6 @@ export default function SchoolBackdrop3D({
       track(geometry);
       const mesh = new THREE.Mesh(geometry, material);
       if (options?.gradeId) mesh.userData.gradeId = options.gradeId;
-      if (options?.shadow !== false) {
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-      }
       if (options?.outline) {
         const edges = track(new THREE.EdgesGeometry(geometry));
         mesh.add(new THREE.LineSegments(edges, outlineMat));

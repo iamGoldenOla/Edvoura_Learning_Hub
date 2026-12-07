@@ -261,6 +261,7 @@ export default function SchoolSheets() {
   const [orbitOffset, setOrbitOffset] = useState(0);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
   const [directoryTab, setDirectoryTab] = useState<'buildings' | 'directory'>('buildings');
+  const userForced3DRef = useRef(false);
   const [capability, setCapability] = useState<{
     autoEnable: boolean;
     canTry3D: boolean;
@@ -322,6 +323,7 @@ export default function SchoolSheets() {
   }, []);
 
   const handleLowPerformance = useCallback(() => {
+    if (userForced3DRef.current) return;
     setCapability((prev) => ({ ...prev, autoEnable: false, reason: 'Low frame rate' }));
     setBackdropMode('lite');
   }, []);
@@ -507,7 +509,12 @@ export default function SchoolSheets() {
                         : 'Switch to interactive 3D campus'
                       : capability.reason ?? '3D unavailable'
                   }
-                  onClick={() => capability.canTry3D && setBackdropMode('3d')}
+                  onClick={() => {
+                    if (capability.canTry3D) {
+                      userForced3DRef.current = true;
+                      setBackdropMode('3d');
+                    }
+                  }}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black transition-colors ${
                     !capability.canTry3D
                       ? 'text-[#060E1C]/40 cursor-not-allowed'
