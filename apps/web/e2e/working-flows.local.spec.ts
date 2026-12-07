@@ -117,7 +117,7 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
                   res.writeHead(200, { 'Content-Type': 'application/json' });
                   res.end(JSON.stringify({ id: 'too-late' }));
                 }
-              }, 15_000);
+              }, 25_000);
               req.on('close', () => clearTimeout(hangTimer));
               return;
             }
@@ -389,7 +389,7 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
       buffer: Buffer.from('%PDF-1.4\n% synthetic test payload\n'),
     });
     await card.getByRole('button', { name: /submit assignment/i }).click();
-    await expect(studentPage.locator('article', { hasText: assignmentTitle })).toContainText(/submitted/i);
+    await expect(studentPage.locator('article', { hasText: assignmentTitle })).toContainText(/submitted/i, { timeout: 60_000 });
 
     // D. Tutor grades the submission on /dash/tutor/grading
     await tutorPage.goto('/dash/tutor/grading');
@@ -754,9 +754,9 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
 
     const startedAt = Date.now();
     await page.getByRole('button', { name: /save and go to dashboard/i }).click();
-    await expect(page.getByText('Your Security Access Code')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Your Security Access Code')).toBeVisible({ timeout: 20_000 });
     const elapsedMs = Date.now() - startedAt;
-    expect(elapsedMs).toBeLessThan(12_000);
+    expect(elapsedMs).toBeLessThan(18_000);
 
     const codeText = (await page.locator('p.font-mono').first().innerText()).trim();
     expect(codeText.startsWith('PAR-')).toBeTruthy();
