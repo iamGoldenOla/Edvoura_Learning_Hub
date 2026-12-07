@@ -21,6 +21,19 @@ const RUN_ID = process.env.LOCAL_E2E_RUN_ID || `${Date.now()}`;
 const TEST_PASS = 'SynthTestPass!2026';
 
 async function findAuthUserByEmail(email: string) {
+  const { data: profileRow } = await supabaseAdmin
+    .from('profiles')
+    .select('id')
+    .eq('email', email.toLowerCase())
+    .maybeSingle();
+
+  if (profileRow?.id) {
+    const { data: userRes, error: userErr } = await supabaseAdmin.auth.admin.getUserById(profileRow.id);
+    if (!userErr && userRes?.user) {
+      return userRes.user;
+    }
+  }
+
   const { data, error } = await supabaseAdmin.auth.admin.listUsers({ perPage: 200 });
   if (error) throw error;
   return data.users.find((u) => (u.email || '').toLowerCase() === email.toLowerCase()) ?? null;
