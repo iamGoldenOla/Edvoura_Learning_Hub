@@ -17,6 +17,8 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
    - Adds `supabase/migrations/20261205130000_phase0c_fix_assignment_and_grading_rpcs.sql` + rollback (`supabase/rollbacks/20261205130000_phase0c_fix_assignment_and_grading_rpcs_rollback.sql`): fixes PL/pgSQL OUT-parameter / column ambiguity in `create_tutor_assignment`, `submit_student_assignment`, and `grade_student_submission` using `ON CONFLICT ON CONSTRAINT`.
    - Fixes `apps/web/src/lib/app-context.ts` by removing `.neq('status', 'offline_resource')` (invalid `public.assignment_status` enum value that broke `/dash/student/assignments`).
    - Fixes `apps/web/src/app/dash/tutor/builder/page.tsx` hydration race (`setFormSubject` / `setFormGradeCode` functional updates) + adds Test 10; updates `playwright.local.config.ts` to read local Supabase keys from environment variables.
+5. **`feat/school-homepage`** (`0507c396ec286afb2b3790ce8896459989705ede`, stacked on `sec/phase-0c`, pushed to `origin`)
+   - Implements Track 2 Step 2 (Level 1 2D Neo-Brutalist School Homepage) with zero edits to protected paths.
 
 ---
 
@@ -75,11 +77,25 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
 
 ---
 
-## 6. Approved Plan for School Homepage (Track 2 — Not Started)
+## 6. School Homepage (Track 2 — Step 2 Level 1 Built, Awaiting OK for Step 3)
 
-- **Start gate:** Do **not** create `feat/school-homepage` or write homepage code until Phase 0 / 0b are confirmed merged to `main`.
-- **Section inventory result:** Preserve fixed `Navbar`, `Footer`, `FloatingQuickChat`, SEO/JSON-LD (`layout.tsx`, `sitemap.ts`), and all 6 `/online-tutoring-*` corridor pages. Merge Hero, Explorer/Builder/Achiever bands, Testimonials, Blog insights, and final CTA into Sheets `00`–`09`.
-- **Colour system & WCAG AA palette:** Shared `#F7F8FC` walls + `#060E1C` outlines; 12 `--gem-*` CSS variables (`#15803D` Emerald, `#B45309` Gold, `#1D4ED8` Sapphire, `#DC2626` Ruby, `#7E22CE` Amethyst, `#C2410C` Topaz, `#4F46E5` Opal, `#0E7490` Turquoise, `#1E293B` Onyx, `#9F1239` Garnet, `#475569` Platinum, `#0369A1` Diamond), all ≥ 4.55:1 vs `#F7F8FC` and ≥ 4.83:1 vs `#FFFFFF`. Distinct wing silhouettes + roof crest icons + `G1`–`G12` sign plates separate Emerald/Sapphire/Turquoise. `#F5C518` reserved for CTA buttons/highlights.
-- **Scroll architecture:** Native scroll only (`360px` mobile-first); fixed 2D SVG/CSS campus backdrop by default with `requestAnimationFrame` scroll progress `0..1`; mobile horizontal snap building rail (`>= 56px` `<button>` tap targets, sticky wing label).
-- **3D library (awaiting explicit dependency approval):** Dynamic `three` + `@types/three` (`next/dynamic` `ssr: false`, opt-in toggle only, `aria-hidden="true"` canvas).
-- **Protected paths (do not touch):** auth, middleware/proxy, `/dash/*`, API routes, server actions, Supabase, migrations, env vars, billing, `/signup`, `/login`.
+- **Branch & status:** `feat/school-homepage` (branched from `sec/phase-0c`). Step 2 (Level 1 — 2D) is built, verified, committed (`0507c39`), and pushed. **STOPPED here for user approval before Step 3 (Level 2 — 3D).**
+- **What is built in Step 2 (Level 1):**
+  - `apps/web/src/app/globals.css`: Added the 12 `--gem-*` CSS variables inside `:root`.
+  - `apps/web/src/lib/school/grades.ts`: Mock 12-grade gemstone config (`SCHOOL_GRADES`, `WING_META`, `// TODO: Replace with Supabase query -> grade_levels`).
+  - `apps/web/src/components/school/SchoolBackdrop2D.tsx`: Fixed 2D neo-brutalist grid/campus backdrop (`aria-hidden="true"`) driven by native `window.scrollY` (`requestAnimationFrame` `0..1`) with dusk transition at Sheet `09`.
+  - `apps/web/src/components/school/GradeBuildingsRow.tsx`: 12 `<button>` gemstone buildings in DOM order with wing silhouettes, distinct crests, shared `#F7F8FC` walls, `#060E1C` borders, and mobile horizontal snap (`min-w-[144px] min-h-[156px]`, sticky wing label, `"Swipe buildings ->"`).
+  - `apps/web/src/components/school/GradeDetailPanel.tsx`: Mobile bottom drawer / desktop right slide-over panel with Escape/backdrop close, Group vs One-on-One toggle + SVG classroom illustration, subjects, sample day, mock next intake, `"Enrol in <Name> (Grade N)"` (`/signup`), and `"Ask about this grade"` (`/contact`).
+  - `apps/web/src/components/school/SchoolSheets.tsx` & `apps/web/src/app/page.tsx`: `#grade-N` hash sync + Sheets `00`–`09` with headline `"Walk Through the Gates. Find Your Child's Grade."`, unverifiable claims removed/neutralized, `"Sample"` badges on testimonials/tutors, and all 6 `/online-tutoring-*` corridor links preserved in Sheet `08`.
+- **Step 2 Verification:**
+  - `npx tsc --noEmit`: exited 0.
+  - `npx next build` (local Supabase env): exited 0; `/` prerendered static (`○ /`).
+  - Local Playwright E2E (`playwright.local.config.ts`): 10 passed, 1 failed (Test 3b hit `canceling statement due to statement timeout` on `/dash/tutor/builder`, pre-existing slow-RLS local DB issue unrelated to `/`; Test 10 on `/dash/tutor/builder` passed).
+  - Visual & layout check on `next start -p 3005`: `0px` horizontal overflow at `360x800` (`scrollWidth: 360`) and `1280x800` (`scrollWidth: 1280`); `#grade-4` opens `Ruby` panel and sets `#grade-4` hash.
+- **What is next (Step 3 — Level 2, after user OK):**
+  - Install `three` + `@types/three` in `apps/web`, build lazy-loaded (`next/dynamic` `ssr: false`) 3D campus backdrop using the same `SCHOOL_GRADES` data and scroll progress `0..1`, add capability gate + Lite/Full switch, measure and report the 3D chunk size, re-run checks, update `HANDOFF.md`, commit, and push.
+- **Resume instructions:**
+  1. `git checkout feat/school-homepage && git pull origin feat/school-homepage`
+  2. Verify `git diff --name-only sec/phase-0c...HEAD` shows no protected-path files.
+  3. Install `three` and `@types/three` in `apps/web`, implement Step 3 (Level 2 3D), build & measure 3D chunk, and verify.
+- **Protected paths (do not touch):** auth, middleware/proxy, `/dash/*`, API routes, server actions, Supabase, migrations, env vars, billing, `/signup`, `/login`, `pricing/page.tsx`, `PROJECT_RULES.md`.
