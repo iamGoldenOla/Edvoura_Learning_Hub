@@ -452,12 +452,12 @@ export default function TutorBuilderPage() {
       }),
     );
 
-    if (!formSubject && subjectRows?.[0]?.name) {
-      setFormSubject(subjectRows[0].name);
+    if (subjectRows?.[0]?.name) {
+      setFormSubject((prev) => prev || subjectRows[0].name);
     }
 
-    if (!formGradeCode && gradeRows?.[0]?.code) {
-      setFormGradeCode(gradeRows[0].code);
+    if (gradeRows?.[0]?.code) {
+      setFormGradeCode((prev) => prev || gradeRows[0].code);
     }
 
     setIsLoading(false);

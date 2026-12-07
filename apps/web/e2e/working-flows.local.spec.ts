@@ -831,4 +831,68 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
 
     await ctx.close();
   });
+
+  test('10. Tutor builder preserves user-selected subject and grade while loadBuilderData is still in flight', async ({ browser }) => {
+    const tutorCtx = await browser.newContext();
+    const tutorPage = await tutorCtx.newPage();
+
+    let activeEmail = tutorEmail;
+    let activeCode = tutorCode;
+    if (!activeCode) {
+      activeEmail = `synth.tutor.10.${RUN_ID}@edvoura.test`;
+      activeCode = await signupViaUi(tutorPage, {
+        role: 'Tutor',
+        fullName: 'Synthetic Tutor Ten',
+        email: activeEmail,
+        password: TEST_PASS,
+      });
+    } else {
+      await tutorPage.goto('/login');
+      await tutorPage.locator('input[name="email"]').fill(activeEmail);
+      await tutorPage.locator('input[name="uniqueCode"]').fill(activeCode);
+      await tutorPage.locator('input[name="password"]').fill(TEST_PASS);
+      await tutorPage.getByRole('button', { name: /sign in/i }).click();
+    }
+    await tutorPage.waitForURL('**/dash/tutor**');
+
+    let studentProfilesResolved = false;
+    // Isolate the UI hydration race from the known slow assignments/quizzes RLS query
+    await tutorPage.route('**/rest/v1/assignments*', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+    await tutorPage.route('**/rest/v1/quizzes*', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+    await tutorPage.route('**/rest/v1/student_profiles*', async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      studentProfilesResolved = true;
+      await route.continue();
+    });
+
+    await tutorPage.goto('/dash/tutor/builder');
+    const newAssignmentBtn = tutorPage.getByRole('button', { name: /new assignment/i });
+    if (await newAssignmentBtn.isVisible().catch(() => false)) {
+      await newAssignmentBtn.click();
+    }
+
+    const subjectSelect = tutorPage.locator('select').filter({ has: tutorPage.locator('option[value="Mathematics"]') }).first();
+    const gradeSelect = tutorPage.locator('select').filter({ has: tutorPage.locator('option[value="grade_7"]') }).first();
+    await subjectSelect.waitFor({ state: 'visible' });
+    await gradeSelect.waitFor({ state: 'visible' });
+
+    // Select while student_profiles (and therefore loadBuilderData tail) is still in flight
+    expect(studentProfilesResolved).toBeFalsy();
+    await subjectSelect.selectOption('Mathematics');
+    await gradeSelect.selectOption('grade_7');
+    await expect(subjectSelect).toHaveValue('Mathematics');
+    await expect(gradeSelect).toHaveValue('grade_7');
+
+    // Wait for loadBuilderData to finish completely and verify it did NOT overwrite user selection
+    await expect.poll(() => studentProfilesResolved, { timeout: 15_000 }).toBeTruthy();
+    await tutorPage.waitForTimeout(500);
+    await expect(subjectSelect).toHaveValue('Mathematics');
+    await expect(gradeSelect).toHaveValue('grade_7');
+
+    await tutorCtx.close();
+  });
 });
