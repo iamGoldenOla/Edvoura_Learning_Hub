@@ -1,0 +1,463 @@
+// TODO: Replace with Supabase query -> grade_levels
+
+export type SchoolWing = 'Explorer' | 'Builder' | 'Achiever';
+
+export type BuildingCrest =
+  | 'leaf'
+  | 'sun'
+  | 'star'
+  | 'shield'
+  | 'hex'
+  | 'amber'
+  | 'prism'
+  | 'wave'
+  | 'pillar'
+  | 'crown'
+  | 'compass'
+  | 'spire';
+
+export interface GradeBuilding {
+  id: string;
+  gradeNumber: number;
+  gemstoneName: string;
+  wing: SchoolWing;
+  accentColor: string;
+  accentVar: string;
+  crest: BuildingCrest;
+  tagline: string;
+  ageRange: string;
+  subjects: string[];
+  classTypes: {
+    group: {
+      summary: string;
+      scheduleNote: string;
+      idealFor: string;
+    };
+    oneOnOne: {
+      summary: string;
+      scheduleNote: string;
+      idealFor: string;
+    };
+  };
+  sampleDay: Array<{ time: string; activity: string }>;
+  nextIntake: string;
+}
+
+export const WING_META: Record<
+  SchoolWing,
+  {
+    gradesLabel: string;
+    subtitle: string;
+    description: string;
+    highlights: string[];
+  }
+> = {
+  Explorer: {
+    gradesLabel: 'Grades 1–3',
+    subtitle: 'Foundation & Curiosity',
+    description:
+      'Low, wide, welcoming classrooms with story-led lessons, digital sticker books, phonics, and visual number sense.',
+    highlights: [
+      'Digital stickers and visual reward gardens',
+      'Story-based literacy and hands-on numeracy',
+      'Calm, distraction-free pacing for young learners',
+    ],
+  },
+  Builder: {
+    gradesLabel: 'Grades 4–6',
+    subtitle: 'Mastery & Structure',
+    description:
+      'Clock-tower buildings where pupils build structured study habits, subject badge walls, and confident problem-solving.',
+    highlights: [
+      'Subject badge walls and weekly milestones',
+      'Structured homework and interactive quiz hubs',
+      'Consistent study streaks and guided feedback',
+    ],
+  },
+  Achiever: {
+    gradesLabel: 'Grades 7–12',
+    subtitle: 'Depth & Exam Readiness',
+    description:
+      'Tall, formal academic halls built for secondary mastery across WAEC, NECO, JAMB, Cambridge IGCSE, IB, and US Common Core.',
+    highlights: [
+      'Live whiteboards with worked past-paper drills',
+      'Focused exam prep for WAEC, JAMB, IGCSE, SAT, and IB',
+      'Clear progress reports shared directly with parents',
+    ],
+  },
+};
+
+export const SCHOOL_GRADES: GradeBuilding[] = [
+  {
+    id: 'grade-1',
+    gradeNumber: 1,
+    gemstoneName: 'Emerald',
+    wing: 'Explorer',
+    accentColor: '#15803D',
+    accentVar: 'var(--gem-emerald)',
+    crest: 'leaf',
+    tagline: 'First steps in reading, counting, and joyful discovery.',
+    ageRange: 'Ages 6–7',
+    subjects: ['Phonics & Reading', 'Number Sense', 'Basic Science', 'Creative Arts'],
+    classTypes: {
+      group: {
+        summary: 'Small 4–6 pupil circle with guided turn-taking and story read-alouds.',
+        scheduleNote: '3 live sessions/week · 40 mins',
+        idealFor: 'Building classroom confidence and listening skills',
+      },
+      oneOnOne: {
+        summary: 'Dedicated primary tutor pacing every sound, letter, and sum to your child.',
+        scheduleNote: 'Flexible 1-on-1 · 45 mins',
+        idealFor: 'Focused phonics catch-up or bilingual support',
+      },
+    },
+    sampleDay: [
+      { time: '09:00', activity: 'Morning bell & 5-minute phonics warm-up' },
+      { time: '09:10', activity: 'Live interactive lesson with visual manipulatives' },
+      { time: '09:40', activity: 'Sticker-book practice & short audio reading' },
+      { time: '16:00', activity: 'Parent summary card sent to dashboard' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-2',
+    gradeNumber: 2,
+    gemstoneName: 'Gold',
+    wing: 'Explorer',
+    accentColor: '#B45309',
+    accentVar: 'var(--gem-gold)',
+    crest: 'sun',
+    tagline: 'Fluent sentences, mental math, and curious questions.',
+    ageRange: 'Ages 7–8',
+    subjects: ['English Literacy', 'Mathematics', 'Basic Science', 'Civic Habits'],
+    classTypes: {
+      group: {
+        summary: 'Interactive small-group sessions with shared picture boards and spelling games.',
+        scheduleNote: '3 live sessions/week · 45 mins',
+        idealFor: 'Peer motivation and spoken confidence',
+      },
+      oneOnOne: {
+        summary: 'Private study room tailored to reading fluency and addition/subtraction mastery.',
+        scheduleNote: 'Flexible 1-on-1 · 45 mins',
+        idealFor: 'Steady individual attention without rushing',
+      },
+    },
+    sampleDay: [
+      { time: '09:00', activity: 'Morning bell & mental math quick-draw' },
+      { time: '09:10', activity: 'Live guided reading and sentence building' },
+      { time: '09:45', activity: 'Play-yard spelling bee mini-round' },
+      { time: '16:00', activity: 'Parent progress note & next-step tip' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-3',
+    gradeNumber: 3,
+    gemstoneName: 'Sapphire',
+    wing: 'Explorer',
+    accentColor: '#1D4ED8',
+    accentVar: 'var(--gem-sapphire)',
+    crest: 'star',
+    tagline: 'Bridging early play into independent reading and multiplication.',
+    ageRange: 'Ages 8–9',
+    subjects: ['English Grammar', 'Multiplication & Fractions', 'Science Explorers', 'Social Studies'],
+    classTypes: {
+      group: {
+        summary: 'Collaborative small-group lessons with structured turn-taking and team quizzes.',
+        scheduleNote: '3–4 live sessions/week · 45 mins',
+        idealFor: 'Transitioning smoothly into upper primary',
+      },
+      oneOnOne: {
+        summary: 'One-on-one coaching on times tables, comprehension, and neat written work.',
+        scheduleNote: 'Flexible 1-on-1 · 45 mins',
+        idealFor: 'Closing gaps before Grade 4',
+      },
+    },
+    sampleDay: [
+      { time: '09:00', activity: 'Morning bell & times-table sprint' },
+      { time: '09:10', activity: 'Live whiteboard lesson on fractions' },
+      { time: '09:45', activity: 'Short comprehension check & badge unlock' },
+      { time: '16:00', activity: 'Parent weekly report update' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-4',
+    gradeNumber: 4,
+    gemstoneName: 'Ruby',
+    wing: 'Builder',
+    accentColor: '#DC2626',
+    accentVar: 'var(--gem-ruby)',
+    crest: 'shield',
+    tagline: 'Structured subjects, clear notebooks, and steady problem-solving.',
+    ageRange: 'Ages 9–10',
+    subjects: ['Mathematics', 'English Composition', 'Basic Science', 'Quantitative Reasoning'],
+    classTypes: {
+      group: {
+        summary: 'Focused small-group classes with live whiteboard worked examples.',
+        scheduleNote: '4 live sessions/week · 50 mins',
+        idealFor: 'Building weekly study rhythm with peers',
+      },
+      oneOnOne: {
+        summary: 'Private study room targeting word problems, grammar, and exam technique.',
+        scheduleNote: 'Flexible 1-on-1 · 50 mins',
+        idealFor: 'Personalized pace for international or Nigerian curricula',
+      },
+    },
+    sampleDay: [
+      { time: '10:00', activity: 'Morning bell & 3-question warm-up' },
+      { time: '10:10', activity: 'Live concept walkthrough on Edvoura Whiteboard' },
+      { time: '10:45', activity: 'Guided homework brief & submission upload' },
+      { time: '17:00', activity: 'Tutor feedback & parent score alert' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-5',
+    gradeNumber: 5,
+    gemstoneName: 'Amethyst',
+    wing: 'Builder',
+    accentColor: '#7E22CE',
+    accentVar: 'var(--gem-amethyst)',
+    crest: 'hex',
+    tagline: 'Deeper reasoning, multi-step math, and confident writing.',
+    ageRange: 'Ages 10–11',
+    subjects: ['Mathematics', 'English Language', 'Science', 'Verbal & Quantitative Reasoning'],
+    classTypes: {
+      group: {
+        summary: 'Structured cohort lessons with weekly milestone quizzes and peer discussion.',
+        scheduleNote: '4 live sessions/week · 50 mins',
+        idealFor: 'Healthy academic momentum and accountability',
+      },
+      oneOnOne: {
+        summary: 'Dedicated tutor working through Common Entrance / Cambridge Checkpoint skills.',
+        scheduleNote: 'Flexible 1-on-1 · 50 mins',
+        idealFor: 'Targeted entrance-exam readiness',
+      },
+    },
+    sampleDay: [
+      { time: '10:00', activity: 'Morning bell & reasoning puzzle' },
+      { time: '10:10', activity: 'Live step-by-step math & essay workshop' },
+      { time: '10:45', activity: 'Timed mini-quiz with instant review' },
+      { time: '17:00', activity: 'Parent dashboard attendance & streak sync' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-6',
+    gradeNumber: 6,
+    gemstoneName: 'Topaz',
+    wing: 'Builder',
+    accentColor: '#C2410C',
+    accentVar: 'var(--gem-topaz)',
+    crest: 'amber',
+    tagline: 'Primary capstone: ready for secondary school with confidence.',
+    ageRange: 'Ages 11–12',
+    subjects: ['Mathematics', 'English Language', 'Basic Science', 'Computer Studies'],
+    classTypes: {
+      group: {
+        summary: 'Capstone primary group preparing for secondary transition and entrance papers.',
+        scheduleNote: '4 live sessions/week · 55 mins',
+        idealFor: 'Exam-style pacing and group problem-solving',
+      },
+      oneOnOne: {
+        summary: 'Custom 1-on-1 prep for Common Entrance, Cambridge Primary Checkpoint, or 11+.',
+        scheduleNote: 'Flexible 1-on-1 · 55 mins',
+        idealFor: 'Focused secondary entrance preparation',
+      },
+    },
+    sampleDay: [
+      { time: '10:00', activity: 'Morning bell & past-paper starter' },
+      { time: '10:10', activity: 'Live teacher-led mastery session' },
+      { time: '10:50', activity: 'Homework upload & rubric check' },
+      { time: '17:00', activity: 'Parent progress digest' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-7',
+    gradeNumber: 7,
+    gemstoneName: 'Opal',
+    wing: 'Achiever',
+    accentColor: '#4F46E5',
+    accentVar: 'var(--gem-opal)',
+    crest: 'prism',
+    tagline: 'Stepping into junior secondary algebra, sciences, and essays.',
+    ageRange: 'Ages 12–13',
+    subjects: ['Algebra & Geometry', 'English Language', 'Integrated Science', 'Computer Studies'],
+    classTypes: {
+      group: {
+        summary: 'Subject-specialist group seminars with structured note-taking and quizzes.',
+        scheduleNote: '4–5 live sessions/week · 60 mins',
+        idealFor: 'Building independent secondary study skills',
+      },
+      oneOnOne: {
+        summary: 'Private study room for algebra foundations and structured essay writing.',
+        scheduleNote: 'Flexible 1-on-1 · 60 mins',
+        idealFor: 'Personalized junior secondary support',
+      },
+    },
+    sampleDay: [
+      { time: '14:00', activity: 'Bell & prerequisite check-in' },
+      { time: '14:10', activity: 'Live Algebra Mission on interactive board' },
+      { time: '14:55', activity: 'Assignment brief & PDF upload window' },
+      { time: '18:00', activity: 'Graded feedback & parent notification' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-8',
+    gradeNumber: 8,
+    gemstoneName: 'Turquoise',
+    wing: 'Achiever',
+    accentColor: '#0E7490',
+    accentVar: 'var(--gem-turquoise)',
+    crest: 'wave',
+    tagline: 'Sharpening analytical thinking across STEM and humanities.',
+    ageRange: 'Ages 13–14',
+    subjects: ['Mathematics', 'English & Literature', 'Basic Science', 'Civic Education'],
+    classTypes: {
+      group: {
+        summary: 'Small-group classes focused on analytical reasoning and lab-style problems.',
+        scheduleNote: '4–5 live sessions/week · 60 mins',
+        idealFor: 'Consistent practice across core subjects',
+      },
+      oneOnOne: {
+        summary: 'One-on-one subject coaching tailored to school syllabus and weak topics.',
+        scheduleNote: 'Flexible 1-on-1 · 60 mins',
+        idealFor: 'Accelerating or reinforcing specific subjects',
+      },
+    },
+    sampleDay: [
+      { time: '14:00', activity: 'Bell & concept recap' },
+      { time: '14:10', activity: 'Live problem-solving & discussion' },
+      { time: '14:55', activity: 'Quiz check & targeted practice' },
+      { time: '18:00', activity: 'Parent attendance & score log' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-9',
+    gradeNumber: 9,
+    gemstoneName: 'Onyx',
+    wing: 'Achiever',
+    accentColor: '#1E293B',
+    accentVar: 'var(--gem-onyx)',
+    crest: 'pillar',
+    tagline: 'BECE, IGCSE Year 1, and disciplined exam-craft.',
+    ageRange: 'Ages 14–15',
+    subjects: ['Mathematics', 'English Language', 'Physics / Chemistry / Biology', 'Computer Studies'],
+    classTypes: {
+      group: {
+        summary: 'Exam-track cohorts covering BECE, Cambridge Lower Secondary, and IGCSE foundations.',
+        scheduleNote: '4–5 live sessions/week · 60 mins',
+        idealFor: 'Structured mock-exam preparation',
+      },
+      oneOnOne: {
+        summary: 'Private intensive coaching on core sciences, math proofs, and structured answers.',
+        scheduleNote: 'Flexible 1-on-1 · 60 mins',
+        idealFor: 'High-focus subject mastery',
+      },
+    },
+    sampleDay: [
+      { time: '15:00', activity: 'Bell & timed past-question warm-up' },
+      { time: '15:10', activity: 'Live syllabus walkthrough & worked examples' },
+      { time: '15:55', activity: 'Marked assignment & rubric review' },
+      { time: '19:00', activity: 'Parent weekly report' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-10',
+    gradeNumber: 10,
+    gemstoneName: 'Garnet',
+    wing: 'Achiever',
+    accentColor: '#9F1239',
+    accentVar: 'var(--gem-garnet)',
+    crest: 'crown',
+    tagline: 'Senior secondary depth: Physics, Chemistry, Biology, and Literature.',
+    ageRange: 'Ages 15–16',
+    subjects: ['Mathematics', 'English Language', 'Physics & Chemistry', 'Biology'],
+    classTypes: {
+      group: {
+        summary: 'Focused senior subject groups with past-question clinics and weekly drills.',
+        scheduleNote: '5 live sessions/week · 60 mins',
+        idealFor: 'Consistent senior secondary discipline',
+      },
+      oneOnOne: {
+        summary: 'Dedicated specialist tutor aligned to SS1, IGCSE, or IB MYP.',
+        scheduleNote: 'Flexible 1-on-1 · 60 mins',
+        idealFor: 'Deep topic mastery and lab-paper technique',
+      },
+    },
+    sampleDay: [
+      { time: '15:00', activity: 'Bell & formula/concept check' },
+      { time: '15:10', activity: 'Live specialist seminar' },
+      { time: '15:55', activity: 'Structured past-paper assignment' },
+      { time: '19:00', activity: 'Parent report & attendance summary' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-11',
+    gradeNumber: 11,
+    gemstoneName: 'Platinum',
+    wing: 'Achiever',
+    accentColor: '#475569',
+    accentVar: 'var(--gem-platinum)',
+    crest: 'compass',
+    tagline: 'WAEC, IGCSE, SAT, and IB readiness in full stride.',
+    ageRange: 'Ages 16–17',
+    subjects: ['Further & Core Math', 'English', 'Sciences', 'Economics / ICT'],
+    classTypes: {
+      group: {
+        summary: 'Exam-focused seminar groups with timed mock reviews and examiner-style feedback.',
+        scheduleNote: '5 live sessions/week · 60 mins',
+        idealFor: 'Peer-paced exam accountability',
+      },
+      oneOnOne: {
+        summary: '1-on-1 intensive prep for WAEC, NECO, IGCSE, SAT, or IB DP.',
+        scheduleNote: 'Flexible 1-on-1 · 60 mins',
+        idealFor: 'Targeted score improvement on specific papers',
+      },
+    },
+    sampleDay: [
+      { time: '16:00', activity: 'Bell & timed drill' },
+      { time: '16:10', activity: 'Live examiner-style walkthrough' },
+      { time: '16:55', activity: 'Submission & detailed written feedback' },
+      { time: '19:30', activity: 'Parent progress & readiness check' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+  {
+    id: 'grade-12',
+    gradeNumber: 12,
+    gemstoneName: 'Diamond',
+    wing: 'Achiever',
+    accentColor: '#0369A1',
+    accentVar: 'var(--gem-diamond)',
+    crest: 'spire',
+    tagline: 'Final-year mastery for WAEC, JAMB, A-Levels, IB, and university entry.',
+    ageRange: 'Ages 17–18',
+    subjects: ['Core & Further Math', 'English', 'Sciences / Humanities', 'Exam Mock Clinics'],
+    classTypes: {
+      group: {
+        summary: 'Final-year revision cohorts with structured past-paper clinics and mock exams.',
+        scheduleNote: '5 live sessions/week · 60 mins',
+        idealFor: 'Disciplined final-stretch exam revision',
+      },
+      oneOnOne: {
+        summary: 'Private study room with senior faculty for JAMB, WAEC, SAT, or A-Level targets.',
+        scheduleNote: 'Flexible 1-on-1 · 60 mins',
+        idealFor: 'High-stakes university entrance readiness',
+      },
+    },
+    sampleDay: [
+      { time: '16:00', activity: 'Bell & timed past-paper sprint' },
+      { time: '16:10', activity: 'Live line-by-line solution review' },
+      { time: '16:55', activity: 'Mock submission & tutor rubric' },
+      { time: '20:00', activity: 'Parent & student readiness summary' },
+    ],
+    nextIntake: 'Next cohort opens Monday (mock schedule)',
+  },
+];

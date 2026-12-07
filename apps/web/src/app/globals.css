@@ -46,6 +46,20 @@ html {
 :root {
   --background: #F7F8FC;
   --foreground: #0A1628;
+
+  /* 12-Grade Gemstone Accent Palette (WCAG AA >= 4.5:1 on #F7F8FC and with #FFFFFF text) */
+  --gem-emerald: #15803D;
+  --gem-gold: #B45309;
+  --gem-sapphire: #1D4ED8;
+  --gem-ruby: #DC2626;
+  --gem-amethyst: #7E22CE;
+  --gem-topaz: #C2410C;
+  --gem-opal: #4F46E5;
+  --gem-turquoise: #0E7490;
+  --gem-onyx: #1E293B;
+  --gem-garnet: #9F1239;
+  --gem-platinum: #475569;
+  --gem-diamond: #0369A1;
 }
 
 body {
