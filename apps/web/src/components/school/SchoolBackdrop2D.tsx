@@ -45,11 +45,21 @@ export default function SchoolBackdrop2D({
     let disposed = false;
     let scrollProgress = 0;
     let targetProgress = 0;
+    let cachedMaxScroll = 1;
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+
+    const refreshLayout = () => {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - viewH);
+    };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      refreshLayout();
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -59,12 +69,13 @@ export default function SchoolBackdrop2D({
         document.documentElement.scrollTop || 0,
         document.body.scrollTop || 0,
       );
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      targetProgress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      targetProgress = Math.min(1, Math.max(0, scrollTop / cachedMaxScroll));
     };
 
     resize();
     updateScroll();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshLayout) : null;
+    ro?.observe(document.body);
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', updateScroll, { passive: true });
 
@@ -187,22 +198,24 @@ export default function SchoolBackdrop2D({
     };
 
     const startTime = performance.now();
+    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    let lastDraw = 0;
 
     const render = (now: number) => {
       if (disposed) return;
       rafId = requestAnimationFrame(render);
       if (document.hidden || !isActiveRef.current) return;
+      if (now - lastDraw < 32 && lastDraw !== 0) return;
+      lastDraw = now;
 
       const t = (now - startTime) / 1000;
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const animT = reduced ? 0 : t;
 
-      updateScroll();
       scrollProgress += (targetProgress - scrollProgress) * 0.1;
       const dusk = forceDuskRef.current ? 1 : Math.min(1, Math.max(0, (scrollProgress - 0.78) / 0.18));
 
-      const W = window.innerWidth;
-      const H = window.innerHeight;
+      const W = viewW;
+      const H = viewH;
       const scale = W < 640 ? 9 : 13;
 
       // Sky gradient
@@ -429,6 +442,7 @@ export default function SchoolBackdrop2D({
 
     return () => {
       disposed = true;
+      ro?.disconnect();
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', updateScroll);

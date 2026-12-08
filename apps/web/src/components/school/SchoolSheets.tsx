@@ -475,7 +475,7 @@ export default function SchoolSheets() {
       {/* Bottom Floating Quick-Jump Campus Dock */}
       <nav
         aria-label="Campus quick jump"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-2xl bg-white/95 backdrop-blur-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] pointer-events-auto"
+        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-2xl bg-white/95 border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] pointer-events-auto"
       >
         {CAMPUS_DOCK.map((item) => (
           <a
@@ -495,7 +495,7 @@ export default function SchoolSheets() {
       <div className="relative z-10 pointer-events-none">
         {/* 00 — SCHOOL FRONT */}
         <section id="school-front" className="pt-24 sm:pt-28 pb-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <SheetBadge num="00" label="School Front" />
               <div
@@ -597,7 +597,7 @@ export default function SchoolSheets() {
           {/* 12 Gemstone Buildings Row & Searchable Campus Directory */}
           <div
             id="campus-buildings"
-            className="mt-6 pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-4 sm:p-6 shadow-[8px_8px_0_0_#060E1C]"
+            className="mt-6 pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-4 sm:p-6 shadow-[8px_8px_0_0_#060E1C]"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
@@ -649,7 +649,7 @@ export default function SchoolSheets() {
 
         {/* 01 — WINGS */}
         <section id="wings" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="01" label="School Wings" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Three Wings Built Around How Children Grow
@@ -701,7 +701,7 @@ export default function SchoolSheets() {
 
         {/* 02 — CLASSROOM */}
         <section id="classroom" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="02" label="Inside the Classroom" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Live Teaching Designed for Real Interaction
@@ -735,7 +735,7 @@ export default function SchoolSheets() {
 
         {/* 03 — GROUP VS ONE-ON-ONE */}
         <section id="class-formats" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="03" label="Group vs One-on-One" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C] mb-4">
               Two Formats. One Consistent Curriculum.
@@ -767,7 +767,7 @@ export default function SchoolSheets() {
 
         {/* 04 — LIBRARY */}
         <section id="library" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="04" label="School Library" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Parent &amp; Student Reading Notes
@@ -799,7 +799,7 @@ export default function SchoolSheets() {
 
         {/* 05 — STAFF ROOM */}
         <section id="staff-room" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="05" label="Staff Room" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Meet the Educators Behind Each Wing
@@ -834,7 +834,7 @@ export default function SchoolSheets() {
 
         {/* 06 — PLAY YARD */}
         <section id="play-yard" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="06" label="Play Yard & Clubs" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Curiosity Beyond the Core Timetable
@@ -863,7 +863,7 @@ export default function SchoolSheets() {
 
         {/* 07 — PARENTS' OFFICE */}
         <section id="parents-office" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="07" label="Parents' Office" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C] mb-3">
               Voices from the Family Community
@@ -905,7 +905,7 @@ export default function SchoolSheets() {
 
         {/* 08 — ADMISSIONS OFFICE */}
         <section id="admissions" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[480px] pointer-events-auto bg-[#F7F8FC]/92 backdrop-blur-sm border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
+          <div className="lg:max-w-[480px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
             <SheetBadge num="08" label="Admissions Office" />
             <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
               Simple Admissions &amp; Clear Tuition

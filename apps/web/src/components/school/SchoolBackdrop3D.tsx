@@ -774,14 +774,18 @@ export default function SchoolBackdrop3D({
     const tmpPos = new THREE.Vector3();
     const tmpLook = new THREE.Vector3();
 
+    let cachedMaxScroll = 1;
+    const refreshMaxScroll = () => {
+      cachedMaxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+    };
+
     const updateTargetScroll = () => {
       const scrollTop = Math.max(
         window.scrollY || 0,
         document.documentElement.scrollTop || 0,
         document.body.scrollTop || 0,
       );
-      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-      targetProgress = Math.min(Math.max(scrollTop / maxScroll, 0), 1);
+      targetProgress = Math.min(Math.max(scrollTop / cachedMaxScroll, 0), 1);
     };
 
     const handleResize = () => {
@@ -791,7 +795,13 @@ export default function SchoolBackdrop3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      refreshMaxScroll();
+      updateTargetScroll();
     };
+
+    refreshMaxScroll();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshMaxScroll) : null;
+    ro?.observe(document.body);
 
     const clock = new THREE.Clock();
 
@@ -823,7 +833,6 @@ export default function SchoolBackdrop3D({
       }
 
       const elapsed = clock.getElapsedTime();
-      updateTargetScroll();
       currentProgress += (targetProgress - currentProgress) * 0.1;
 
       const selected = selectedIdRef.current ? gradeMap.get(selectedIdRef.current) : null;
@@ -933,6 +942,7 @@ export default function SchoolBackdrop3D({
     return () => {
       disposed = true;
       syncPlaybackRef.current = null;
+      ro?.disconnect();
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateTargetScroll);
       window.removeEventListener('resize', handleResize);
