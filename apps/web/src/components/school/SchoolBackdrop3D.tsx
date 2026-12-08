@@ -123,7 +123,7 @@ export default function SchoolBackdrop3D({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = false;
     renderer.domElement.style.display = 'block';
@@ -768,7 +768,11 @@ export default function SchoolBackdrop3D({
       return gradeId ? gradeMap.get(gradeId) ?? null : null;
     };
 
+    let lastHoverMs = 0;
     const handlePointerMove = (e: PointerEvent) => {
+      const now = performance.now();
+      if (now - lastHoverMs < 48) return;
+      lastHoverMs = now;
       const hit = pickGrade(e.clientX, e.clientY);
       onHoverRef.current?.(hit, hit ? { x: e.clientX, y: e.clientY } : undefined);
     };
@@ -784,6 +788,7 @@ export default function SchoolBackdrop3D({
     let targetProgress = 0;
     let currentProgress = 0;
     let rafId = 0;
+    let paceTimerId = 0;
     let disposed = false;
     let paused = false;
     let fpsWindowStart = performance.now();
@@ -832,7 +837,7 @@ export default function SchoolBackdrop3D({
         rafId = 0;
         return;
       }
-      rafId = window.requestAnimationFrame(animate);
+      const frameStart = performance.now();
 
       const dt = Math.min(clock.getDelta(), 0.25);
       elapsed += dt;
@@ -935,6 +940,21 @@ export default function SchoolBackdrop3D({
       }
 
       renderer.render(scene, camera);
+
+      if (!disposed && !paused) {
+        const renderMs = performance.now() - frameStart;
+        if (renderMs > 28) {
+          rafId = 0;
+          paceTimerId = window.setTimeout(() => {
+            paceTimerId = 0;
+            if (!disposed && !paused) {
+              rafId = window.requestAnimationFrame(animate);
+            }
+          }, 18);
+        } else {
+          rafId = window.requestAnimationFrame(animate);
+        }
+      }
     };
 
     const syncPlayback = () => {
@@ -946,7 +966,11 @@ export default function SchoolBackdrop3D({
           window.cancelAnimationFrame(rafId);
           rafId = 0;
         }
-      } else if (paused || !rafId) {
+        if (paceTimerId) {
+          window.clearTimeout(paceTimerId);
+          paceTimerId = 0;
+        }
+      } else if (paused || (!rafId && !paceTimerId)) {
         paused = false;
         fpsFrames = 0;
         fpsWindowStart = performance.now();
@@ -969,6 +993,7 @@ export default function SchoolBackdrop3D({
       syncPlaybackRef.current = null;
       ro?.disconnect();
       window.cancelAnimationFrame(rafId);
+      if (paceTimerId) window.clearTimeout(paceTimerId);
       window.removeEventListener('scroll', updateTargetScroll);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
