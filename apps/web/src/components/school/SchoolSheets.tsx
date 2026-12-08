@@ -261,6 +261,7 @@ export default function SchoolSheets() {
   const [orbitOffset, setOrbitOffset] = useState(0);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
   const [directoryTab, setDirectoryTab] = useState<'buildings' | 'directory'>('buildings');
+  const [userForced3D, setUserForced3D] = useState(false);
   const userForced3DRef = useRef(false);
   const [capability, setCapability] = useState<{
     autoEnable: boolean;
@@ -379,6 +380,7 @@ export default function SchoolSheets() {
           orbitOffset={orbitOffset}
           forceDusk={forceDusk}
           isActive={isSceneActive}
+          allowAutoFallback={!userForced3D}
           onSelectGrade={handleSelectGrade}
           onHoverGrade={handleHoverGrade}
           onWebGLError={handleWebGLError}
@@ -530,6 +532,7 @@ export default function SchoolSheets() {
                   onClick={() => {
                     if (capability.canTry3D) {
                       userForced3DRef.current = true;
+                      setUserForced3D(true);
                       setBackdropMode('3d');
                     }
                   }}

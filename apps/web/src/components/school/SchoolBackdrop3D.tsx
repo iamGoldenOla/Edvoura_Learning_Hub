@@ -15,6 +15,7 @@ export interface SchoolBackdrop3DProps {
   orbitOffset?: number;
   forceDusk?: boolean | null;
   isActive?: boolean;
+  allowAutoFallback?: boolean;
   onSelectGrade?: (grade: GradeBuilding) => void;
   onHoverGrade?: (grade: GradeBuilding | null, pos?: { x: number; y: number }) => void;
   onWebGLError?: () => void;
@@ -51,6 +52,7 @@ export default function SchoolBackdrop3D({
   orbitOffset = 0,
   forceDusk = null,
   isActive = true,
+  allowAutoFallback = true,
   onSelectGrade,
   onHoverGrade,
   onWebGLError,
@@ -62,9 +64,14 @@ export default function SchoolBackdrop3D({
   const orbitOffsetRef = useRef<number>(orbitOffset);
   const forceDuskRef = useRef<boolean | null>(forceDusk);
   const isActiveRef = useRef<boolean>(isActive);
+  const allowAutoFallbackRef = useRef<boolean>(allowAutoFallback);
   const syncPlaybackRef = useRef<(() => void) | null>(null);
   const onSelectRef = useRef(onSelectGrade);
   const onHoverRef = useRef(onHoverGrade);
+
+  useEffect(() => {
+    allowAutoFallbackRef.current = allowAutoFallback;
+  }, [allowAutoFallback]);
 
   useEffect(() => {
     selectedIdRef.current = selectedGradeId;
@@ -204,15 +211,19 @@ export default function SchoolBackdrop3D({
     ground.position.set(0, 0, -10);
     scene.add(ground);
 
-    for (let i = 0; i < 22; i++) {
-      const angle = (i / 22) * Math.PI * 2;
-      const dist = 88 + (i % 3) * 24;
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      const dist = 135 + (i % 3) * 28;
+      const hx = Math.cos(angle) * dist;
+      const hz = Math.sin(angle) * dist - 10;
+      // Keep the front approach boulevard valley clear so hills never clip roads or gates
+      if (Math.abs(hx) < 34 && hz > 10) continue;
       const hill = new THREE.Mesh(
-        track(new THREE.SphereGeometry(20 + (i % 4) * 7, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2)),
+        track(new THREE.SphereGeometry(16 + (i % 4) * 5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2)),
         hillMat,
       );
-      hill.scale.set(1.7, 0.38, 1.3);
-      hill.position.set(Math.cos(angle) * dist, -0.4, Math.sin(angle) * dist - 10);
+      hill.scale.set(1.5, 0.36, 1.3);
+      hill.position.set(hx, -0.4, hz);
       scene.add(hill);
     }
 
@@ -811,9 +822,10 @@ export default function SchoolBackdrop3D({
 
     refreshMaxScroll();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshMaxScroll) : null;
-    ro?.observe(document.body);
+    ro?.observe(document.documentElement);
 
     const clock = new THREE.Clock();
+    let elapsed = 0;
 
     const animate = () => {
       if (disposed || paused) {
@@ -822,12 +834,15 @@ export default function SchoolBackdrop3D({
       }
       rafId = window.requestAnimationFrame(animate);
 
+      const dt = Math.min(clock.getDelta(), 0.25);
+      elapsed += dt;
+
       const now = performance.now();
       fpsFrames += 1;
       const windowElapsed = now - fpsWindowStart;
       if (windowElapsed >= 1000) {
         const currentFps = (fpsFrames * 1000) / windowElapsed;
-        if (currentFps < 30) {
+        if (currentFps < 30 && allowAutoFallbackRef.current) {
           lowFpsSeconds += 1;
           if (lowFpsSeconds >= 3 && !fallbackTriggered) {
             fallbackTriggered = true;
@@ -842,8 +857,8 @@ export default function SchoolBackdrop3D({
         fpsWindowStart = now;
       }
 
-      const elapsed = clock.getElapsedTime();
-      currentProgress += (targetProgress - currentProgress) * 0.18;
+      const damp = 1 - Math.exp(-8 * dt);
+      currentProgress += (targetProgress - currentProgress) * damp;
 
       const selected = selectedIdRef.current ? gradeMap.get(selectedIdRef.current) : null;
       if (selected) {
@@ -869,8 +884,8 @@ export default function SchoolBackdrop3D({
         tmpPos.y = Math.max(6, tmpPos.y + zoomOffsetRef.current * 0.4);
       }
 
-      currentLookAt.lerp(tmpLook, 0.16);
-      camera.position.lerp(tmpPos, 0.16);
+      currentLookAt.lerp(tmpLook, damp);
+      camera.position.lerp(tmpPos, damp);
       camera.lookAt(currentLookAt);
 
       const duskFactor =
