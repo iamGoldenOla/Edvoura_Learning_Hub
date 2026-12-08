@@ -148,49 +148,41 @@ export default function SchoolBackdrop2D({
         }
       }
 
-      // Pitched Roof Peak
-      const centerTop = {
-        x: (p0.x + p2.x) / 2,
-        y: (p0.y + p2.y) / 2 - elev - 14 * (scale / 12),
-      };
-
+      // Modern Architectural Roof Slab with Green-Roof Planter Lawn
       ctx.fillStyle = roofColor;
-      ctx.beginPath();
-      ctx.moveTo(p3.x, p3.y - elev);
-      ctx.lineTo(p2.x, p2.y - elev);
-      ctx.lineTo(centerTop.x, centerTop.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(p2.x, p2.y - elev);
-      ctx.lineTo(p1.x, p1.y - elev);
-      ctx.lineTo(centerTop.x, centerTop.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y - elev);
       ctx.lineTo(p1.x, p1.y - elev);
-      ctx.lineTo(centerTop.x, centerTop.y);
+      ctx.lineTo(p2.x, p2.y - elev);
+      ctx.lineTo(p3.x, p3.y - elev);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Inset Green-Roof Planter Bed
+      const cxRoof = (p0.x + p2.x) / 2;
+      const cyRoof = (p0.y + p2.y) / 2 - elev;
+      ctx.fillStyle = '#4ADE80';
+      ctx.beginPath();
+      ctx.moveTo(cxRoof + (p0.x - cxRoof) * 0.68, cyRoof + (p0.y - elev - cyRoof) * 0.68);
+      ctx.lineTo(cxRoof + (p1.x - cxRoof) * 0.68, cyRoof + (p1.y - elev - cyRoof) * 0.68);
+      ctx.lineTo(cxRoof + (p2.x - cxRoof) * 0.68, cyRoof + (p2.y - elev - cyRoof) * 0.68);
+      ctx.lineTo(cxRoof + (p3.x - cxRoof) * 0.68, cyRoof + (p3.y - elev - cyRoof) * 0.68);
+      ctx.closePath();
+      ctx.fill();
 
       // Crisp Sign Badge
       if (label) {
         ctx.font = '900 10px system-ui, sans-serif';
         const tw = ctx.measureText(label).width + 12;
-        const bx = centerTop.x - tw / 2;
-        const by = centerTop.y - 20;
+        const bx = cxRoof - tw / 2;
+        const by = cyRoof - 22;
         ctx.fillStyle = '#060E1C';
         ctx.fillRect(bx, by, tw, 16);
         ctx.fillStyle = '#F5C518';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, centerTop.x, by + 8);
+        ctx.fillText(label, cxRoof, by + 8);
       }
     };
 
@@ -293,17 +285,20 @@ export default function SchoolBackdrop2D({
       ctx.stroke();
 
       const trackPos = iso(0, -34, camX, camY, scale);
-      ctx.fillStyle = '#D97706';
+      ctx.fillStyle = '#DC4A38';
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(trackPos.x, trackPos.y, 7.5 * scale, 3.8 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(trackPos.x, trackPos.y, 8.2 * scale, 4.2 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#15803D';
       ctx.beginPath();
-      ctx.ellipse(trackPos.x, trackPos.y, 5.5 * scale, 2.5 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(trackPos.x, trackPos.y, 5.4 * scale, 2.5 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
+      // Swimming pool beside track
+      ctx.fillStyle = '#06B6D4';
+      ctx.fillRect(trackPos.x - 1.8 * scale, trackPos.y + 3.0 * scale, 3.6 * scale, 1.4 * scale);
 
       // Central Stone Walkway
       const wTop = iso(0, -32, camX, camY, scale);

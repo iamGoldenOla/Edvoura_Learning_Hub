@@ -125,56 +125,59 @@ export default function SchoolBackdrop3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const daySky = new THREE.Color('#CBE6FF');
+    const daySky = new THREE.Color('#BFE0FA');
     const duskSky = new THREE.Color('#091326');
     const currentSky = daySky.clone();
     scene.background = currentSky;
-    scene.fog = new THREE.Fog(currentSky.getHex(), 55, 175);
+    scene.fog = new THREE.Fog(currentSky.getHex(), 65, 195);
 
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.2, 260);
+    const camera = new THREE.PerspectiveCamera(44, width / height, 0.2, 280);
     camera.position.set(16, 20, 48);
 
     // Three-point Architectural Lighting
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x86efac, 0.95);
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x86efac, 1.0);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff7e0, 1.25);
-    sun.position.set(36, 48, 30);
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.3);
+    sun.position.set(38, 52, 32);
     scene.add(sun);
     const fillLight = new THREE.DirectionalLight(0xbfdbfe, 0.45);
-    fillLight.position.set(-30, 18, -24);
+    fillLight.position.set(-32, 20, -28);
     scene.add(fillLight);
 
-    // Shared Materials
-    const outlineMat = track(new THREE.LineBasicMaterial({ color: 0x060e1c }));
-    const creamWallMat = track(new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
-    const warmBrickMat = track(new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
-    const stonePlinthMat = track(new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
-    const darkNavyMat = track(new THREE.MeshLambertMaterial({ color: 0x060e1c }));
-    const goldMat = track(new THREE.MeshPhongMaterial({ color: 0xf5c518, shininess: 60 }));
+    // Architectural Materials Palette (Limestone, Concrete, Terracotta, Green Roof, Glass)
+    const outlineMat = track(new THREE.LineBasicMaterial({ color: 0x0f172a }));
+    const concreteWhiteMat = track(new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    const warmStoneMat = track(new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
+    const terracottaMat = track(new THREE.MeshLambertMaterial({ color: 0xd97757 }));
+    const warmTimberMat = track(new THREE.MeshLambertMaterial({ color: 0xd99b52 }));
+    const darkNavyMat = track(new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+    const goldMat = track(new THREE.MeshPhongMaterial({ color: 0xf5c518, shininess: 65 }));
     const whiteMat = track(new THREE.MeshLambertMaterial({ color: 0xffffff }));
     const asphaltMat = track(new THREE.MeshLambertMaterial({ color: 0x334155 }));
     const woodMat = track(new THREE.MeshLambertMaterial({ color: 0x92400e }));
+    const greenRoofMat = track(new THREE.MeshLambertMaterial({ color: 0x4ade80 }));
     const leafMat1 = track(new THREE.MeshLambertMaterial({ color: 0x16a34a }));
     const leafMat2 = track(new THREE.MeshLambertMaterial({ color: 0x15803d }));
-    const hillMat = track(new THREE.MeshLambertMaterial({ color: 0xa7dfc0 }));
+    const hillMat = track(new THREE.MeshLambertMaterial({ color: 0x86efac }));
     const shadowDiscMat = track(
       new THREE.MeshBasicMaterial({ color: 0x060e1c, transparent: true, opacity: 0.14 }),
     );
-    const glassMat = track(
+    const poolWaterMat = track(
+      new THREE.MeshPhongMaterial({ color: 0x06b6d4, shininess: 120, specular: 0xffffff }),
+    );
+    const glassDayColor = new THREE.Color('#7DD3FC');
+    const glassDuskColor = new THREE.Color('#FFD166');
+    const glassCurtainMat = track(
       new THREE.MeshPhongMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0ea5e9,
-        emissiveIntensity: 0.12,
-        shininess: 95,
+        color: glassDayColor.clone(),
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.16,
+        shininess: 100,
         specular: 0xffffff,
       }),
     );
 
-    const windowDayColor = new THREE.Color('#BAE6FD');
-    const windowDuskColor = new THREE.Color('#FFD166');
-    const windowMat = track(new THREE.MeshBasicMaterial({ color: windowDayColor.clone() }));
-
-    const dayLawnColor = new THREE.Color('#C1ECD2');
+    const dayLawnColor = new THREE.Color('#B7E7C7');
     const duskLawnColor = new THREE.Color('#10261D');
     const lawnMat = track(new THREE.MeshLambertMaterial({ color: dayLawnColor.clone() }));
 
@@ -195,57 +198,49 @@ export default function SchoolBackdrop3D({
       return mesh;
     };
 
-    // 1. Vast Unconstrained Terrain & Rolling Horizon Hills
-    const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(480, 480)), lawnMat);
+    // 1. Vast Rolling Biophilic Terrain & Perimeter Hills
+    const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(520, 520)), lawnMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0, -10);
     scene.add(ground);
 
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2;
-      const dist = 95 + (i % 3) * 22;
+    for (let i = 0; i < 22; i++) {
+      const angle = (i / 22) * Math.PI * 2;
+      const dist = 88 + (i % 3) * 24;
       const hill = new THREE.Mesh(
-        track(new THREE.SphereGeometry(18 + (i % 4) * 6, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2)),
+        track(new THREE.SphereGeometry(20 + (i % 4) * 7, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2)),
         hillMat,
       );
-      hill.scale.set(1.6, 0.35, 1.3);
-      hill.position.set(Math.cos(angle) * dist, -0.5, Math.sin(angle) * dist - 10);
+      hill.scale.set(1.7, 0.38, 1.3);
+      hill.position.set(Math.cos(angle) * dist, -0.4, Math.sin(angle) * dist - 10);
       scene.add(hill);
     }
 
-    // 2. Perimeter Asphalt Road Loop + Drop-off Roundabout
-    const roadNorth = new THREE.Mesh(track(new THREE.BoxGeometry(58, 0.05, 5.4)), asphaltMat);
+    // 2. Perimeter Asphalt Boulevard + Roundabout Drop-off
+    const roadNorth = new THREE.Mesh(track(new THREE.BoxGeometry(60, 0.05, 5.4)), asphaltMat);
     roadNorth.position.set(0, 0.025, 31);
     scene.add(roadNorth);
 
-    const roadSouth = new THREE.Mesh(track(new THREE.BoxGeometry(58, 0.05, 5.4)), asphaltMat);
+    const roadSouth = new THREE.Mesh(track(new THREE.BoxGeometry(60, 0.05, 5.4)), asphaltMat);
     roadSouth.position.set(0, 0.025, -45);
     scene.add(roadSouth);
 
     const roadWest = new THREE.Mesh(track(new THREE.BoxGeometry(5.4, 0.05, 81.4)), asphaltMat);
-    roadWest.position.set(-26.3, 0.025, -7);
+    roadWest.position.set(-27.3, 0.025, -7);
     scene.add(roadWest);
 
     const roadEast = new THREE.Mesh(track(new THREE.BoxGeometry(5.4, 0.05, 81.4)), asphaltMat);
-    roadEast.position.set(26.3, 0.025, -7);
+    roadEast.position.set(27.3, 0.025, -7);
     scene.add(roadEast);
 
-    // Entrance Roundabout Plaza
-    const roundabout = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(5.2, 5.2, 0.06, 28)),
-      asphaltMat,
-    );
+    const roundabout = new THREE.Mesh(track(new THREE.CylinderGeometry(5.5, 5.5, 0.06, 28)), asphaltMat);
     roundabout.position.set(0, 0.03, 35.5);
     scene.add(roundabout);
-    const roundaboutIsland = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(2.4, 2.4, 0.25, 24)),
-      lawnMat,
-    );
+    const roundaboutIsland = new THREE.Mesh(track(new THREE.CylinderGeometry(2.5, 2.5, 0.25, 24)), greenRoofMat);
     roundaboutIsland.position.set(0, 0.12, 35.5);
     scene.add(roundaboutIsland);
 
-    // Lane markings & Zebra Crosswalk
-    for (let x = -22; x <= 22; x += 4) {
+    for (let x = -23; x <= 23; x += 4) {
       const d1 = new THREE.Mesh(track(new THREE.BoxGeometry(1.8, 0.06, 0.2)), whiteMat);
       d1.position.set(x, 0.03, 31);
       scene.add(d1);
@@ -259,18 +254,47 @@ export default function SchoolBackdrop3D({
       scene.add(stripe);
     }
 
-    // Walkways & Central Courtyard Quad
+    // 3. Courtyard Plaza, Flowing Concrete Ribbon Decks & Lake Bridge
     const walkwayMat = track(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-    const centralAve = new THREE.Mesh(track(new THREE.BoxGeometry(4.6, 0.06, 62)), walkwayMat);
-    centralAve.position.set(0, 0.03, -2);
-    scene.add(centralAve);
+    const centralSpine = new THREE.Mesh(track(new THREE.BoxGeometry(5.2, 0.06, 62)), walkwayMat);
+    centralSpine.position.set(0, 0.03, -2);
+    scene.add(centralSpine);
+
     for (const zCross of [14, 2, -10, -22, -34]) {
-      const cross = new THREE.Mesh(track(new THREE.BoxGeometry(38, 0.06, 2.8)), walkwayMat);
+      const cross = new THREE.Mesh(track(new THREE.BoxGeometry(40, 0.06, 3.0)), walkwayMat);
       cross.position.set(0, 0.03, zCross);
       scene.add(cross);
     }
 
-    // Lake + Wooden Arch Bridge (z = -10)
+    // Stepped Courtyard Amphitheatre + Colorful Study Rugs (Image 2 Inspiration)
+    const plazaDisk = new THREE.Mesh(track(new THREE.CylinderGeometry(6.4, 6.8, 0.12, 32)), concreteWhiteMat);
+    plazaDisk.position.set(0, 0.06, 2);
+    scene.add(plazaDisk);
+
+    for (const [rx, rz, col] of [[-2.4, 1.4, 0xfb7185], [2.4, 1.4, 0x38bdf8], [0, -1.6, 0xfbbf24]] as Array<[number, number, number]>) {
+      const pod = new THREE.Mesh(
+        track(new THREE.CylinderGeometry(1.15, 1.15, 0.06, 20)),
+        track(new THREE.MeshLambertMaterial({ color: col })),
+      );
+      pod.position.set(rx, 0.15, 2 + rz);
+      scene.add(pod);
+    }
+
+    // Grand Architectural Entrance Arch
+    const gateGroup = new THREE.Group();
+    gateGroup.position.set(0, 0, 27);
+    addPart(gateGroup, new THREE.BoxGeometry(1.1, 4.8, 1.1), concreteWhiteMat, { outline: true }).position.set(-4.4, 2.4, 0);
+    addPart(gateGroup, new THREE.BoxGeometry(1.1, 4.8, 1.1), concreteWhiteMat, { outline: true }).position.set(4.4, 2.4, 0);
+    addPart(gateGroup, new THREE.BoxGeometry(10.4, 1.1, 1.3), goldMat, { outline: true }).position.set(0, 5.2, 0);
+    const gateSign = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(5.6, 0.85)),
+      track(new THREE.MeshBasicMaterial({ map: track(makeSignTexture('EDVOURA SCHOOL', 'GRADES 1 – 12 CAMPUS', '#060E1C')) })),
+    );
+    gateSign.position.set(0, 5.2, 0.68);
+    gateGroup.add(gateSign);
+    scene.add(gateGroup);
+
+    // Lake + Curved Wooden Bridge (0, 0, -10)
     const pondRim = new THREE.Mesh(
       track(new THREE.CylinderGeometry(5.2, 5.2, 0.06, 28)),
       track(new THREE.MeshLambertMaterial({ color: 0xfde68a })),
@@ -278,304 +302,306 @@ export default function SchoolBackdrop3D({
     pondRim.position.set(0, 0.03, -10);
     pondRim.scale.set(1.35, 1, 0.85);
     scene.add(pondRim);
-
-    const waterMat = track(
-      new THREE.MeshPhongMaterial({ color: 0x38bdf8, shininess: 110, specular: 0xffffff }),
-    );
-    const pondWater = new THREE.Mesh(track(new THREE.CylinderGeometry(4.5, 4.5, 0.08, 28)), waterMat);
+    const pondWater = new THREE.Mesh(track(new THREE.CylinderGeometry(4.5, 4.5, 0.08, 28)), poolWaterMat);
     pondWater.position.set(0, 0.045, -10);
     pondWater.scale.set(1.35, 1, 0.85);
     scene.add(pondWater);
+    addPart(scene, new THREE.BoxGeometry(2.2, 0.22, 7.6), woodMat, { outline: true }).position.set(0, 0.28, -10);
 
-    // Wooden Bridge across the lake
-    const bridge = addPart(scene, new THREE.BoxGeometry(2.2, 0.2, 7.6), woodMat, { outline: true });
-    bridge.position.set(0, 0.28, -10);
-
-    // 3. Central Clock Tower & Sunken Quad
-    const quadCircle = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(5.8, 5.8, 0.08, 28)),
-      walkwayMat,
-    );
-    quadCircle.position.set(0, 0.04, 2);
-    scene.add(quadCircle);
-
-    const clockTower = new THREE.Group();
-    clockTower.position.set(0, 0, 2);
-    addPart(clockTower, new THREE.BoxGeometry(2.8, 0.5, 2.8), stonePlinthMat, { outline: true }).position.y = 0.25;
-    addPart(clockTower, new THREE.BoxGeometry(2.1, 7.2, 2.1), creamWallMat, { outline: true }).position.y = 4.1;
-    const spire = addPart(
-      clockTower,
-      new THREE.ConeGeometry(1.75, 2.4, 4),
-      track(new THREE.MeshLambertMaterial({ color: 0x1d4ed8 })),
-      { outline: true },
-    );
-    spire.rotation.y = Math.PI / 4;
-    spire.position.y = 8.9;
-    const dial = new THREE.Mesh(track(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 20)), whiteMat);
-    dial.rotation.x = Math.PI / 2;
-    dial.position.set(0, 6.2, 1.08);
-    clockTower.add(dial);
-    const minHand = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.56, 0.06)), darkNavyMat);
-    minHand.position.set(0, 6.4, 1.18);
-    clockTower.add(minHand);
-    scene.add(clockTower);
-
-    // 4. Main Entrance Gatehouse & Archway
-    const gateGroup = new THREE.Group();
-    gateGroup.position.set(0, 0, 27);
-    addPart(gateGroup, new THREE.BoxGeometry(1.3, 5.0, 1.3), stonePlinthMat, { outline: true }).position.set(-4.2, 2.5, 0);
-    addPart(gateGroup, new THREE.BoxGeometry(1.3, 5.0, 1.3), stonePlinthMat, { outline: true }).position.set(4.2, 2.5, 0);
-    addPart(gateGroup, new THREE.BoxGeometry(10.0, 1.15, 1.4), goldMat, { outline: true }).position.set(0, 5.3, 0);
-    const gateSign = new THREE.Mesh(
-      track(new THREE.PlaneGeometry(5.6, 0.85)),
-      track(
-        new THREE.MeshBasicMaterial({
-          map: track(makeSignTexture('EDVOURA SCHOOL', 'GRADES 1 – 12 CAMPUS', '#060E1C')),
-        }),
-      ),
-    );
-    gateSign.position.set(0, 5.3, 0.72);
-    gateGroup.add(gateSign);
-    addPart(gateGroup, new THREE.BoxGeometry(2.5, 2.3, 2.1), creamWallMat, { outline: true }).position.set(-6.5, 1.15, 0);
-    addPart(gateGroup, new THREE.BoxGeometry(2.8, 0.3, 2.4), darkNavyMat).position.set(-6.5, 2.45, 0);
-    scene.add(gateGroup);
-
-    // 5. Distinct Architectural Buildings (Explorer Pavilions, Builder Colonnades, Achiever Glass Wings)
+    // 4. Three Signature Architectural Typologies (Matched to the 3 Reference Photos)
     const clickableMeshes: THREE.Object3D[] = [];
     const buildingGroups: Array<{ id: string; grade: GradeBuilding; group: THREE.Group }> = [];
-    const winGeo = track(new THREE.BoxGeometry(0.75, 0.72, 0.08));
 
-    const buildSchoolBuilding = (opts: {
-      x: number;
-      z: number;
-      width: number;
-      height: number;
-      depth: number;
-      floors: number;
-      accentHex: string;
-      signTitle: string;
-      signSub: string;
-      style: 'explorer' | 'builder' | 'achiever' | 'facility';
-      gradeId?: string;
-      hasDome?: boolean;
-      hasSolar?: boolean;
-    }) => {
+    // Helper: Explorer Village (Image 2: Sweeping White Ribbon + Green Roof + Warm Timber & Glass Courtyard)
+    const buildExplorerPavilion = (grade: GradeBuilding, x: number, z: number) => {
       const g = new THREE.Group();
-      g.position.set(opts.x, 0, opts.z);
-      g.rotation.y = opts.x < 0 ? 0.14 : opts.x > 0 ? -0.14 : 0;
+      g.position.set(x, 0, z);
+      g.rotation.y = 0.14;
+      const accentMat = track(new THREE.MeshLambertMaterial({ color: grade.accentColor }));
 
-      const accentMat = track(new THREE.MeshLambertMaterial({ color: opts.accentHex }));
-
-      // Ground contact shadow
-      const shadow = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(opts.width + 1.6, opts.depth + 1.6)),
-        shadowDiscMat,
-      );
+      const shadow = new THREE.Mesh(track(new THREE.PlaneGeometry(6.6, 5.4)), shadowDiscMat);
       shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set(0.35, 0.02, 0.35);
+      shadow.position.set(0.3, 0.02, 0.3);
       g.add(shadow);
 
-      // Stone Plinth
-      addPart(g, new THREE.BoxGeometry(opts.width + 0.5, 0.4, opts.depth + 0.5), stonePlinthMat, {
-        outline: true,
-        gradeId: opts.gradeId,
-      }).position.y = 0.2;
+      // Curved white base + glass interior core
+      const core = addPart(g, new THREE.BoxGeometry(5.0, 2.3, 3.8), glassCurtainMat, { gradeId: grade.id });
+      core.position.y = 1.25;
+      clickableMeshes.push(core);
 
-      // Main Facade (Warm cream for Explorer/Builder, sleek cream+glass curtain wall for Achiever)
-      const bodyMat = opts.style === 'explorer' ? warmBrickMat : creamWallMat;
-      const body = addPart(g, new THREE.BoxGeometry(opts.width, opts.height, opts.depth), bodyMat, {
+      // Crisp white cantilevered fascia slab + rounded wing corners
+      const roofSlab = addPart(g, new THREE.BoxGeometry(5.6, 0.35, 4.4), concreteWhiteMat, {
         outline: true,
-        gradeId: opts.gradeId,
+        gradeId: grade.id,
       });
-      body.position.y = 0.4 + opts.height / 2;
-      if (opts.gradeId) clickableMeshes.push(body);
+      roofSlab.position.y = 2.55;
+      clickableMeshes.push(roofSlab);
 
-      // Achiever Glass Curtain-Wall Wing
-      if (opts.style === 'achiever') {
-        const glassWing = addPart(
-          g,
-          new THREE.BoxGeometry(opts.width * 0.55, opts.height * 0.85, opts.depth + 0.24),
-          glassMat,
-          { outline: false, gradeId: opts.gradeId },
-        );
-        glassWing.position.set(opts.width * 0.18, 0.4 + opts.height * 0.48, 0);
-        if (opts.gradeId) clickableMeshes.push(glassWing);
+      // Living Green Roof Terrace on Top
+      addPart(g, new THREE.BoxGeometry(4.6, 0.14, 3.4), greenRoofMat).position.y = 2.76;
+
+      // Grade accent ribbon trim & warm timber mullions
+      addPart(g, new THREE.BoxGeometry(5.7, 0.16, 4.5), accentMat).position.y = 2.35;
+      for (const mx of [-2.0, -0.7, 0.7, 2.0]) {
+        addPart(g, new THREE.BoxGeometry(0.16, 2.2, 0.16), warmTimberMat).position.set(mx, 1.2, 1.92);
       }
 
-      // Covered Portico & Steps
-      addPart(g, new THREE.BoxGeometry(2.4, 0.22, 1.15), stonePlinthMat).position.set(
-        0,
-        0.11,
-        opts.depth / 2 + 0.55,
-      );
-      addPart(g, new THREE.BoxGeometry(2.6, 0.26, 1.4), accentMat, { outline: true }).position.set(
-        0,
-        2.05,
-        opts.depth / 2 + 0.7,
-      );
-      for (const cx of [-1.0, 1.0]) {
-        addPart(g, new THREE.CylinderGeometry(0.11, 0.12, 1.8, 8), whiteMat).position.set(
-          cx,
-          1.1,
-          opts.depth / 2 + 1.15,
-        );
-      }
-
-      // Entrance Doors
-      addPart(g, new THREE.BoxGeometry(1.3, 1.6, 0.14), accentMat, {
-        gradeId: opts.gradeId,
-      }).position.set(0, 1.15, opts.depth / 2 + 0.06);
-
-      // Glazed Windows
-      for (let f = 0; f < opts.floors; f++) {
-        for (const wx of [-1.5, -0.55, 0.55, 1.5]) {
-          if (f === 0 && Math.abs(wx) < 0.8) continue;
-          if (Math.abs(wx) > opts.width / 2 - 0.5) continue;
-          const wMesh = new THREE.Mesh(winGeo, windowMat);
-          wMesh.position.set(wx, 1.25 + f * 1.25, opts.depth / 2 + 0.05);
-          if (opts.gradeId) wMesh.userData.gradeId = opts.gradeId;
-          g.add(wMesh);
-        }
-      }
-
-      // Roof Architecture (Hip roof for Explorer/Builder, modern flat+skylight for Achiever)
-      if (opts.style === 'achiever') {
-        addPart(g, new THREE.BoxGeometry(opts.width + 0.3, 0.35, opts.depth + 0.3), accentMat, {
-          outline: true,
-          gradeId: opts.gradeId,
-        }).position.y = 0.4 + opts.height + 0.17;
-        addPart(g, new THREE.BoxGeometry(2.2, 0.35, 1.6), glassMat).position.y = 0.4 + opts.height + 0.48;
-      } else {
-        const roof = addPart(
-          g,
-          new THREE.ConeGeometry(Math.max(opts.width, opts.depth) * 0.76, 1.65, 4),
-          accentMat,
-          { outline: true, gradeId: opts.gradeId },
-        );
-        roof.rotation.y = Math.PI / 4;
-        roof.position.y = 0.4 + opts.height + 0.82;
-        if (opts.gradeId) clickableMeshes.push(roof);
-      }
-
-      if (opts.hasDome) {
-        addPart(
-          g,
-          new THREE.SphereGeometry(1.5, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-          goldMat,
-          { outline: true },
-        ).position.y = 0.4 + opts.height + 1.1;
-      }
-
-      if (opts.hasSolar) {
-        const solar = addPart(
-          g,
-          new THREE.BoxGeometry(2.2, 0.1, 1.2),
-          track(new THREE.MeshPhongMaterial({ color: 0x1e3a8a, shininess: 90 })),
-        );
-        solar.rotation.x = 0.35;
-        solar.position.set(-0.8, 0.4 + opts.height + 0.55, -0.4);
-      }
-
-      // Readable Facade Sign
-      const signTex = track(makeSignTexture(opts.signTitle, opts.signSub, opts.accentHex));
-      const signPlate = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(3.2, 0.78)),
-        track(new THREE.MeshBasicMaterial({ map: signTex })),
-      );
-      signPlate.position.set(0, 2.75, opts.depth / 2 + 0.16);
-      if (opts.gradeId) signPlate.userData.gradeId = opts.gradeId;
-      g.add(signPlate);
+      // Sign plate
+      const signTex = track(makeSignTexture(`GRADE ${grade.gradeNumber}`, grade.gemstoneName.toUpperCase(), grade.accentColor));
+      const sign = new THREE.Mesh(track(new THREE.PlaneGeometry(3.1, 0.75)), track(new THREE.MeshBasicMaterial({ map: signTex })));
+      sign.position.set(0, 3.15, 1.85);
+      sign.userData.gradeId = grade.id;
+      g.add(sign);
 
       scene.add(g);
       return g;
     };
 
-    // 12 Individual Grade Buildings
+    // Helper: Builder Hall (Image 1: Twin Corner Towers + Warm Terracotta Center + Arched Glass + Cantilevered Balconies)
+    const buildBuilderHall = (grade: GradeBuilding, x: number, z: number) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = 0.12;
+      const accentMat = track(new THREE.MeshLambertMaterial({ color: grade.accentColor }));
+
+      const shadow = new THREE.Mesh(track(new THREE.PlaneGeometry(6.8, 5.6)), shadowDiscMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(0.3, 0.02, 0.3);
+      g.add(shadow);
+
+      // Central Warm Terracotta & Glass Bay
+      const center = addPart(g, new THREE.BoxGeometry(3.6, 3.8, 3.6), terracottaMat, {
+        outline: true,
+        gradeId: grade.id,
+      });
+      center.position.y = 1.9;
+      clickableMeshes.push(center);
+
+      // Vertical Arched Glass Curtain Windows
+      for (const wx of [-0.9, 0, 0.9]) {
+        const win = addPart(g, new THREE.BoxGeometry(0.62, 2.9, 0.14), glassCurtainMat, { gradeId: grade.id });
+        win.position.set(wx, 1.95, 1.82);
+        clickableMeshes.push(win);
+      }
+
+      // 3 Cantilevered White Balcony Walkways across facade (Image 1 signature!)
+      for (const by of [1.15, 2.15, 3.15]) {
+        addPart(g, new THREE.BoxGeometry(3.9, 0.16, 0.65), concreteWhiteMat, { outline: true }).position.set(
+          0,
+          by,
+          2.02,
+        );
+      }
+
+      // Twin Flanking White Limestone Corner Towers
+      for (const tx of [-2.25, 2.25]) {
+        const tower = addPart(g, new THREE.BoxGeometry(1.15, 4.4, 3.8), concreteWhiteMat, {
+          outline: true,
+          gradeId: grade.id,
+        });
+        tower.position.set(tx, 2.2, 0);
+        clickableMeshes.push(tower);
+        addPart(g, new THREE.BoxGeometry(1.22, 0.25, 3.88), accentMat).position.set(tx, 4.48, 0);
+      }
+
+      const signTex = track(makeSignTexture(`GRADE ${grade.gradeNumber}`, grade.gemstoneName.toUpperCase(), grade.accentColor));
+      const sign = new THREE.Mesh(track(new THREE.PlaneGeometry(3.2, 0.78)), track(new THREE.MeshBasicMaterial({ map: signTex })));
+      sign.position.set(0, 4.3, 1.92);
+      sign.userData.gradeId = grade.id;
+      g.add(sign);
+
+      scene.add(g);
+      return g;
+    };
+
+    // Helper: Achiever Academy (Image 3: Elevated Piloti Cantilever + Terraced Green Roofs + Sleek Curtain Glass)
+    const buildAchieverTower = (grade: GradeBuilding, x: number, z: number) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = -0.14;
+      const accentMat = track(new THREE.MeshLambertMaterial({ color: grade.accentColor }));
+
+      const shadow = new THREE.Mesh(track(new THREE.PlaneGeometry(7.0, 5.8)), shadowDiscMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(0.35, 0.02, 0.35);
+      g.add(shadow);
+
+      // Ground Atrium Core + Concrete Piloti Columns
+      const groundCore = addPart(g, new THREE.BoxGeometry(4.4, 1.8, 3.4), glassCurtainMat, { gradeId: grade.id });
+      groundCore.position.y = 0.9;
+      clickableMeshes.push(groundCore);
+      for (const [px, pz] of [[-2.3, 1.8], [2.3, 1.8], [-2.3, -1.8], [2.3, -1.8]]) {
+        addPart(g, new THREE.CylinderGeometry(0.14, 0.14, 2.1, 8), concreteWhiteMat).position.set(px, 1.05, pz);
+      }
+
+      // Cantilevered Mid & Upper Studio Tiers (Offset architectural volumes!)
+      const tier2 = addPart(g, new THREE.BoxGeometry(5.4, 1.6, 4.0), warmStoneMat, {
+        outline: true,
+        gradeId: grade.id,
+      });
+      tier2.position.set(0.25, 2.75, 0);
+      clickableMeshes.push(tier2);
+      addPart(g, new THREE.BoxGeometry(4.8, 1.05, 4.08), glassCurtainMat, { gradeId: grade.id }).position.set(0.25, 2.75, 0);
+
+      const tier3 = addPart(g, new THREE.BoxGeometry(4.8, 1.5, 3.8), concreteWhiteMat, {
+        outline: true,
+        gradeId: grade.id,
+      });
+      tier3.position.set(-0.2, 4.35, 0);
+      clickableMeshes.push(tier3);
+      addPart(g, new THREE.BoxGeometry(4.2, 0.95, 3.88), glassCurtainMat, { gradeId: grade.id }).position.set(-0.2, 4.35, 0);
+
+      // Terraced Green Roof Planters + Accent Fascia + Solar Panel Array
+      addPart(g, new THREE.BoxGeometry(5.0, 0.22, 4.0), accentMat).position.set(-0.2, 5.18, 0);
+      addPart(g, new THREE.BoxGeometry(4.2, 0.14, 3.2), greenRoofMat).position.set(-0.2, 5.32, 0);
+      const solar = addPart(
+        g,
+        new THREE.BoxGeometry(2.0, 0.08, 1.1),
+        track(new THREE.MeshPhongMaterial({ color: 0x1e3a8a, shininess: 90 })),
+      );
+      solar.rotation.x = 0.3;
+      solar.position.set(0.8, 5.55, -0.4);
+
+      const signTex = track(makeSignTexture(`GRADE ${grade.gradeNumber}`, grade.gemstoneName.toUpperCase(), grade.accentColor));
+      const sign = new THREE.Mesh(track(new THREE.PlaneGeometry(3.2, 0.78)), track(new THREE.MeshBasicMaterial({ map: signTex })));
+      sign.position.set(0, 3.6, 2.15);
+      sign.userData.gradeId = grade.id;
+      g.add(sign);
+
+      scene.add(g);
+      return g;
+    };
+
+    // Instantiate All 12 Grades with Distinct Wing Architecture
     SCHOOL_GRADES.forEach((grade) => {
       const pos = getGradeCampusPosition(grade.gradeNumber);
-      const floors = grade.wing === 'Explorer' ? 1 : grade.wing === 'Builder' ? 2 : 3;
-      const height = 2.5 + (floors - 1) * 1.2;
-      const style =
-        grade.wing === 'Explorer' ? 'explorer' : grade.wing === 'Builder' ? 'builder' : 'achiever';
-      const group = buildSchoolBuilding({
-        x: pos.x,
-        z: pos.z,
-        width: 4.9,
-        height,
-        depth: 4.0,
-        floors,
-        accentHex: grade.accentColor,
-        signTitle: `GRADE ${grade.gradeNumber}`,
-        signSub: grade.gemstoneName.toUpperCase(),
-        style,
-        gradeId: grade.id,
-        hasSolar: grade.wing === 'Achiever',
-      });
+      let group: THREE.Group;
+      if (grade.wing === 'Explorer') {
+        group = buildExplorerPavilion(grade, pos.x, pos.z);
+      } else if (grade.wing === 'Builder') {
+        group = buildBuilderHall(grade, pos.x, pos.z);
+      } else {
+        group = buildAchieverTower(grade, pos.x, pos.z);
+      }
       buildingGroups.push({ id: grade.id, grade, group });
     });
 
-    // Shared Campus Facilities
+    // 5. Signature Shared Facilities (Oculus Admin Pavilion, Curved Terracotta Library, Science Dome, etc.)
+    // Floating Square Sky-Oculus Admin Hall (Image 3 top-center building!) at (0, 0, 16)
+    const oculusAdmin = new THREE.Group();
+    oculusAdmin.position.set(0, 0, 16);
+    for (const [px, pz] of [[-2.6, 2.2], [2.6, 2.2], [-2.6, -2.2], [2.6, -2.2]]) {
+      addPart(oculusAdmin, new THREE.CylinderGeometry(0.18, 0.22, 2.4, 8), concreteWhiteMat).position.set(px, 1.2, pz);
+    }
+    addPart(oculusAdmin, new THREE.BoxGeometry(4.2, 2.1, 3.4), warmTimberMat, { outline: true }).position.y = 1.25;
+    addPart(oculusAdmin, new THREE.BoxGeometry(6.4, 1.4, 5.4), concreteWhiteMat, { outline: true }).position.y = 3.2;
+    addPart(oculusAdmin, new THREE.CylinderGeometry(1.3, 1.3, 1.44, 20), darkNavyMat).position.y = 3.2; // Oculus opening
+    const adminSign = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(3.4, 0.78)),
+      track(new THREE.MeshBasicMaterial({ map: track(makeSignTexture('ADMIN HALL', 'SCHOOL PORTAL', '#0F172A')) })),
+    );
+    adminSign.position.set(0, 3.2, 2.74);
+    oculusAdmin.add(adminSign);
+    scene.add(oculusAdmin);
+
+    // Sculptural Curved Terracotta Library & Arts Auditorium (Image 3 middle red building!) at (-16, 0, -22)
+    const curvedLib = new THREE.Group();
+    curvedLib.position.set(-16, 0, -22);
+    addPart(curvedLib, new THREE.CylinderGeometry(3.2, 3.2, 3.4, 24), terracottaMat, { outline: true }).position.y = 1.7;
+    addPart(curvedLib, new THREE.CylinderGeometry(3.4, 3.4, 0.3, 24), concreteWhiteMat, { outline: true }).position.y = 3.45;
+    const libSign = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(3.0, 0.74)),
+      track(new THREE.MeshBasicMaterial({ map: track(makeSignTexture('LIBRARY', 'READING & ARTS', '#7E22CE')) })),
+    );
+    libSign.position.set(0, 2.2, 3.25);
+    curvedLib.add(libSign);
+    scene.add(curvedLib);
+
+    // Remaining Operational / Planned Facilities
     CAMPUS_FACILITIES.forEach((fac) => {
-      if (fac.id === 'main-gate' || fac.id === 'sports-pitch') return;
-      buildSchoolBuilding({
-        x: fac.position.x,
-        z: fac.position.z,
-        width: 5.3,
-        height: fac.id === 'admin-hall' ? 3.8 : 3.1,
-        depth: 4.2,
-        floors: fac.id === 'admin-hall' ? 2 : 1,
-        accentHex: fac.accentColor,
-        signTitle: fac.shortLabel,
-        signSub: fac.status === 'planned' ? 'COMING SOON' : 'FACILITY',
-        style: fac.id === 'science-lab' ? 'achiever' : 'facility',
-        hasDome: fac.id === 'admin-hall' || fac.id === 'staff-lounge' || fac.id === 'science-lab',
-      });
+      if (['main-gate', 'sports-pitch', 'admin-hall', 'library-centre'].includes(fac.id)) return;
+      const g = new THREE.Group();
+      g.position.set(fac.position.x, 0, fac.position.z);
+      const accMat = track(new THREE.MeshLambertMaterial({ color: fac.accentColor }));
+      addPart(g, new THREE.BoxGeometry(5.0, 2.8, 3.8), concreteWhiteMat, { outline: true }).position.y = 1.4;
+      addPart(g, new THREE.BoxGeometry(4.4, 1.8, 3.86), glassCurtainMat).position.y = 1.4;
+      addPart(g, new THREE.BoxGeometry(5.3, 0.28, 4.1), accMat, { outline: true }).position.y = 2.95;
+      addPart(g, new THREE.BoxGeometry(4.4, 0.14, 3.2), greenRoofMat).position.y = 3.12;
+      if (fac.id === 'science-lab' || fac.id === 'staff-lounge') {
+        addPart(g, new THREE.SphereGeometry(1.3, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), goldMat).position.y = 3.1;
+      }
+      const sign = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(3.1, 0.74)),
+        track(
+          new THREE.MeshBasicMaterial({
+            map: track(makeSignTexture(fac.shortLabel, fac.status === 'planned' ? 'COMING SOON' : 'FACILITY', fac.accentColor)),
+          }),
+        ),
+      );
+      sign.position.set(0, 2.3, 1.98);
+      g.add(sign);
+      scene.add(g);
     });
 
-    // 6. 400m Oval Running Track + Soccer Pitch + Stadium Floodlights (0, 0, -34)
-    const trackGroup = new THREE.Group();
-    trackGroup.position.set(0, 0, -34);
-    const trackMat = track(new THREE.MeshLambertMaterial({ color: 0xc2410c }));
-    const ovalTrack = new THREE.Mesh(track(new THREE.CylinderGeometry(6.8, 6.8, 0.06, 32)), trackMat);
-    ovalTrack.scale.set(1.35, 1, 0.72);
-    ovalTrack.position.y = 0.03;
-    trackGroup.add(ovalTrack);
+    // 6. Sunken Red Athletics Track + Basketball Court + Swimming Pool + Green Pitch (Image 3 bottom!) at (0, 0, -34)
+    const athletics = new THREE.Group();
+    athletics.position.set(0, 0, -34);
+    const trackRedMat = track(new THREE.MeshLambertMaterial({ color: 0xdc4a38 }));
+    const trackSurface = new THREE.Mesh(track(new THREE.CylinderGeometry(7.6, 7.6, 0.06, 36)), trackRedMat);
+    trackSurface.scale.set(1.45, 1, 0.76);
+    trackSurface.position.y = 0.03;
+    athletics.add(trackSurface);
 
-    const innerPitch = new THREE.Mesh(
-      track(new THREE.BoxGeometry(11.0, 0.08, 6.4)),
-      track(new THREE.MeshLambertMaterial({ color: 0x15803d })),
+    // Basketball Court inside track
+    const bball = new THREE.Mesh(
+      track(new THREE.BoxGeometry(5.2, 0.08, 3.4)),
+      track(new THREE.MeshLambertMaterial({ color: 0xf97316 })),
     );
-    innerPitch.position.y = 0.04;
-    trackGroup.add(innerPitch);
-    const midLine = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.09, 6.0)), whiteMat);
-    midLine.position.y = 0.045;
-    trackGroup.add(midLine);
+    bball.position.set(-2.6, 0.045, 0);
+    athletics.add(bball);
 
-    // Stadium Floodlights
+    // Turf Soccer Field
+    const pitch = new THREE.Mesh(
+      track(new THREE.BoxGeometry(5.4, 0.08, 3.6)),
+      track(new THREE.MeshLambertMaterial({ color: 0x16a34a })),
+    );
+    pitch.position.set(3.2, 0.045, 0);
+    athletics.add(pitch);
+
+    // Sparkling Swimming Pool beside track
+    const poolFrame = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 0.1, 2.8)), concreteWhiteMat);
+    poolFrame.position.set(0, 0.05, 4.2);
+    athletics.add(poolFrame);
+    const poolWater = new THREE.Mesh(track(new THREE.BoxGeometry(3.6, 0.12, 2.2)), poolWaterMat);
+    poolWater.position.set(0, 0.06, 4.2);
+    athletics.add(poolWater);
+
+    // Stadium Floodlight Masts
     const floodMat = track(new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-    for (const [fx, fz] of [[-7.2, -4.5], [7.2, -4.5], [-7.2, 4.5], [7.2, 4.5]]) {
-      addPart(trackGroup, new THREE.CylinderGeometry(0.1, 0.14, 5.2, 6), darkNavyMat).position.set(fx, 2.6, fz);
-      addPart(trackGroup, new THREE.BoxGeometry(1.1, 0.45, 0.25), floodMat).position.set(fx, 5.3, fz);
+    for (const [fx, fz] of [[-8.5, -5.0], [8.5, -5.0], [-8.5, 5.0], [8.5, 5.0]]) {
+      addPart(athletics, new THREE.CylinderGeometry(0.1, 0.14, 5.5, 6), darkNavyMat).position.set(fx, 2.75, fz);
+      addPart(athletics, new THREE.BoxGeometry(1.2, 0.45, 0.25), floodMat).position.set(fx, 5.6, fz);
     }
-    scene.add(trackGroup);
+    scene.add(athletics);
 
-    // 7. Layered Trees & Drifting Clouds & Soaring Birds
+    // 7. Woodland Trees & Drifting Sky Clouds
     const treeCoords = [
       [-21, 22], [-21, 8], [-21, -6], [-21, -20],
       [21, 22], [21, 8], [21, -6], [21, -20],
       [-5, 22], [5, 22], [-5, -16], [5, -16],
-      [-33, 18], [33, 12], [-33, -15], [33, -18],
+      [-35, 20], [35, 14], [-35, -14], [35, -18],
+      [-42, -32], [42, -32], [-42, 4], [42, 4],
     ];
     for (const [tx, tz] of treeCoords) {
       const tree = new THREE.Group();
       tree.position.set(tx, 0, tz);
       addPart(tree, new THREE.CylinderGeometry(0.18, 0.24, 1.1, 7), woodMat).position.y = 0.55;
-      addPart(tree, new THREE.DodecahedronGeometry(0.95, 0), leafMat1).position.y = 1.65;
-      addPart(tree, new THREE.DodecahedronGeometry(0.68, 0), leafMat2).position.set(0.45, 1.35, 0.25);
+      addPart(tree, new THREE.DodecahedronGeometry(1.0, 0), leafMat1).position.y = 1.7;
+      addPart(tree, new THREE.DodecahedronGeometry(0.7, 0), leafMat2).position.set(0.45, 1.4, 0.25);
       scene.add(tree);
     }
 
-    const clouds: Array<{ group: THREE.Group; speed: number; baseZ: number }> = [];
+    const clouds: Array<{ group: THREE.Group; speed: number }> = [];
     for (let c = 0; c < 6; c++) {
       const cg = new THREE.Group();
       for (let p = 0; p < 3; p++) {
@@ -586,21 +612,21 @@ export default function SchoolBackdrop3D({
       }
       cg.position.set(-60 + c * 22, 16 + (c % 3) * 3, -24 + (c % 2) * 32);
       scene.add(cg);
-      clouds.push({ group: cg, speed: 1.2 + (c % 3) * 0.5, baseZ: cg.position.z });
+      clouds.push({ group: cg, speed: 1.2 + (c % 3) * 0.5 });
     }
 
-    // 8. Moving Vehicles (School Buses + Parent Cars)
+    // 8. Moving School Buses & Parent Cars on Perimeter Boulevard
     const vehicles: Array<{ group: THREE.Group; offset: number; speed: number }> = [];
     const buildVehicle = (isBus: boolean, colorHex: number) => {
       const v = new THREE.Group();
       const bodyMat = track(new THREE.MeshLambertMaterial({ color: colorHex }));
       if (isBus) {
         addPart(v, new THREE.BoxGeometry(1.5, 1.05, 3.4), bodyMat, { outline: true }).position.y = 0.72;
-        addPart(v, new THREE.BoxGeometry(1.42, 0.42, 2.8), windowMat).position.set(0, 0.92, 0.1);
+        addPart(v, new THREE.BoxGeometry(1.42, 0.42, 2.8), glassCurtainMat).position.set(0, 0.92, 0.1);
         addPart(v, new THREE.BoxGeometry(0.5, 0.15, 0.4), goldMat).position.set(0, 1.32, 1.1);
       } else {
         addPart(v, new THREE.BoxGeometry(1.3, 0.55, 2.4), bodyMat, { outline: true }).position.y = 0.45;
-        addPart(v, new THREE.BoxGeometry(1.15, 0.42, 1.25), windowMat).position.set(0, 0.92, -0.1);
+        addPart(v, new THREE.BoxGeometry(1.15, 0.42, 1.25), glassCurtainMat).position.set(0, 0.92, -0.1);
       }
       for (const [wx, wz] of [[-0.68, 0.85], [0.68, 0.85], [-0.68, -0.85], [0.68, -0.85]]) {
         const wheel = addPart(v, new THREE.CylinderGeometry(0.24, 0.24, 0.18, 8), darkNavyMat);
@@ -618,10 +644,10 @@ export default function SchoolBackdrop3D({
 
     const sampleRoadLoop = (t: number) => {
       const p = ((t % 1) + 1) % 1;
-      if (p < 0.25) return { x: -26.3 + (p / 0.25) * 52.6, z: 31, rotY: Math.PI / 2 };
-      if (p < 0.5) return { x: 26.3, z: 31 - ((p - 0.25) / 0.25) * 76, rotY: Math.PI };
-      if (p < 0.75) return { x: 26.3 - ((p - 0.5) / 0.25) * 52.6, z: -45, rotY: -Math.PI / 2 };
-      return { x: -26.3, z: -45 + ((p - 0.75) / 0.25) * 76, rotY: 0 };
+      if (p < 0.25) return { x: -27.3 + (p / 0.25) * 54.6, z: 31, rotY: Math.PI / 2 };
+      if (p < 0.5) return { x: 27.3, z: 31 - ((p - 0.25) / 0.25) * 76, rotY: Math.PI };
+      if (p < 0.75) return { x: 27.3 - ((p - 0.5) / 0.25) * 54.6, z: -45, rotY: -Math.PI / 2 };
+      return { x: -27.3, z: -45 + ((p - 0.75) / 0.25) * 76, rotY: 0 };
     };
 
     // 9. Articulated Walking Students (Simulated Ambient Campus Life)
@@ -639,7 +665,7 @@ export default function SchoolBackdrop3D({
       phase: number;
     }> = [];
 
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
       const root = new THREE.Group();
       const skinMat = track(new THREE.MeshLambertMaterial({ color: skinTones[i % skinTones.length] }));
       const shirtMat = track(new THREE.MeshLambertMaterial({ color: outfitColors[i % outfitColors.length] }));
@@ -669,7 +695,7 @@ export default function SchoolBackdrop3D({
       addPart(rightArm, new THREE.BoxGeometry(0.11, 0.44, 0.11), shirtMat).position.y = -0.2;
       root.add(rightArm);
 
-      const laneX = ((i % 4) - 1.5) * 0.9;
+      const laneX = ((i % 4) - 1.5) * 1.0;
       const minZ = -28 + (i % 3) * 4;
       const maxZ = 22 - (i % 3) * 3;
       root.position.set(laneX, 0, minZ + ((i * 5) % 24));
@@ -688,25 +714,25 @@ export default function SchoolBackdrop3D({
       });
     }
 
-    // 10. Sweeping Cinematic Camera Spline (CatmullRomCurve3)
+    // 10. Sweeping Architectural Camera Spline
     const camSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(14, 19, 48),   // 00 Grand Aerial Entrance
-      new THREE.Vector3(18, 13, 24),   // 01 Clock Tower & Admin Dome
-      new THREE.Vector3(-16, 12, 8),   // 03 Explorer & Builder Quads
-      new THREE.Vector3(18, 13, -10),  // 05 Lake, Library & Achiever Glass Wings
-      new THREE.Vector3(-14, 15, -26), // 07 Staff Hall & Sports Track
-      new THREE.Vector3(10, 22, -46),  // 09 Sweeping Dusk Campus Finale
+      new THREE.Vector3(16, 19, 50),   // 00 Aerial Entrance & Roundabout
+      new THREE.Vector3(18, 12, 20),   // 01 Oculus Admin & Builder Arched Halls
+      new THREE.Vector3(-18, 11, 2),   // 03 Sunken Courtyard & Explorer Green-Roof Wings
+      new THREE.Vector3(18, 12, -16),  // 05 Lake Bridge, Curved Library & Achiever Glass Towers
+      new THREE.Vector3(-14, 14, -36), // 07 Athletics Track, Basketball Court & Pool
+      new THREE.Vector3(12, 20, -54),  // 09 Dusk Campus Panorama
     ]);
     const lookSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-4, 2, 24),
-      new THREE.Vector3(-3, 2.5, 10),
-      new THREE.Vector3(-6, 2, 0),
-      new THREE.Vector3(-2, 2.5, -14),
-      new THREE.Vector3(0, 2, -28),
-      new THREE.Vector3(0, 3, -18),
+      new THREE.Vector3(-3, 2, 22),
+      new THREE.Vector3(-2, 2.5, 8),
+      new THREE.Vector3(-4, 2, -6),
+      new THREE.Vector3(0, 2.2, -20),
+      new THREE.Vector3(0, 1.8, -34),
+      new THREE.Vector3(0, 2.5, -24),
     ]);
 
-    // Raycasting
+    // Raycasting bound ONLY to renderer.domElement
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const gradeMap = new Map(SCHOOL_GRADES.map((g) => [g.id, g]));
@@ -721,26 +747,12 @@ export default function SchoolBackdrop3D({
       return gradeId ? gradeMap.get(gradeId) ?? null : null;
     };
 
-    const isOverUi = (target: EventTarget | null) => {
-      const el = target as HTMLElement | null;
-      return Boolean(
-        el?.closest(
-          'button, a, input, select, textarea, [role="dialog"], [role="button"], nav, [aria-label="Campus view controls"]',
-        ),
-      );
-    };
-
     const handlePointerMove = (e: PointerEvent) => {
-      if (isOverUi(e.target)) {
-        onHoverRef.current?.(null);
-        return;
-      }
       const hit = pickGrade(e.clientX, e.clientY);
       onHoverRef.current?.(hit, hit ? { x: e.clientX, y: e.clientY } : undefined);
     };
 
     const handleClick = (e: MouseEvent) => {
-      if (isOverUi(e.target)) return;
       const hit = pickGrade(e.clientX, e.clientY);
       if (hit) onSelectRef.current?.(hit);
     };
@@ -758,7 +770,7 @@ export default function SchoolBackdrop3D({
     let lowFpsSeconds = 0;
     let fallbackTriggered = false;
 
-    const currentLookAt = new THREE.Vector3(-4, 2, 24);
+    const currentLookAt = new THREE.Vector3(-3, 2, 22);
     const tmpPos = new THREE.Vector3();
     const tmpLook = new THREE.Vector3();
 
@@ -768,10 +780,7 @@ export default function SchoolBackdrop3D({
         document.documentElement.scrollTop || 0,
         document.body.scrollTop || 0,
       );
-      const maxScroll = Math.max(
-        document.documentElement.scrollHeight - window.innerHeight,
-        1,
-      );
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
       targetProgress = Math.min(Math.max(scrollTop / maxScroll, 0), 1);
     };
 
@@ -825,13 +834,12 @@ export default function SchoolBackdrop3D({
         tmpLook.set(pos.x, 2.2, pos.z);
         tmpPos.set(
           pos.x + Math.sin(angle) * dist * 0.72,
-          7.8,
+          8.0,
           pos.z + Math.cos(angle) * dist * 0.85,
         );
       } else {
         camSpline.getPointAt(currentProgress, tmpPos);
         lookSpline.getPointAt(currentProgress, tmpLook);
-        // Apply user zoom & orbit offset around spline point
         const dx = tmpPos.x - tmpLook.x;
         const dz = tmpPos.z - tmpLook.z;
         const cosO = Math.cos(orbitOffsetRef.current);
@@ -846,7 +854,6 @@ export default function SchoolBackdrop3D({
       camera.position.lerp(tmpPos, 0.08);
       camera.lookAt(currentLookAt);
 
-      // Day / Dusk lighting
       const duskFactor =
         forceDuskRef.current === true
           ? 1
@@ -857,24 +864,22 @@ export default function SchoolBackdrop3D({
       currentSky.copy(daySky).lerp(duskSky, duskFactor);
       if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(currentSky);
       lawnMat.color.copy(dayLawnColor).lerp(duskLawnColor, duskFactor);
-      windowMat.color.copy(windowDayColor).lerp(windowDuskColor, duskFactor);
-      hemi.intensity = 0.95 - duskFactor * 0.5;
-      sun.intensity = 1.25 - duskFactor * 0.8;
+      glassCurtainMat.color.copy(glassDayColor).lerp(glassDuskColor, duskFactor);
+      glassCurtainMat.emissive.setHex(duskFactor > 0.5 ? 0xf59e0b : 0x0284c7);
+      glassCurtainMat.emissiveIntensity = 0.16 + duskFactor * 0.35;
+      hemi.intensity = 1.0 - duskFactor * 0.52;
+      sun.intensity = 1.3 - duskFactor * 0.8;
 
-      // Clock & Clouds
-      minHand.rotation.z = -elapsed * 0.35;
       for (const c of clouds) {
         c.group.position.x = ((c.group.position.x + c.speed * 0.03 + 75) % 150) - 75;
       }
 
-      // Moving Vehicles
       for (const v of vehicles) {
         const pose = sampleRoadLoop(v.offset + elapsed * v.speed);
         v.group.position.set(pose.x, 0, pose.z);
         v.group.rotation.y = pose.rotY;
       }
 
-      // Articulated Walking Students
       for (const w of walkers) {
         const span = w.maxZ - w.minZ;
         const distWalked = (elapsed * w.speed + w.phase) % (span * 2);
