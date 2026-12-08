@@ -240,6 +240,16 @@ export default function SchoolBackdrop3D({
     roundaboutIsland.position.set(0, 0.12, 35.5);
     scene.add(roundaboutIsland);
 
+    // Approach boulevard extending seamlessly past the viewport edge
+    const roadApproach = new THREE.Mesh(track(new THREE.BoxGeometry(6.2, 0.05, 80)), asphaltMat);
+    roadApproach.position.set(0, 0.025, 76);
+    scene.add(roadApproach);
+    for (let az = 43; az <= 112; az += 4.5) {
+      const dash = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.06, 2.1)), whiteMat);
+      dash.position.set(0, 0.032, az);
+      scene.add(dash);
+    }
+
     for (let x = -23; x <= 23; x += 4) {
       const d1 = new THREE.Mesh(track(new THREE.BoxGeometry(1.8, 0.06, 0.2)), whiteMat);
       d1.position.set(x, 0.03, 31);
@@ -714,22 +724,22 @@ export default function SchoolBackdrop3D({
       });
     }
 
-    // 10. Sweeping Architectural Camera Spline
+    // 10. Sweeping Architectural Camera Spline (kept right of the left sheet rail)
     const camSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(16, 19, 50),   // 00 Aerial Entrance & Roundabout
-      new THREE.Vector3(18, 12, 20),   // 01 Oculus Admin & Builder Arched Halls
-      new THREE.Vector3(-18, 11, 2),   // 03 Sunken Courtyard & Explorer Green-Roof Wings
-      new THREE.Vector3(18, 12, -16),  // 05 Lake Bridge, Curved Library & Achiever Glass Towers
-      new THREE.Vector3(-14, 14, -36), // 07 Athletics Track, Basketball Court & Pool
-      new THREE.Vector3(12, 20, -54),  // 09 Dusk Campus Panorama
+      new THREE.Vector3(16, 18, 48),   // 00 Aerial Entrance & Roundabout
+      new THREE.Vector3(18, 12, 24),   // 01 Oculus Admin & Builder Arched Halls
+      new THREE.Vector3(14, 11, 6),    // 03 Sunken Courtyard & Explorer Green-Roof Wings
+      new THREE.Vector3(18, 11.5, -14),// 05 Lake Bridge, Curved Library & Achiever Glass Towers
+      new THREE.Vector3(15, 13, -34),  // 07 Athletics Track, Basketball Court & Pool
+      new THREE.Vector3(12, 19, -52),  // 09 Dusk Campus Panorama
     ]);
     const lookSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-3, 2, 22),
-      new THREE.Vector3(-2, 2.5, 8),
-      new THREE.Vector3(-4, 2, -6),
-      new THREE.Vector3(0, 2.2, -20),
-      new THREE.Vector3(0, 1.8, -34),
-      new THREE.Vector3(0, 2.5, -24),
+      new THREE.Vector3(-2, 2, 24),
+      new THREE.Vector3(-2, 2.5, 10),
+      new THREE.Vector3(-4, 2.2, -4),
+      new THREE.Vector3(-2, 2.4, -18),
+      new THREE.Vector3(-1, 1.8, -32),
+      new THREE.Vector3(0, 2.5, -22),
     ]);
 
     // Raycasting bound ONLY to renderer.domElement
@@ -833,7 +843,7 @@ export default function SchoolBackdrop3D({
       }
 
       const elapsed = clock.getElapsedTime();
-      currentProgress += (targetProgress - currentProgress) * 0.1;
+      currentProgress += (targetProgress - currentProgress) * 0.18;
 
       const selected = selectedIdRef.current ? gradeMap.get(selectedIdRef.current) : null;
       if (selected) {
@@ -859,8 +869,8 @@ export default function SchoolBackdrop3D({
         tmpPos.y = Math.max(6, tmpPos.y + zoomOffsetRef.current * 0.4);
       }
 
-      currentLookAt.lerp(tmpLook, 0.08);
-      camera.position.lerp(tmpPos, 0.08);
+      currentLookAt.lerp(tmpLook, 0.16);
+      camera.position.lerp(tmpPos, 0.16);
       camera.lookAt(currentLookAt);
 
       const duskFactor =
