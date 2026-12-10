@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import SchoolBuildingHero from '@/components/marketing/SchoolBuildingHero';
 import { Mail, Phone, MapPin, Send, MessageSquare, Globe, HelpCircle, Briefcase, CreditCard, LifeBuoy, Info } from 'lucide-react';
 import Link from 'next/link';
 import { siteContact } from '@/lib/site';
@@ -22,25 +23,12 @@ export default function ContactPage() {
     <div className="flex flex-col min-h-screen bg-off-white selection:bg-yellow selection:text-navy font-body">
       <Navbar />
 
-      {/* Hero (Parallax + Brutalist) */}
-      <section 
-        className="relative overflow-hidden border-b-8 border-navy bg-cover bg-center pb-16 pt-[104px] sm:pb-20 sm:pt-[120px] md:pb-28 md:pt-[150px] z-10"
-        style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=2070&auto=format&fit=crop")' }}
-      >
-        <div className="absolute inset-0 bg-success/85 backdrop-blur-sm" />
-        
-        <div className="marketing-container relative z-10 py-6 text-center w-full min-w-0">
-          <div className="inline-block bg-white border-4 border-navy text-navy font-heading font-black px-4 sm:px-6 py-2 rounded-xl mb-8 shadow-[4px_4px_0px_#0A1628] rotate-2 transition-transform hover:rotate-0 max-w-full break-words">
-            CONTACT US
-          </div>
-          <h1 className="font-heading font-black text-navy max-w-4xl mx-auto leading-[1.1] mb-8 drop-shadow-[4px_4px_0px_#FFFFFF] break-words" style={{ fontSize: 'clamp(2.5rem, 6vw, 5rem)' }}>
-            We&apos;re Here to Support Your Journey
-          </h1>
-          <p className="text-navy text-base sm:text-xl max-w-3xl mx-auto font-bold bg-white/70 backdrop-blur-md p-4 sm:p-6 rounded-2xl border-4 border-navy shadow-[6px_6px_0px_#0A1628] transform -rotate-1 max-w-full break-words">
-            Have a question about our global tutors or want to book a free introductory session? Our team typically responds within 24 hours.
-          </p>
-        </div>
-      </section>
+      <SchoolBuildingHero
+        variant="administration"
+        eyebrow="Administration & Family Care"
+        title="We’re Here to Support Every Step of Your Journey."
+        description="Have a question about matching your child with a tutor, enrolling in adult tutorials, or applying to teach at Edvoura? Our admissions and support desk replies within 24 hours."
+      />
 
       {/* Contact Grid */}
       <section className="bg-white py-24 md:py-32 border-b-8 border-navy relative w-full">

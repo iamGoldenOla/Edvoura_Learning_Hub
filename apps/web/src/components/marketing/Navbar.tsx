@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 
@@ -37,6 +38,7 @@ const servicesSubmenu = [
 ];
 
 export default function Navbar() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
@@ -46,7 +48,8 @@ export default function Navbar() {
   const [showPromo, setShowPromo] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && !user) {
+    // Keep the immersive 3D campus arrival on '/' unobstructed by popup flyers
+    if (typeof window !== 'undefined' && !user && pathname !== '/') {
       const hasSeen = sessionStorage.getItem('edvoura_seen_flyer');
       if (!hasSeen) {
         const timer = setTimeout(() => {
@@ -55,7 +58,7 @@ export default function Navbar() {
         return () => clearTimeout(timer);
       }
     }
-  }, [user]);
+  }, [user, pathname]);
 
   const closePromo = () => {
     sessionStorage.setItem('edvoura_seen_flyer', 'true');
@@ -119,8 +122,10 @@ export default function Navbar() {
   return (
     <>
       <nav
-        className={`fixed left-0 right-0 top-0 z-50 transition-all duration-300 ${
-          scrolled ? 'border-b border-yellow/10 bg-dark/98 shadow-lg' : 'bg-navy/95 backdrop-blur-xl'
+        className={`fixed left-0 right-0 top-0 z-50 transition-all duration-300 border-b ${
+          scrolled
+            ? 'border-yellow/15 bg-dark/96 shadow-xl backdrop-blur-xl'
+            : 'border-white/10 bg-navy/88 backdrop-blur-xl'
         }`}
       >
         <div className="marketing-container flex h-16 items-center justify-between gap-3 sm:h-[72px]">

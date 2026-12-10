@@ -3,7 +3,7 @@ import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
 import { Target, Heart, Globe, Shield, Users, BookOpen, Award, ArrowRight, Star } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
+import SchoolBuildingHero from '@/components/marketing/SchoolBuildingHero';
 
 export const metadata: Metadata = {
   title: 'About Edvoura | Transforming Education Across Continents',
@@ -21,38 +21,28 @@ export default function AboutPage() {
     <div className="flex flex-col min-h-screen bg-off-white selection:bg-yellow selection:text-navy font-body">
       <Navbar />
 
-      {/* Hero */}
-      <section 
-        className="relative overflow-hidden border-b-8 border-navy z-10 bg-cover bg-center pb-16 pt-[104px] sm:pb-20 sm:pt-[120px] md:pb-28 md:pt-[150px]"
-        style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2132&auto=format&fit=crop")' }}
-      >
-        <div className="absolute inset-0 bg-yellow/90 backdrop-blur-sm" />
-        
-        <div className="marketing-container relative z-10 py-6 text-center md:py-10">
-          <div className="inline-block max-w-full bg-white border-4 border-navy text-navy font-heading font-black px-4 sm:px-5 py-2 rounded-xl mb-6 sm:mb-8 shadow-[4px_4px_0px_#0A1628] rotate-2 transition-transform hover:rotate-0">
-            OUR STORY
-          </div>
-          <h1 className="font-heading font-black text-navy max-w-4xl mx-auto break-words leading-[1.06] mb-6 sm:mb-8 drop-shadow-[2px_2px_0px_#FFFFFF] sm:drop-shadow-[4px_4px_0px_#FFFFFF]" style={{ fontSize: 'clamp(2rem, 11vw, 5rem)' }}>
-            Building the Future of Education in Nigeria
-          </h1>
-          <p className="text-navy text-base sm:text-xl max-w-3xl mx-auto font-bold bg-white/60 backdrop-blur-md p-4 sm:p-6 rounded-2xl border-4 border-navy shadow-[4px_4px_0px_#0A1628] sm:shadow-[6px_6px_0px_#0A1628] transform -rotate-1">
-            Edvoura was founded with a single belief: every Nigerian child deserves access to world-class tutoring - regardless of location, income, or background.
-          </p>
-        </div>
-
-        {/* Hero Image */}
-        <div className="marketing-container relative z-10 mt-10 max-w-5xl perspective-[2000px]">
-          <div className="relative rounded-[2rem] overflow-hidden border-8 border-navy shadow-[20px_20px_0px_#0A1628] transform rotate-x-[5deg] rotate-y-[-5deg] hover:rotate-x-0 hover:rotate-y-0 transition-all duration-700 bg-white">
-            <Image
-              src="/images/hero_student.png"
-              alt="Student using Edvoura"
-              width={1200}
-              height={600}
-              className="w-full h-auto object-cover max-h-[500px]"
-            />
-          </div>
-        </div>
-      </section>
+      <SchoolBuildingHero
+        variant="academy"
+        eyebrow="Our Story & Global School Identity"
+        title="Building the Future of Global Learning for Every Age."
+        description="Edvoura Learning Hub connects Early Years, Grades 1–12 learners, exam candidates, and adult students with certified tutors and structured live instruction — wherever they live."
+        actions={
+          <>
+            <Link
+              href="/signup?role=parent"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[4px_4px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
+            >
+              Get Started Today <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0A1628] font-bold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] transition-colors"
+            >
+              Explore Programs
+            </Link>
+          </>
+        }
+      />
 
       {/* Mission & Vision */}
       <section className="bg-white py-24 md:py-32 relative border-b-8 border-navy">

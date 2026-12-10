@@ -462,7 +462,7 @@ export const SCHOOL_GRADES: GradeBuilding[] = [
   },
 ];
 
-export type FacilityCategory = 'Administration' | 'Academic' | 'Sports & Life';
+export type FacilityCategory = 'Administration' | 'Academic' | 'Innovation' | 'Sports & Life';
 
 export interface CampusFacility {
   id: string;
@@ -475,6 +475,72 @@ export interface CampusFacility {
   accentColor: string;
   position: { x: number; z: number };
 }
+
+export type PlotDevelopmentStage = 0 | 1 | 2 | 3;
+
+export interface StudentLandPlot {
+  id: string;
+  plotNumber: number;
+  label: string;
+  stage: PlotDevelopmentStage;
+  stageName: string;
+  assignmentsRequired: number;
+  isPrivate: boolean;
+  district: 'West Innovation Cul-de-Sac';
+  position: { x: number; z: number };
+  description: string;
+}
+
+export const PLOT_STAGE_META: Record<
+  PlotDevelopmentStage,
+  { name: string; summary: string; badgeColor: string }
+> = {
+  0: {
+    name: 'Garden Parcel',
+    summary: 'Your personal neighborhood parcel, ready to grow as you complete your first assignments.',
+    badgeColor: '#65A30D',
+  },
+  1: {
+    name: 'Foundation & Frame',
+    summary: 'A new study cabin takes shape after completing 5 assignments in your student dashboard.',
+    badgeColor: '#D97706',
+  },
+  2: {
+    name: 'Student Study Studio',
+    summary: 'A bright personal study studio unlocked at 15 completed assignments.',
+    badgeColor: '#2563EB',
+  },
+  3: {
+    name: 'Scholar Residence',
+    summary: 'A full two-story study home and garden unlocked at 30+ completed assignments.',
+    badgeColor: '#7E22CE',
+  },
+};
+
+export const STUDENT_LAND_PLOTS: StudentLandPlot[] = Array.from({ length: 8 }, (_, idx) => {
+  const row = Math.floor(idx / 4);
+  const col = idx % 4;
+  const stage = (idx % 4) as PlotDevelopmentStage;
+  const isPrivate = idx % 2 === 1;
+  const thresholds = [0, 5, 15, 30];
+  return {
+    id: `plot-${idx + 1}`,
+    plotNumber: idx + 1,
+    label: `Home ${String(idx + 1).padStart(2, '0')}`,
+    stage,
+    stageName: PLOT_STAGE_META[stage].name,
+    assignmentsRequired: thresholds[stage],
+    isPrivate,
+    district: 'West Innovation Cul-de-Sac',
+    position: {
+      x: -44 + col * 8.5,
+      z: 24 + row * 11,
+    },
+    description: isPrivate
+      ? 'Private student study home — customizable only by its student owner.'
+      : 'Open student showcase home celebrating coursework milestones.',
+  };
+});
 
 export function getGradeCode(gradeNumber: number): string {
   return `grade_${gradeNumber}`;
@@ -495,16 +561,16 @@ export function getGradeCampusPosition(gradeNumber: number): { x: number; z: num
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     return {
-      x: col === 0 ? -16 : -8.5,
-      z: 14 - row * 12,
+      x: col === 0 ? -19 : -10.5,
+      z: 16 - row * 12,
     };
   }
   const idx = gradeNumber - 7;
   const col = idx % 2;
   const row = Math.floor(idx / 2);
   return {
-    x: col === 0 ? 8.5 : 16,
-    z: 14 - row * 12,
+    x: col === 0 ? 10.5 : 19,
+    z: 16 - row * 12,
   };
 }
 
@@ -518,7 +584,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/login',
     description: 'Campus reception, visitor check-in, and student/parent portal sign-in.',
     accentColor: '#F5C518',
-    position: { x: 0, z: 28 },
+    position: { x: 0, z: 30.5 },
   },
   {
     id: 'admin-hall',
@@ -529,7 +595,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash',
     description: 'Central school management & role-verified portal for students, parents, tutors, and admins.',
     accentColor: '#1E293B',
-    position: { x: 0, z: 16 },
+    position: { x: 0, z: 18 },
   },
   {
     id: 'library-centre',
@@ -540,7 +606,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/library',
     description: 'Storybook library, reading guides, and quiet study resources.',
     accentColor: '#7E22CE',
-    position: { x: -16, z: -22 },
+    position: { x: -18, z: -22 },
   },
   {
     id: 'science-lab',
@@ -551,7 +617,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/anatomy-lab',
     description: 'Interactive 3D anatomy and virtual science discovery labs.',
     accentColor: '#0E7490',
-    position: { x: 16, z: -22 },
+    position: { x: 18, z: -22 },
   },
   {
     id: 'math-centre',
@@ -562,7 +628,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/math-studio',
     description: 'Visual math studio, problem-solving drills, and quantitative reasoning.',
     accentColor: '#1D4ED8',
-    position: { x: -8.5, z: -22 },
+    position: { x: -9, z: -22 },
   },
   {
     id: 'exam-centre',
@@ -573,7 +639,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/exam-prep',
     description: 'Timed mock exams, past questions, and readiness diagnostics.',
     accentColor: '#9F1239',
-    position: { x: 8.5, z: -22 },
+    position: { x: 9, z: -22 },
   },
   {
     id: 'tutoring-hub',
@@ -584,7 +650,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/live',
     description: 'Live interactive whiteboard classrooms and 1-on-1 tutoring rooms.',
     accentColor: '#15803D',
-    position: { x: -16, z: -34 },
+    position: { x: -18, z: -36 },
   },
   {
     id: 'staff-lounge',
@@ -595,7 +661,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/tutor',
     description: 'Faculty workspace, lesson builder, and grading rooms.',
     accentColor: '#B45309',
-    position: { x: 16, z: -34 },
+    position: { x: 18, z: -36 },
   },
   {
     id: 'sports-pitch',
@@ -604,20 +670,20 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     category: 'Sports & Life',
     status: 'operational',
     route: '/dash/student/games',
-    description: 'Outdoor football/soccer pitch, bleachers, and educational games.',
+    description: 'Outdoor football/soccer pitch, athletics track, aquatic yard, and educational games.',
     accentColor: '#15803D',
-    position: { x: 0, z: -34 },
+    position: { x: 0, z: -36 },
   },
   {
     id: 'coding-lab',
     name: 'Technology & Coding Lab',
     shortLabel: 'CODING LAB',
-    category: 'Academic',
+    category: 'Innovation',
     status: 'planned',
     route: null,
     description: 'Dedicated student coding & robotics studio (coming soon).',
     accentColor: '#4F46E5',
-    position: { x: -8.5, z: -34 },
+    position: { x: -10.5, z: -36 },
   },
   {
     id: 'cafeteria-social',
@@ -628,6 +694,220 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: null,
     description: 'Peer clubs & social hangout pavilion (coming soon).',
     accentColor: '#C2410C',
-    position: { x: 8.5, z: -34 },
+    position: { x: 10.5, z: -36 },
+  },
+  {
+    id: 'gaming-arena',
+    name: 'Interactive Quiz & Logic Games Hall',
+    shortLabel: 'LOGIC GAMES',
+    category: 'Academic',
+    status: 'operational',
+    route: '/dash/student/games',
+    description: 'Interactive educational chess, vocabulary, and problem-solving practice.',
+    accentColor: '#06B6D4',
+    position: { x: -32, z: -22 },
+  },
+  {
+    id: 'vr-lab',
+    name: '3D Science & Discovery Studio',
+    shortLabel: '3D STUDIO',
+    category: 'Academic',
+    status: 'operational',
+    route: '/dash/student/3d-lab',
+    description: 'Interactive 3D simulations for science, anatomy, geometry, and hands-on tutorials.',
+    accentColor: '#6366F1',
+    position: { x: 32, z: -26 },
+  },
+  {
+    id: 'adult-education',
+    name: 'Adult & Continuing Education Centre',
+    shortLabel: 'ADULT LEARNING',
+    category: 'Academic',
+    status: 'operational',
+    route: '/services',
+    description: 'Flexible live online tutorials for adult learners, career upskilling, languages, and exam prep.',
+    accentColor: '#0F766E',
+    position: { x: 29, z: 8 },
+  },
+  {
+    id: 'student-plots',
+    name: 'Student Study Neighborhood',
+    shortLabel: 'NEIGHBORHOOD',
+    category: 'Academic',
+    status: 'operational',
+    route: '/dash/student/garden',
+    description: 'Personal student spaces that unlock rewards as assignments and lessons are completed.',
+    accentColor: '#16A34A',
+    position: { x: -31, z: 29 },
+  },
+];
+
+export interface CampusFacultyMember {
+  id: string;
+  name: string;
+  title: string;
+  department: string;
+  subjects: string[];
+  accentColor: string;
+}
+
+export const CAMPUS_FACULTY: CampusFacultyMember[] = [
+  {
+    id: 'tutor-akinola',
+    name: 'Akinola Olujobi',
+    title: 'Lead Educator & Founder',
+    department: 'All Wings · Grades 1–12, Exam Prep & Adult Learning',
+    subjects: [
+      'Mathematics & Sciences',
+      'English Literacy & Exam Prep (IGCSE, TOEFL, WAEC, JAMB)',
+      'Adult & Continuing Education',
+    ],
+    accentColor: '#F5C518',
+  },
+];
+
+export interface CampusComplex {
+  id: string;
+  name: string;
+  shortLabel: string;
+  wingBadge: string;
+  summary: string;
+  gradeNumbers: number[];
+  tracks: string[];
+  accentColor: string;
+  route: string;
+  position: { x: number; z: number };
+}
+
+export const CAMPUS_COMPLEXES: CampusComplex[] = [
+  {
+    id: 'elementary-complex',
+    name: 'Elementary School Complex (Grades 1–6)',
+    shortLabel: 'ELEMENTARY (1–6)',
+    wingBadge: 'Primary Academy · Ages 6–12',
+    summary:
+      'One welcoming L-shaped complex housing Grade 1 Emerald, Grade 2 Gold, Grade 3 Sapphire, Grade 4 Ruby, Grade 5 Amethyst, and Grade 6 Topaz.',
+    gradeNumbers: [1, 2, 3, 4, 5, 6],
+    tracks: ['Grade 1 Emerald', 'Grade 2 Gold', 'Grade 3 Sapphire', 'Grade 4 Ruby', 'Grade 5 Amethyst', 'Grade 6 Topaz'],
+    accentColor: '#15803D',
+    route: '/campus/elementary-complex',
+    position: { x: 7, z: 12 },
+  },
+  {
+    id: 'junior-complex',
+    name: 'Junior Secondary School (Grades 7–9)',
+    shortLabel: 'JUNIOR SCHOOL (7–9)',
+    wingBadge: 'Middle Academy · Ages 12–15',
+    summary:
+      'Dedicated U-shaped courtyard wing for Grade 7 Opal, Grade 8 Turquoise, and Grade 9 Onyx — bridging upper primary into secondary mastery.',
+    gradeNumbers: [7, 8, 9],
+    tracks: ['Grade 7 Opal', 'Grade 8 Turquoise', 'Grade 9 Onyx'],
+    accentColor: '#0E7490',
+    route: '/campus/junior-complex',
+    position: { x: -14, z: -12 },
+  },
+  {
+    id: 'senior-complex',
+    name: 'Senior High School Academy (Grades 10–12)',
+    shortLabel: 'SENIOR HIGH (10–12)',
+    wingBadge: 'High School · Ages 15–18',
+    summary:
+      'Flagship three-wing brick and stone academy for Grade 10 Garnet, Grade 11 Platinum, and Grade 12 Diamond.',
+    gradeNumbers: [10, 11, 12],
+    tracks: ['Grade 10 Garnet', 'Grade 11 Platinum', 'Grade 12 Diamond'],
+    accentColor: '#9F1239',
+    route: '/campus/senior-complex',
+    position: { x: 24, z: -8 },
+  },
+  {
+    id: 'igcse-prep',
+    name: 'IGCSE, TOEFL & Cambridge Prep Hall',
+    shortLabel: 'IGCSE & CAMBRIDGE',
+    wingBadge: 'International Exams Centre',
+    summary:
+      'Specialized live tutoring and past-paper mastery classes for Cambridge IGCSE, Checkpoint, IB, SAT, and TOEFL candidates.',
+    gradeNumbers: [],
+    tracks: ['Cambridge IGCSE', 'TOEFL Mastery', 'Cambridge Checkpoint', 'SAT & IB Prep'],
+    accentColor: '#1D4ED8',
+    route: '/campus/igcse-prep',
+    position: { x: 25, z: 12 },
+  },
+  {
+    id: 'waec-prep',
+    name: 'WAEC, NECO, GCE & JAMB Prep Centre',
+    shortLabel: 'WAEC & JAMB PREP',
+    wingBadge: 'National & Entrance Exams',
+    summary:
+      'Intensive live coaching, CBT practice drills, and worked past questions for WAEC, NECO, GCE, and JAMB university admissions.',
+    gradeNumbers: [],
+    tracks: ['WAEC SSCE', 'NECO & GCE', 'JAMB UTME CBT', 'Core Sciences & Arts'],
+    accentColor: '#B45309',
+    route: '/campus/waec-prep',
+    position: { x: 24, z: -24 },
+  },
+  {
+    id: 'adult-education',
+    name: 'Adult & Continuing Education Centre',
+    shortLabel: 'ADULT EDUCATION',
+    wingBadge: 'Lifelong & Professional Study',
+    summary:
+      'Flexible 1-on-1 online tutorials tailored for adult learners — English fluency, numeracy, career upskilling, and professional certifications.',
+    gradeNumbers: [],
+    tracks: ['Adult Literacy & Numeracy', 'Business English', 'Digital Fluency', 'Professional Exam Prep'],
+    accentColor: '#0F766E',
+    route: '/campus/adult-education',
+    position: { x: -16, z: 23 },
+  },
+  {
+    id: 'staff-quarters',
+    name: 'Staff Quarters & Faculty Hall',
+    shortLabel: 'STAFF QUARTERS',
+    wingBadge: 'Meet Our Certified Tutors',
+    summary:
+      'Home to Edvoura’s vetted teaching faculty across Elementary, Junior Secondary, Senior High, International & National Exams, and Adult Education.',
+    gradeNumbers: [],
+    tracks: ['Elementary Mentors', 'STEM & Math Specialists', 'Exam & Language Coaches'],
+    accentColor: '#7E22CE',
+    route: '/campus/staff-quarters',
+    position: { x: -24, z: -2 },
+  },
+  {
+    id: 'library-centre',
+    name: 'Grand Library & Research Rotunda',
+    shortLabel: 'LIBRARY HALL',
+    wingBadge: 'Digital Reading & Curriculum',
+    summary:
+      'Curated storybooks, research guides, and vocabulary tools powering every Edvoura classroom.',
+    gradeNumbers: [],
+    tracks: ['Storybook Library', 'Curriculum Matrix', 'Vocabulary Atlas'],
+    accentColor: '#4F46E5',
+    route: '/campus/library-centre',
+    position: { x: -12, z: -32 },
+  },
+  {
+    id: 'science-lab',
+    name: 'Science & 3D STEM Laboratory',
+    shortLabel: 'SCIENCE & STEM',
+    wingBadge: 'Interactive Discovery Studio',
+    summary:
+      'Hands-on 3D anatomy, physics simulations, chemistry demonstrations, and quantitative discovery labs.',
+    gradeNumbers: [],
+    tracks: ['3D Anatomy Lab', 'MathMotion Studio', 'Virtual Science Demos'],
+    accentColor: '#0284C7',
+    route: '/campus/science-lab',
+    position: { x: 12, z: -32 },
+  },
+  {
+    id: 'admin-hall',
+    name: 'Administration & Admissions Hall',
+    shortLabel: 'ADMINISTRATION',
+    wingBadge: 'Enrollment & Portal Access',
+    summary:
+      'Family admissions, parent onboarding (automatically setting up your child’s student dashboard), and role portal sign-in.',
+    gradeNumbers: [],
+    tracks: ['Parent Onboarding', 'Student & Tutor Portals', 'Admissions Support'],
+    accentColor: '#1E293B',
+    route: '/campus/admin-hall',
+    position: { x: -22, z: 12 },
   },
 ];

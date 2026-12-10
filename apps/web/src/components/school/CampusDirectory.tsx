@@ -16,7 +16,7 @@ interface CampusDirectoryProps {
   onSelectGrade: (grade: GradeBuilding) => void;
 }
 
-type FilterTab = 'all' | 'grades' | 'Academic' | 'Administration' | 'Sports & Life';
+type FilterTab = 'all' | 'grades' | 'Academic' | 'Innovation' | 'Administration' | 'Sports & Life';
 
 export default function CampusDirectory({
   selectedGradeId,
@@ -74,6 +74,7 @@ export default function CampusDirectory({
               { id: 'all', label: 'All' },
               { id: 'grades', label: 'Grades 1–12' },
               { id: 'Academic', label: 'Academic Labs' },
+              { id: 'Innovation', label: 'Innovation & Plots' },
               { id: 'Administration', label: 'Admin' },
               { id: 'Sports & Life', label: 'Sports & Life' },
             ] as Array<{ id: FilterTab; label: string }>

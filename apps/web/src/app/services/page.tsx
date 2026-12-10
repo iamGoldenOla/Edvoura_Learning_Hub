@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import SchoolBuildingHero from '@/components/marketing/SchoolBuildingHero';
 import SchoolSyllabusReassuranceBanner from '@/components/marketing/SchoolSyllabusReassuranceBanner';
 import ParentSocialProofSection from '@/components/marketing/ParentSocialProofSection';
 import Link from 'next/link';
@@ -43,71 +44,29 @@ export default function ServicesPage() {
     <div className="flex flex-col min-h-screen bg-off-white selection:bg-yellow selection:text-navy font-body">
       <Navbar />
 
-      {/* ===== HERO SECTION (SOLID NAVY BLUE BACKGROUND) ===== */}
-      <section className="relative overflow-hidden border-b-8 border-navy bg-navy text-white pt-32 pb-20 sm:pt-40 sm:pb-28">
-        {/* Subtle Specular Pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(#F5C518_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
-
-        <div className="marketing-container relative z-10 max-w-5xl mx-auto px-4 text-center">
-          <div className="inline-flex items-center gap-2 rounded-xl border-3 border-navy bg-yellow px-5 py-2 text-xs sm:text-sm font-black uppercase tracking-wider text-navy shadow-[4px_4px_0px_#FFFFFF] rotate-[-1.5deg] mb-8">
-            <Star className="w-4 h-4 fill-navy" /> PRIMARY SPECIALISTS (GRADES 1 TO 6) &amp; SENIOR EXAM PREP
-          </div>
-
-          <h1 className="font-heading font-black text-4xl sm:text-6xl md:text-7xl leading-[1.08] text-white tracking-tight mb-8 drop-shadow-[4px_4px_0px_#060E1C]">
-            Empowering Young Minds (Grades 1–6) With Joyful, 1-on-1 Learning
-          </h1>
-
-          <p className="text-base sm:text-xl font-bold text-white/90 max-w-3xl mx-auto leading-relaxed bg-white/10 backdrop-blur-md p-6 sm:p-8 rounded-3xl border-3 border-white/20 shadow-[6px_6px_0px_#F5C518] mb-12">
-            The elementary years build the foundation for your child&apos;s entire education. We turn early math anxiety, spelling struggles, and evening homework battles into cheerful confidence through patient certified primary educators and playful visual learning tools.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+      <SchoolBuildingHero
+        variant="tutoring"
+        dark
+        eyebrow="Grades 1–12, Exam Prep & Adult Education"
+        title="Personalized Online Tutorials Built for Every Stage of Learning."
+        description="Whether building confident primary foundations (Grades 1–6), mastering WAEC, IGCSE, IB, and SAT exams, or advancing adult continuing skills—every learner studies live with certified educators."
+        actions={
+          <>
             <Link
-              href="/signup"
-              className="inline-flex items-center gap-2 rounded-2xl border-4 border-navy bg-yellow text-navy px-8 py-4 sm:py-5 font-heading text-base sm:text-xl font-black uppercase tracking-wider shadow-[6px_6px_0px_#FFFFFF] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-yellow-light transition-all"
+              href="/signup?role=parent"
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-[#0A1628] bg-[#F5C518] text-[#0A1628] px-6 py-3.5 font-heading text-xs sm:text-sm font-black uppercase tracking-wider shadow-[4px_4px_0_0_#FFFFFF] hover:bg-[#FFD84D] transition-all"
             >
-              Start Free Trial Session <ArrowRight className="w-5 h-5" />
+              Start Free Trial Session <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-2 rounded-2xl border-4 border-white bg-white text-navy px-8 py-4 sm:py-5 font-heading text-base sm:text-xl font-black uppercase tracking-wider shadow-[6px_6px_0px_#F5C518] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 bg-white/10 text-white px-5 py-3.5 font-bold text-xs sm:text-sm hover:border-white transition-all"
             >
-              View Transparent Pricing ($20/session)
+              View Plans ($20/session)
             </Link>
-          </div>
-
-          {/* Quick Pillars */}
-          <div className="mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
-            <div className="rounded-2xl border-2 border-white/20 bg-white/5 p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow border-2 border-navy flex items-center justify-center text-navy shrink-0">
-                <Heart className="w-5 h-5 fill-navy" />
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase text-yellow">Patient Mentors</p>
-                <p className="text-[11px] text-white/70 font-semibold">Specialized in young pupils (Ages 5–11)</p>
-              </div>
-            </div>
-            <div className="rounded-2xl border-2 border-white/20 bg-white/5 p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow border-2 border-navy flex items-center justify-center text-navy shrink-0">
-                <Smile className="w-5 h-5 text-navy" />
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase text-yellow">No More Homework Tears</p>
-                <p className="text-[11px] text-white/70 font-semibold">Stress-free evening guidance</p>
-              </div>
-            </div>
-            <div className="rounded-2xl border-2 border-white/20 bg-white/5 p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow border-2 border-navy flex items-center justify-center text-navy shrink-0">
-                <MessageCircle className="w-5 h-5 text-navy" />
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase text-yellow">WhatsApp Parent Digest</p>
-                <p className="text-[11px] text-white/70 font-semibold">Weekly progress card to your phone</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* ===== SCHOOL-ALIGNED SYLLABUS REASSURANCE BANNER ===== */}
       <SchoolSyllabusReassuranceBanner />

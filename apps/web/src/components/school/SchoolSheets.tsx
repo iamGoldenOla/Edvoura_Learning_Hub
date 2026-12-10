@@ -1,195 +1,75 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BookOpen,
-  Box,
-  CheckCircle2,
+  Building2,
   ChevronDown,
-  Compass,
+  Eye,
+  EyeOff,
   Globe,
   GraduationCap,
   HelpCircle,
-  Layers,
-  Minus,
+  Home,
+  Lock,
   Moon,
-  Plus,
+  Pause,
+  Play,
   RotateCcw,
-  RotateCw,
   Sparkles,
   Sun,
   User,
   Users,
+  X,
 } from 'lucide-react';
 import {
+  CAMPUS_COMPLEXES,
+  CAMPUS_FACILITIES,
+  CAMPUS_FACULTY,
+  PLOT_STAGE_META,
   SCHOOL_GRADES,
-  WING_META,
+  STUDENT_LAND_PLOTS,
+  type CampusComplex,
+  type CampusFacility,
   type GradeBuilding,
-  type SchoolWing,
+  type StudentLandPlot,
 } from '@/lib/school/grades';
-import SchoolBackdrop2D from '@/components/school/SchoolBackdrop2D';
-import GradeBuildingsRow from '@/components/school/GradeBuildingsRow';
+import SchoolBackdrop3D, { type ProjectedWaypoint } from '@/components/school/SchoolBackdrop3D';
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
 import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
 import CampusDirectory from '@/components/school/CampusDirectory';
+import Classroom360Tour from '@/components/school/Classroom360Tour';
+import { createClient } from '@/utils/supabase/client';
 
-const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
-  ssr: false,
-});
-
-type BackdropMode = 'lite' | '3d';
-
-interface NetworkInformationLike {
-  saveData?: boolean;
-  effectiveType?: string;
-}
-
-function checkStatic3DCapability(): {
-  autoEnable: boolean;
-  canTry3D: boolean;
-  reason: string | null;
+function check3DCapability(): {
+  hasWebGL: boolean;
   reducedMotion: boolean;
 } {
   if (typeof window === 'undefined') {
-    return { autoEnable: false, canTry3D: false, reason: 'Client only', reducedMotion: false };
+    return { hasWebGL: true, reducedMotion: false };
   }
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  if (reducedMotion) {
-    return { autoEnable: false, canTry3D: false, reason: 'Reduced motion', reducedMotion: true };
-  }
-
-  let hasWebGL2 = false;
-  let hasAnyWebGL = false;
+  let hasWebGL = false;
   try {
     const canvas = document.createElement('canvas');
-    hasWebGL2 = Boolean(canvas.getContext('webgl2'));
-    hasAnyWebGL = hasWebGL2 || Boolean(canvas.getContext('webgl'));
+    hasWebGL = Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
   } catch {
-    hasWebGL2 = false;
-    hasAnyWebGL = false;
+    hasWebGL = false;
   }
-
-  if (!hasAnyWebGL) {
-    return { autoEnable: false, canTry3D: false, reason: 'WebGL unavailable', reducedMotion: false };
-  }
-
-  const nav = navigator as Navigator & {
-    deviceMemory?: number;
-    connection?: NetworkInformationLike;
-  };
-  if (!hasWebGL2) {
-    return { autoEnable: false, canTry3D: true, reason: 'WebGL2 unavailable', reducedMotion: false };
-  }
-  if (nav.connection?.saveData === true) {
-    return { autoEnable: false, canTry3D: true, reason: 'Save-Data on', reducedMotion: false };
-  }
-  const eff = nav.connection?.effectiveType;
-  if (eff === 'slow-2g' || eff === '2g' || eff === '3g') {
-    return { autoEnable: false, canTry3D: true, reason: `Slow network (${eff})`, reducedMotion: false };
-  }
-  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) {
-    return { autoEnable: false, canTry3D: true, reason: 'Low memory device', reducedMotion: false };
-  }
-  if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency < 4) {
-    return { autoEnable: false, canTry3D: true, reason: 'Low CPU cores', reducedMotion: false };
-  }
-
-  return { autoEnable: true, canTry3D: true, reason: null, reducedMotion: false };
+  return { hasWebGL, reducedMotion };
 }
 
-function probeFrameRate(durationMs = 1000): Promise<number> {
-  return new Promise((resolve) => {
-    let frames = 0;
-    let start = 0;
-    let rafId = 0;
-    const step = (now: number) => {
-      if (!start) start = now;
-      frames += 1;
-      const elapsed = now - start;
-      if (elapsed >= durationMs) {
-        resolve((frames * 1000) / Math.max(elapsed, 1));
-        return;
-      }
-      rafId = window.requestAnimationFrame(step);
-    };
-    rafId = window.requestAnimationFrame(step);
-    window.setTimeout(() => {
-      window.cancelAnimationFrame(rafId);
-      resolve(frames > 0 ? (frames * 1000) / durationMs : 0);
-    }, durationMs + 250);
-  });
-}
-
-const SAMPLE_INSIGHTS = [
-  {
-    tag: 'Study Habits',
-    title: 'Building a Calm 45-Minute Study Rhythm at Home',
-    summary:
-      'Short, predictable blocks with a five-minute recap help younger learners stay focused without afternoon burnout.',
-  },
-  {
-    tag: 'Numeracy',
-    title: 'Why Visual Models Come Before Speed Drills',
-    summary:
-      'Number lines, bar models, and real-world word problems build lasting confidence before timed practice begins.',
-  },
-  {
-    tag: 'Secondary Prep',
-    title: 'Transitioning from Guided Lessons to Independent Note-Taking',
-    summary:
-      'In Grades 7 to 12, tutors coach students on structuring study notes, essay outlines, and weekly revision plans.',
-  },
-];
-
-const SAMPLE_TUTORS = [
-  {
-    name: 'Amara Okafor',
-    role: 'Explorer Wing · Literacy & Phonics',
-    bio: 'Leads story-driven reading circles and structured phonics warm-ups for Grades 1–3.',
-    accent: 'var(--gem-emerald)',
-  },
-  {
-    name: 'Daniel Chen',
-    role: 'Builder Wing · Mathematics & Science',
-    bio: 'Specializes in visual problem solving, lab demos, and middle-grade transition skills.',
-    accent: 'var(--gem-amethyst)',
-  },
-  {
-    name: 'Sofia Al-Mansoor',
-    role: 'Achiever Wing · Secondary Humanities & Writing',
-    bio: 'Guides Grades 7–12 students through analytical essays, research projects, and exam prep.',
-    accent: 'var(--gem-diamond)',
-  },
-];
-
-const SAMPLE_TESTIMONIALS = [
-  {
-    name: 'Sarah Jenkins',
-    initials: 'SJ',
-    accent: 'var(--gem-ruby)',
-    location: 'Toronto, Canada · Parent of Grade 4 Student',
-    quote:
-      'Having one calm, structured online school day with a consistent tutor changed how our daughter approaches math.',
-  },
-  {
-    name: 'Wei Zhang',
-    initials: 'WZ',
-    accent: 'var(--gem-opal)',
-    location: 'Shanghai, China · Parent of Grade 7 Student',
-    quote:
-      'The small group discussions keep our son engaged, and the weekly parent notes make it easy to follow his progress.',
-  },
-  {
-    name: 'David Miller',
-    initials: 'DM',
-    accent: 'var(--gem-garnet)',
-    location: 'Dubai, UAE · Parent of Grade 10 Student',
-    quote:
-      'Switching between group seminars and focused one-on-one sessions gave our teenager clear structure before exams.',
-  },
+const CHAPTERS = [
+  { id: 'arrival', label: 'A · Welcome' },
+  { id: 'discover', label: 'B · School Complexes' },
+  { id: 'grades', label: 'C · Classes & Homes' },
+  { id: 'facilities', label: 'D · Academic Halls' },
+  { id: 'community', label: 'E · Staff Quarters' },
+  { id: 'services', label: 'F · Tutoring' },
+  { id: 'join', label: 'G · Enrol' },
 ];
 
 const ADMISSIONS_FAQS = [
@@ -198,8 +78,8 @@ const ADMISSIONS_FAQS = [
     a: 'Group classes suit learners who enjoy discussion and peer energy. One-on-One sessions are tailored to a single student’s pace, schedule, and specific subject goals.',
   },
   {
-    q: 'Can my child switch grades or adjust subjects later?',
-    a: 'Yes. After your diagnostic placement chat, our admissions team can adjust subject focus or pacing at the start of any term.',
+    q: 'How does the Student Study Neighborhood work?',
+    a: 'Every learner receives a dedicated parcel on campus. As students submit assignments and complete lessons on their dashboard, their parcel grows from a planted garden into a timber foundation, a modern study studio, and a full scholar residence. Private residences remain visible only to their owner.',
   },
   {
     q: 'What equipment does my child need to join?',
@@ -216,16 +96,6 @@ const CORRIDOR_LINKS = [
   { href: '/online-tutoring-uae', label: 'UAE' },
 ];
 
-const CAMPUS_DOCK = [
-  { href: '#school-front', label: 'Gates', code: '00' },
-  { href: '#wings', label: 'Wings', code: '01' },
-  { href: '#classroom', label: 'Classroom', code: '02' },
-  { href: '#library', label: 'Library', code: '04' },
-  { href: '#staff-room', label: 'Staff Room', code: '05' },
-  { href: '#admissions', label: 'Admissions', code: '08' },
-  { href: '#gates-at-dusk', label: 'Dusk', code: '09' },
-];
-
 function parseGradeFromHash(hash: string): GradeBuilding | null {
   const match = /^#grade-(\d{1,2})$/.exec(hash.trim());
   if (!match) return null;
@@ -233,70 +103,86 @@ function parseGradeFromHash(hash: string): GradeBuilding | null {
   return SCHOOL_GRADES.find((g) => g.gradeNumber === num) ?? null;
 }
 
-function SheetBadge({ num, label }: { num: string; label: string }) {
+function Eyebrow({ label, dark = false }: { label: string; dark?: boolean }) {
   return (
-    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white border-2 border-[#060E1C] shadow-[2px_2px_0_0_#060E1C] mb-3">
-      <span className="font-mono text-[11px] font-black px-1.5 py-0.5 rounded bg-[#060E1C] text-[#F5C518]">
-        {num}
-      </span>
-      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#060E1C]">
-        {label}
-      </span>
+    <div
+      className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-[0.1em] mb-3 ${
+        dark ? 'bg-[#F5C518]/18 text-[#F5C518]' : 'bg-[#F5C518]/25 text-[#0A1628]'
+      }`}
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-[#F5C518]" />
+      {label}
     </div>
   );
 }
 
 export default function SchoolSheets() {
+  const router = useRouter();
   const sceneRef = useRef<HTMLDivElement>(null);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [curtainOpen, setCurtainOpen] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState<GradeBuilding | null>(null);
-  const [hoveredGrade, setHoveredGrade] = useState<{
-    grade: GradeBuilding;
-    pos: { x: number; y: number };
+  const [selectedFacility, setSelectedFacility] = useState<CampusFacility | null>(null);
+  const [selectedPlot, setSelectedPlot] = useState<StudentLandPlot | null>(null);
+  const [focusedComplexId, setFocusedComplexId] = useState<string | null>(null);
+  const [projectedWaypoints, setProjectedWaypoints] = useState<ProjectedWaypoint[]>([]);
+  const [dashboardHref, setDashboardHref] = useState<string | null>(null);
+  const [tourTarget, setTourTarget] = useState<{
+    complex: CampusComplex;
+    initialGradeNumber?: number;
   } | null>(null);
+  const [hoverTip, setHoverTip] = useState<{ label: string; pos: { x: number; y: number } } | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [backdropMode, setBackdropMode] = useState<BackdropMode>('lite');
+  const [hasWebGL, setHasWebGL] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isSceneActive, setIsSceneActive] = useState(true);
-  const [zoomOffset, setZoomOffset] = useState(0);
-  const [orbitOffset, setOrbitOffset] = useState(0);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
-  const [directoryTab, setDirectoryTab] = useState<'buildings' | 'directory'>('buildings');
-  const [userForced3D, setUserForced3D] = useState(false);
-  const userForced3DRef = useRef(false);
-  const [capability, setCapability] = useState<{
-    autoEnable: boolean;
-    canTry3D: boolean;
-    reason: string | null;
-  }>({
-    autoEnable: false,
-    canTry3D: false,
-    reason: null,
-  });
+  const [autoTour, setAutoTour] = useState(true);
+  const [pureView, setPureView] = useState(false);
+  const [welcomeCollapsed, setWelcomeCollapsed] = useState(false);
+  const [gradeTab, setGradeTab] = useState<'grid' | 'plots' | 'directory'>('grid');
+  const [activeChapter, setActiveChapter] = useState(0);
+  const [hideDotsNearFooter, setHideDotsNearFooter] = useState(false);
+  const lastChapterRef = useRef(0);
+  const lastHideDotsRef = useRef(false);
+
+  // Smart auto-minimize: let parents read the Welcome dock for ~7s after reveal, then tuck into a compact pill so the autonomous campus tour shines unobstructed
+  useEffect(() => {
+    if (!curtainOpen || reducedMotion) return;
+    const t = window.setTimeout(() => {
+      setWelcomeCollapsed(true);
+    }, 7000);
+    return () => window.clearTimeout(t);
+  }, [curtainOpen, reducedMotion]);
+
+  useEffect(() => {
+    const check = check3DCapability();
+    setHasWebGL(check.hasWebGL);
+    setReducedMotion(check.reducedMotion);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    const staticCheck = checkStatic3DCapability();
-    setReducedMotion(staticCheck.reducedMotion);
-    setCapability({
-      autoEnable: staticCheck.autoEnable,
-      canTry3D: staticCheck.canTry3D,
-      reason: staticCheck.reason,
-    });
-
-    if (!staticCheck.autoEnable) {
-      return;
-    }
-
-    // ~1s frame-rate probe: auto-enable 3D when >= 45fps; otherwise stay Lite with Try 3D unlocked
-    probeFrameRate(1000).then((fps) => {
-      if (cancelled) return;
-      if (fps >= 45) {
-        setBackdropMode('3d');
-      } else {
-        setCapability((prev) => ({ ...prev, autoEnable: false, reason: 'Low frame rate' }));
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase.auth.getUser();
+        const user = data?.user;
+        if (!user || cancelled) return;
+        const role = String(user.user_metadata?.role || user.app_metadata?.role || 'student').toLowerCase();
+        const route =
+          role === 'tutor'
+            ? '/dash/tutor'
+            : role === 'parent'
+            ? '/dash/parent'
+            : role === 'admin' || role === 'super_admin'
+            ? '/dash/admin'
+            : '/dash/student';
+        if (!cancelled) setDashboardHref(route);
+      } catch {
+        // Offline / anonymous session: fail silently
       }
-    });
-
+    })();
     return () => {
       cancelled = true;
     };
@@ -308,9 +194,7 @@ export default function SchoolSheets() {
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) {
-          setIsSceneActive(entry.isIntersecting);
-        }
+        if (entry) setIsSceneActive(entry.isIntersecting);
       },
       { threshold: 0.01 },
     );
@@ -318,15 +202,20 @@ export default function SchoolSheets() {
     return () => observer.disconnect();
   }, []);
 
-  const handleWebGLError = useCallback(() => {
-    setCapability({ autoEnable: false, canTry3D: false, reason: 'WebGL unavailable' });
-    setBackdropMode('lite');
-  }, []);
-
-  const handleLowPerformance = useCallback(() => {
-    if (userForced3DRef.current) return;
-    setCapability((prev) => ({ ...prev, autoEnable: false, reason: 'Low frame rate' }));
-    setBackdropMode('lite');
+  useEffect(() => {
+    const onScroll = () => {
+      const footer = document.querySelector('footer');
+      if (!footer) return;
+      const top = footer.getBoundingClientRect().top;
+      const nextHide = top < window.innerHeight * 0.72;
+      if (nextHide !== lastHideDotsRef.current) {
+        lastHideDotsRef.current = nextHide;
+        setHideDotsNearFooter(nextHide);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -339,6 +228,8 @@ export default function SchoolSheets() {
   }, []);
 
   const handleSelectGrade = useCallback((grade: GradeBuilding) => {
+    setSelectedFacility(null);
+    setSelectedPlot(null);
     setSelectedGrade(grade);
     window.history.replaceState(null, '', `#grade-${grade.gradeNumber}`);
   }, []);
@@ -348,618 +239,845 @@ export default function SchoolSheets() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
-  const handleHoverGrade = useCallback(
-    (grade: GradeBuilding | null, pos?: { x: number; y: number }) => {
-      if (grade && pos) {
-        setHoveredGrade({ grade, pos });
+  const handleSelectFacility = useCallback((facility: CampusFacility) => {
+    setSelectedGrade(null);
+    setSelectedPlot(null);
+    setSelectedFacility(facility);
+  }, []);
+
+  const handleSelectPlot = useCallback((plot: StudentLandPlot) => {
+    setSelectedGrade(null);
+    setSelectedFacility(null);
+    setSelectedPlot(plot);
+  }, []);
+
+  const handleHoverTarget = useCallback(
+    (
+      target:
+        | { kind: 'complex'; complex: CampusComplex; pos: { x: number; y: number } }
+        | { kind: 'grade'; grade: GradeBuilding; pos: { x: number; y: number } }
+        | { kind: 'facility'; facility: CampusFacility; pos: { x: number; y: number } }
+        | { kind: 'plot'; plot: StudentLandPlot; pos: { x: number; y: number } }
+        | null,
+    ) => {
+      if (!target) {
+        setHoverTip(null);
+      } else if (target.kind === 'complex') {
+        setHoverTip({
+          label: `${target.complex.name} — Click for 360° Interior Tour`,
+          pos: target.pos,
+        });
+      } else if (target.kind === 'grade') {
+        setHoverTip({
+          label: `Grade ${target.grade.gradeNumber} · ${target.grade.gemstoneName} — Inspect`,
+          pos: target.pos,
+        });
+      } else if (target.kind === 'facility') {
+        setHoverTip({
+          label: `${target.facility.name} (${target.facility.status === 'planned' ? 'Coming Soon' : 'Open'})`,
+          pos: target.pos,
+        });
       } else {
-        setHoveredGrade(null);
+        setHoverTip({
+          label: `${target.plot.label} · ${target.plot.stageName} (${target.plot.isPrivate ? 'Private' : 'Open'})`,
+          pos: target.pos,
+        });
       }
     },
     [],
   );
 
-  const scrollToGradeNumber = useCallback(
-    (gradeNumber: number) => {
-      const grade = SCHOOL_GRADES.find((g) => g.gradeNumber === gradeNumber);
-      if (grade) {
-        handleSelectGrade(grade);
-      }
-    },
-    [handleSelectGrade],
-  );
+  const handleScrollProgress = useCallback((progress: number) => {
+    const idx = Math.min(CHAPTERS.length - 1, Math.floor(progress * CHAPTERS.length));
+    if (idx !== lastChapterRef.current) {
+      lastChapterRef.current = idx;
+      setActiveChapter(idx);
+    }
+  }, []);
+
+  const isInspecting = Boolean(tourTarget || selectedGrade || selectedFacility || selectedPlot);
+  const uiVisible = curtainOpen && !isInspecting;
+  const focusedComplex = focusedComplexId
+    ? CAMPUS_COMPLEXES.find((c) => c.id === focusedComplexId) ?? null
+    : null;
+
+  const focusAudienceComplex = useCallback((complexId: string | null) => {
+    setFocusedComplexId(complexId);
+    if (complexId && typeof window !== 'undefined' && window.scrollY > 260) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const openComplexTour = useCallback((complexId: string, initialGradeNumber?: number) => {
+    const complex = CAMPUS_COMPLEXES.find((c) => c.id === complexId);
+    if (!complex) return;
+    setSelectedGrade(null);
+    setSelectedFacility(null);
+    setSelectedPlot(null);
+    setTourTarget({ complex, initialGradeNumber });
+  }, []);
+
+  const openGradeTour = useCallback((gradeNumber: number) => {
+    const complex = CAMPUS_COMPLEXES.find((c) => c.gradeNumbers.includes(gradeNumber));
+    if (complex) {
+      setSelectedGrade(null);
+      setSelectedFacility(null);
+      setSelectedPlot(null);
+      setTourTarget({ complex, initialGradeNumber: gradeNumber });
+    } else {
+      router.push(`/campus/grade-${gradeNumber}`);
+    }
+  }, [router]);
+
+  const audienceItems = [
+    { id: 'elementary-complex', label: 'Elementary (G1–6)' },
+    { id: 'junior-complex', label: 'Junior (G7–9)' },
+    { id: 'senior-complex', label: 'Senior (G10–12)' },
+    { id: 'igcse-prep', label: 'IGCSE / Cambridge' },
+    { id: 'waec-prep', label: 'WAEC / JAMB' },
+    { id: 'adult-education', label: 'Adult Study' },
+    { id: 'staff-quarters', label: 'Staff Quarters' },
+  ];
 
   return (
     <div ref={sceneRef} className="relative overflow-x-clip">
-      <SchoolGatesIntro isLite={backdropMode === 'lite'} reducedMotion={reducedMotion} />
+      <SchoolGatesIntro
+        isLite={!hasWebGL}
+        reducedMotion={reducedMotion}
+        sceneReady={sceneReady}
+        onRevealStart={() => setCurtainOpen(true)}
+      />
 
-      {backdropMode === '3d' && capability.canTry3D ? (
+      {/* Interactive 3D Campus Stage */}
+      {hasWebGL ? (
         <SchoolBackdrop3D
+          cameraAngle="story"
+          focusedComplexId={focusedComplexId}
           selectedGradeId={selectedGrade?.id ?? null}
-          zoomOffset={zoomOffset}
-          orbitOffset={orbitOffset}
+          selectedFacilityId={selectedFacility?.id ?? null}
+          selectedPlotId={selectedPlot?.id ?? null}
           forceDusk={forceDusk}
-          isActive={isSceneActive}
-          allowAutoFallback={!userForced3D}
+          autoTour={autoTour}
+          isActive={isSceneActive && !tourTarget}
+          reducedMotion={reducedMotion}
+          onProjectWaypoints={setProjectedWaypoints}
+          onUserInteract={() => {
+            setWelcomeCollapsed(true);
+          }}
+          onSelectComplex={(complex) => {
+            setSelectedGrade(null);
+            setSelectedFacility(null);
+            setSelectedPlot(null);
+            setTourTarget({ complex });
+          }}
           onSelectGrade={handleSelectGrade}
-          onHoverGrade={handleHoverGrade}
-          onWebGLError={handleWebGLError}
-          onLowPerformance={handleLowPerformance}
+          onSelectFacility={handleSelectFacility}
+          onSelectPlot={handleSelectPlot}
+          onHoverTarget={handleHoverTarget}
+          onScrollProgress={handleScrollProgress}
+          onReady={() => setSceneReady(true)}
+          onWebGLError={() => {
+            setHasWebGL(false);
+            setSceneReady(true);
+          }}
         />
       ) : (
-        <SchoolBackdrop2D
-          selectedGradeId={selectedGrade?.id ?? null}
-          isActive={isSceneActive}
-          forceDusk={forceDusk === true}
-        />
-      )}
-
-      {/* 3D Building Hover Pill */}
-      {hoveredGrade && backdropMode === '3d' && (
-        <div
-          aria-hidden="true"
-          className="fixed z-40 pointer-events-none px-3 py-1.5 rounded-full bg-[#060E1C] text-white text-xs font-black border-2 border-[#F5C518] shadow-[3px_3px_0_0_#060E1C]"
-          style={{
-            left: Math.min(hoveredGrade.pos.x + 12, typeof window !== 'undefined' ? window.innerWidth - 220 : hoveredGrade.pos.x),
-            top: Math.max(hoveredGrade.pos.y - 38, 72),
-          }}
-        >
-          Grade {hoveredGrade.grade.gradeNumber} · {hoveredGrade.grade.gemstoneName} — Tap to enter
+        <div className="fixed inset-0 z-0 flex items-center justify-center bg-gradient-to-br from-[#0A1628] via-[#1B3461] to-[#060E1C] text-white p-6 text-center">
+          <div className="max-w-md rounded-2xl bg-white/10 border border-white/20 p-6 backdrop-blur-md">
+            <p className="font-heading font-bold text-lg text-[#F5C518]">Campus Preview Unavailable</p>
+            <p className="mt-2 text-sm text-white/80">
+              Enable graphics acceleration in your browser to tour the interactive campus, or explore
+              Grades 1–12 and student facilities in the sections below.
+            </p>
+          </div>
         </div>
       )}
 
-      {/* Right-Side 3D Camera / Day-Dusk HUD (matches webbo3.com controls) */}
-      <div
-        aria-label="Campus view controls"
-        className="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 hidden md:flex flex-col gap-1.5 pointer-events-auto"
-      >
-        <button
-          type="button"
-          onClick={() => setZoomOffset((z) => Math.max(-8, z - 3))}
-          title="Zoom in"
-          aria-label="Zoom in"
-          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoomOffset((z) => Math.min(10, z + 3))}
-          title="Zoom out"
-          aria-label="Zoom out"
-          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
-        >
-          <Minus className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setOrbitOffset((o) => o - 0.35)}
-          title="Rotate campus left"
-          aria-label="Rotate campus left"
-          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setOrbitOffset((o) => o + 0.35)}
-          title="Rotate campus right"
-          aria-label="Rotate campus right"
-          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
-        >
-          <RotateCw className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setForceDusk((d) => (d === true ? false : true))}
-          title="Toggle Day / Dusk"
-          aria-label="Toggle Day or Dusk lighting"
-          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
-        >
-          {forceDusk === true ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setZoomOffset(0);
-            setOrbitOffset(0);
-            setForceDusk(null);
-            handleCloseGrade();
+      {/* 3D Projected Landmark Waypoint Pins (Uncluttered Navigation Over Live Campus) */}
+      {hasWebGL && uiVisible && !pureView && activeChapter <= 1 && !focusedComplexId && (
+        <div aria-label="Interactive campus landmark pins" className="fixed inset-0 z-20 pointer-events-none hidden md:block">
+          {projectedWaypoints
+            .filter((wp) => {
+              if (!wp.visible) return false;
+              const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+              const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+              // Never overlap the bottom-left arrival dock or right progress dots
+              if (wp.x < 430 && wp.y > vh - (welcomeCollapsed ? 180 : 490)) return false;
+              if (wp.x > vw - 110) return false;
+              return true;
+            })
+            .map((wp) => (
+              <button
+                key={wp.id}
+                type="button"
+                onClick={() => focusAudienceComplex(wp.id)}
+                style={{ left: wp.x, top: wp.y, transform: 'translate(-50%, -100%)' }}
+                className="pointer-events-auto absolute group flex flex-col items-center cursor-pointer focus:outline-none"
+                title={`Fly to ${wp.label}`}
+              >
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0A1628]/88 text-white text-[10px] font-extrabold tracking-wide border border-white/25 shadow-lg group-hover:bg-[#F5C518] group-hover:text-[#0A1628] group-hover:border-[#0A1628] transition-all whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: wp.accentColor }} />
+                  {wp.label}
+                </span>
+                <span className="w-[1.5px] h-2.5 bg-[#0A1628]/70 group-hover:bg-[#F5C518]" />
+              </button>
+            ))}
+        </div>
+      )}
+
+      {/* Hover Tooltip */}
+      {hoverTip && hasWebGL && (
+        <div
+          aria-hidden="true"
+          className="fixed z-40 pointer-events-none px-3.5 py-1.5 rounded-full bg-[#0A1628]/95 text-white text-xs font-bold border border-[#F5C518] shadow-lg"
+          style={{
+            left: Math.min(hoverTip.pos.x + 12, typeof window !== 'undefined' ? window.innerWidth - 250 : hoverTip.pos.x),
+            top: Math.max(hoverTip.pos.y - 36, 82),
           }}
-          title="Reset camera view"
-          aria-label="Reset camera view"
-          className="w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] flex items-center justify-center text-[10px] font-black text-[#060E1C] hover:bg-[#F5C518] cursor-pointer"
         >
-          1x
-        </button>
+          {hoverTip.label}
+        </div>
+      )}
+
+      {/* Subtle Campus Atmosphere, Auto-Tour & Pure View Controls (Top-Right) */}
+      <div className={`fixed top-[80px] right-4 z-40 flex items-center gap-1.5 transition-opacity duration-300 ${curtainOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+        <div className="flex flex-wrap items-center justify-end gap-1 p-1 rounded-full bg-[#F8F6F1]/96 border border-[#0A1628]/15 shadow-lg">
+          {!isInspecting && hasWebGL && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusedComplexId(null);
+                  setAutoTour((t) => !t);
+                }}
+                aria-label={autoTour ? 'Pause automatic campus tour' : 'Play automatic campus tour'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                  autoTour
+                    ? 'bg-[#0A1628] text-[#F5C518]'
+                    : 'text-[#0A1628] hover:bg-white'
+                }`}
+              >
+                {autoTour ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                <span className="hidden sm:inline">{autoTour ? 'Touring' : 'Auto Tour'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPureView((v) => !v)}
+                aria-label={pureView ? 'Show info cards' : 'Hide info cards for pure campus view'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                  pureView
+                    ? 'bg-[#F5C518] text-[#0A1628]'
+                    : 'text-[#0A1628] hover:bg-white'
+                }`}
+              >
+                {pureView ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{pureView ? 'Show Cards' : 'Hide Cards'}</span>
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setForceDusk((d) => (d === true ? false : true))}
+            aria-label="Toggle Morning or Golden Dusk lighting"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold text-[#0A1628] hover:bg-white transition-colors cursor-pointer"
+          >
+            {forceDusk === true ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{forceDusk === true ? 'Morning Light' : 'Golden Dusk'}</span>
+          </button>
+          {(isInspecting || focusedComplexId) && (
+            <button
+              type="button"
+              onClick={() => {
+                handleCloseGrade();
+                setSelectedFacility(null);
+                setSelectedPlot(null);
+                setFocusedComplexId(null);
+              }}
+              title="Return to full campus overview"
+              aria-label="Return to campus overview"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#0A1628] text-[#F5C518] text-[11px] font-extrabold hover:bg-[#1B3461] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span className="hidden sm:inline">Campus Overview</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Bottom Floating Quick-Jump Campus Dock */}
-      <nav
-        aria-label="Campus quick jump"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-2xl bg-white/95 border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] pointer-events-auto"
+      {/* Sticky 3-Second "Who Is This For?" Bottom Audience Switcher & Focused Complex Preview */}
+      <div
+        role="region"
+        aria-label="Campus audience switcher"
+        className={`fixed bottom-3 left-3 right-[188px] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 z-40 lg:w-auto lg:max-w-[760px] flex flex-col items-start lg:items-center gap-2 transition-all duration-300 ${
+          uiVisible && !pureView && !hideDotsNearFooter
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-4 pointer-events-none'
+        }`}
       >
-        {CAMPUS_DOCK.map((item) => (
+        {focusedComplex && (
+          <div className="w-full max-w-[740px] rounded-2xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] px-4 py-2.5 shadow-[4px_4px_0_0_#0A1628] flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span
+                  className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white"
+                  style={{ backgroundColor: focusedComplex.accentColor }}
+                >
+                  {focusedComplex.wingBadge}
+                </span>
+                <span className="text-[11px] font-extrabold text-[#B45309]">From $20/session</span>
+              </div>
+              <strong className="block text-sm font-extrabold text-[#0A1628] truncate mt-0.5">
+                {focusedComplex.name}
+              </strong>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => openComplexTour(focusedComplex.id)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5C518] text-[#0A1628] text-xs font-black uppercase tracking-wider border-2 border-[#0A1628] hover:bg-[#FFD84D] cursor-pointer"
+              >
+                Enter 360° Classroom
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <Link
+                href="/signup?role=parent"
+                className="hidden sm:inline-flex items-center px-3 py-2 rounded-xl bg-[#0A1628] text-white text-xs font-bold hover:bg-[#1B3461]"
+              >
+                Parent Sign Up
+              </Link>
+              <button
+                type="button"
+                onClick={() => setFocusedComplexId(null)}
+                aria-label="Reset camera to campus overview"
+                className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-white/95 border border-[#0A1628]/15 shadow-xl max-w-full overflow-x-auto no-scrollbar">
+          <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-black uppercase tracking-wider text-[#475569] shrink-0">
+            Tour Building:
+          </span>
+          {audienceItems.map((item) => {
+            const active = focusedComplexId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => focusAudienceComplex(active ? null : item.id)}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#0A1628] text-[#F5C518]'
+                    : 'bg-[#F8F6F1] text-[#0A1628] hover:bg-[#F5C518]/40'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Subtle Right-Edge 7-Chapter Vertical Progress Dots (Desktop) */}
+      <nav
+        aria-label="Campus story sections"
+        className={`fixed right-4 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5 px-2 py-2.5 rounded-full bg-[#F8F6F1]/95 border border-[#0A1628]/12 transition-opacity duration-200 ${
+          hideDotsNearFooter || !uiVisible || pureView ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+        }`}
+      >
+        {CHAPTERS.map((chap, idx) => (
           <a
-            key={item.href}
-            href={item.href}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-[#060E1C] hover:bg-[#F5C518] transition-colors"
-          >
-            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#060E1C] text-[#F5C518]">
-              {item.code}
-            </span>
-            {item.label}
-          </a>
+            key={chap.id}
+            href={`#${chap.id}`}
+            title={chap.label}
+            aria-label={chap.label}
+            className={`block w-2.5 h-2.5 rounded-full transition-all ${
+              activeChapter === idx
+                ? 'bg-[#0A1628] scale-125 ring-2 ring-[#F5C518]'
+                : 'bg-[#0A1628]/25 hover:bg-[#0A1628]/60'
+            }`}
+          />
         ))}
       </nav>
 
-      {/* Scroll Track: Left Floating Sheets keep 60-70% of desktop viewport open for the 3D campus */}
-      <div className="relative z-10 pointer-events-none">
-        {/* 00 — SCHOOL FRONT */}
-        <section id="school-front" className="pt-24 sm:pt-28 pb-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <SheetBadge num="00" label="School Front" />
-              <div
-                role="group"
-                aria-label="Campus backdrop mode"
-                className="inline-flex items-center rounded-full bg-white border-2 border-[#060E1C] p-0.5 shadow-[2px_2px_0_0_#060E1C]"
+      {/* 7-CHAPTER CAMPUS EXPERIENCE */}
+      <div className={`relative z-10 pointer-events-none transition-opacity duration-500 ${uiVisible && !pureView ? 'opacity-100' : 'opacity-0'}`}>
+        {/* SECTION A — ARRIVAL AT EDVOURA (Smart Auto-Minimize Dock: full on entry, tucks into sleek pill when touring) */}
+        <section
+          id="arrival"
+          className="min-h-screen flex items-end pt-24 pb-20 sm:pb-24 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          {welcomeCollapsed && !focusedComplexId ? (
+            <div
+              className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} flex flex-wrap items-center gap-2 transition-all duration-300`}
+            >
+              <button
+                type="button"
+                onClick={() => setWelcomeCollapsed(false)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/95 border border-[#0A1628]/15 text-[#0A1628] text-xs font-extrabold shadow-lg hover:bg-white cursor-pointer"
               >
-                <button
-                  type="button"
-                  aria-pressed={backdropMode === 'lite'}
-                  onClick={() => setBackdropMode('lite')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black transition-colors cursor-pointer ${
-                    backdropMode === 'lite'
-                      ? 'bg-[#060E1C] text-[#F5C518]'
-                      : 'text-[#060E1C] hover:bg-[#F7F8FC]'
-                  }`}
-                >
-                  <Layers className="w-3 h-3" />
-                  2D World
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={backdropMode === '3d'}
-                  disabled={!capability.canTry3D}
-                  title={
-                    capability.canTry3D
-                      ? capability.reason
-                        ? `Open 3D Campus (${capability.reason})`
-                        : 'Switch to interactive 3D campus'
-                      : capability.reason ?? '3D unavailable'
-                  }
-                  onClick={() => {
-                    if (capability.canTry3D) {
-                      userForced3DRef.current = true;
-                      setUserForced3D(true);
-                      setBackdropMode('3d');
-                    }
-                  }}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black transition-colors ${
-                    !capability.canTry3D
-                      ? 'text-[#060E1C]/40 cursor-not-allowed'
-                      : backdropMode === '3d'
-                      ? 'bg-[#060E1C] text-[#F5C518] cursor-pointer'
-                      : 'text-[#060E1C] hover:bg-[#F7F8FC] cursor-pointer'
-                  }`}
-                >
-                  <Box className="w-3 h-3" />
-                  {!capability.canTry3D
-                    ? `3D (${capability.reason ?? 'Off'})`
-                    : '3D Campus'}
-                </button>
-              </div>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#060E1C] text-[11px] font-bold text-[#060E1C] mb-3">
-              <Compass className="w-3 h-3" />
-              Grades 1–12 · Live Online Campus
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-[#060E1C] leading-[1.08]">
-              Walk Through the Gates. Find Your Child&apos;s Grade.
-            </h1>
-            <p className="mt-3 text-sm font-medium text-[#060E1C]/80 leading-relaxed">
-              Every grade at Edvoura has its own building, pace, and live teaching format. Click any
-              3D building on the campus or pick a grade below to step inside.
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <span className="w-2 h-2 rounded-full bg-[#F5C518] ring-2 ring-[#0A1628]/20" />
+                Welcome · Explore Campus
+              </button>
               <Link
-                href="/signup"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all"
+                href={dashboardHref ?? '/signup?role=parent'}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0A1628] text-[#F5C518] text-xs font-extrabold shadow-lg hover:bg-[#1B3461]"
               >
-                Start Enrolment
-                <ArrowRight className="w-4 h-4" />
+                {dashboardHref ? 'Resume Dashboard' : 'Sign Up Free'}
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-              <a
-                href="#campus-buildings"
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white text-[#060E1C] font-bold text-sm border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors"
-              >
-                Explore Grade Buildings
-              </a>
             </div>
+          ) : (
+            <div
+              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto' : 'pointer-events-none'} ${focusedComplexId ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300 w-full max-w-[350px] rounded-[22px] bg-white/96 border border-[#0A1628]/12 p-4 sm:p-5 shadow-[0_18px_44px_rgba(10,22,40,0.14)]`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <Eyebrow label="Online Learning · All Ages" />
+                <button
+                  type="button"
+                  onClick={() => setWelcomeCollapsed(true)}
+                  aria-label="Minimize welcome card to see more campus"
+                  title="Minimize card"
+                  className="w-7 h-7 rounded-full bg-[#F8F6F1] border border-[#0A1628]/12 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer shrink-0"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <h1
+                style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+                className="text-[1.35rem] sm:text-[1.75rem] font-bold tracking-tight text-[#0A1628] leading-[1.1]"
+              >
+                Welcome to Edvoura Learning Hub.
+              </h1>
+              <p className="mt-1 text-xs sm:text-[13px] font-semibold text-[#334155] leading-relaxed">
+                Where learners&apos; dreams come true — live 1-on-1 &amp; group classes from Grades 1–12 to exam mastery &amp; adult study.
+              </p>
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <a
+                  href="#discover"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-[11px] uppercase tracking-wider border-2 border-[#0A1628] shadow-[2px_2px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
+                >
+                  Explore Campus
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+                <Link
+                  href={dashboardHref ?? '/signup?role=parent'}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A1628] text-white font-bold text-[11px] hover:bg-[#1B3461] transition-colors"
+                >
+                  {dashboardHref ? 'Resume My Dashboard' : 'Sign Up Free'}
+                </Link>
+              </div>
+            </div>
+          )}
+        </section>
 
-            <div className="mt-5 bg-white border-2 border-[#060E1C] rounded-2xl p-4 space-y-2 text-xs font-semibold text-[#060E1C]">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#15803D]" />
-                <span>12 structured grade buildings from Grade 1 to Grade 12</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1D4ED8]" />
-                <span>Choose small Group cohorts or private One-on-One tutoring</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#7E22CE]" />
-                <span>Clear weekly parent updates and guided homework support</span>
-              </div>
+        {/* SECTION B — DISCOVER THE MASTER-PLANNED SCHOOL COMPLEXES */}
+        <section
+          id="discover"
+          className="min-h-[90vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[420px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+            <Eyebrow label="School Buildings & Programs" />
+            <h2
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
+            >
+              Distinct School Buildings &amp; 360° Classrooms.
+            </h2>
+            <p className="mt-2 text-sm text-[#334155] font-medium">
+              Click any building below — or tap its landmark directly in the 3D community — to step inside our 360° interactive classroom tour.
+            </p>
+            <div className="mt-4 space-y-2">
+              {CAMPUS_COMPLEXES.filter((c) =>
+                ['elementary-complex', 'junior-complex', 'senior-complex', 'igcse-prep', 'waec-prep', 'adult-education'].includes(c.id),
+              ).map((complex) => (
+                <button
+                  key={complex.id}
+                  type="button"
+                  onClick={() => openComplexTour(complex.id)}
+                  className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/10 hover:border-[#0A1628] hover:bg-white text-left transition-all cursor-pointer"
+                >
+                  <div>
+                    <strong className="block text-sm font-extrabold text-[#0A1628]">
+                      {complex.name}
+                    </strong>
+                    <span className="text-xs text-[#475569]">{complex.wingBadge}</span>
+                  </div>
+                  <span
+                    className="shrink-0 px-3 py-1.5 rounded-xl text-white text-xs font-extrabold"
+                    style={{ backgroundColor: complex.accentColor }}
+                  >
+                    360° Tour
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
+        </section>
 
-          {/* 12 Gemstone Buildings Row & Searchable Campus Directory */}
-          <div
-            id="campus-buildings"
-            className="mt-6 pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-4 sm:p-6 shadow-[8px_8px_0_0_#060E1C]"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-[#060E1C]">
-                  Campus Street · Grade Buildings &amp; Facilities
-                </h2>
-                <p className="text-[11px] font-bold text-[#060E1C]/70">
-                  Select any Grade 1–12 building to focus the camera &amp; enter its classroom (ambient campus characters &amp; vehicles are simulated)
-                </p>
-              </div>
-              <div className="inline-flex rounded-xl border-2 border-[#060E1C] bg-white p-0.5">
+        {/* SECTION C — EXPLORE GRADES 1–12 & STUDENT STUDY NEIGHBORHOOD */}
+        <section
+          id="grades"
+          className="min-h-[94vh] flex items-end lg:items-center py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[490px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <Eyebrow label="Grades 1–12 & Study Neighborhood" />
+              <div className="inline-flex rounded-full bg-[#F8F6F1] border border-[#0A1628]/15 p-0.5 mb-2">
                 <button
                   type="button"
-                  onClick={() => setDirectoryTab('buildings')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer ${
-                    directoryTab === 'buildings'
-                      ? 'bg-[#060E1C] text-[#F5C518]'
-                      : 'text-[#060E1C] hover:bg-[#F7F8FC]'
+                  onClick={() => setGradeTab('grid')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
+                    gradeTab === 'grid' ? 'bg-[#0A1628] text-[#F5C518]' : 'text-[#0A1628]'
                   }`}
                 >
-                  12 Buildings
+                  Grades 1–12
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDirectoryTab('directory')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer ${
-                    directoryTab === 'directory'
-                      ? 'bg-[#060E1C] text-[#F5C518]'
-                      : 'text-[#060E1C] hover:bg-[#F7F8FC]'
+                  onClick={() => setGradeTab('plots')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
+                    gradeTab === 'plots' ? 'bg-[#0A1628] text-[#F5C518]' : 'text-[#0A1628]'
                   }`}
                 >
-                  Search Directory
+                  Student Homes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGradeTab('directory')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
+                    gradeTab === 'directory' ? 'bg-[#0A1628] text-[#F5C518]' : 'text-[#0A1628]'
+                  }`}
+                >
+                  Search
                 </button>
               </div>
             </div>
-            {directoryTab === 'buildings' ? (
-              <GradeBuildingsRow
-                selectedGradeId={selectedGrade?.id ?? null}
-                onSelectGrade={handleSelectGrade}
-              />
-            ) : (
-              <CampusDirectory
-                selectedGradeId={selectedGrade?.id ?? null}
-                onSelectGrade={handleSelectGrade}
-              />
+
+            <h2
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
+            >
+              {gradeTab === 'plots'
+                ? 'Earn-as-You-Learn Student Study Neighborhood.'
+                : 'Every Class Inside Elementary, Junior & Senior Schools.'}
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-[#334155] font-medium">
+              {gradeTab === 'plots'
+                ? 'Completing coursework and assignments grows your personal campus parcel from a planted garden into a full scholar residence. Private residences remain visible only to their owner.'
+                : 'Click any class below to enter its 360° classroom interior inside Elementary (1–6), Junior (7–9), or Senior High (10–12).'}
+            </p>
+
+            {gradeTab === 'grid' && (
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {SCHOOL_GRADES.map((grade) => {
+                  const isSel = selectedGrade?.id === grade.id;
+                  return (
+                    <button
+                      key={grade.id}
+                      type="button"
+                      onClick={() => openGradeTour(grade.gradeNumber)}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        isSel
+                          ? 'bg-[#0A1628] text-white border-[#0A1628] shadow-[2px_2px_0_0_#F5C518]'
+                          : 'bg-white/90 text-[#0A1628] border-[#0A1628]/14 hover:border-[#0A1628]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-extrabold">Grade {grade.gradeNumber}</span>
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: grade.accentColor }} />
+                      </div>
+                      <span className={`block text-[11px] mt-0.5 ${isSel ? 'text-white/80' : 'text-[#475569]'}`}>
+                        {grade.gemstoneName} · {grade.gradeNumber <= 6 ? 'Elementary' : grade.gradeNumber <= 9 ? 'Junior' : 'Senior'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {gradeTab === 'plots' && (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {STUDENT_LAND_PLOTS.map((plot) => {
+                  const meta = PLOT_STAGE_META[plot.stage];
+                  const isSel = selectedPlot?.id === plot.id;
+                  return (
+                    <Link
+                      key={plot.id}
+                      href={`/campus/${plot.id}`}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        isSel
+                          ? 'bg-[#0A1628] text-white border-[#0A1628]'
+                          : 'bg-white/90 text-[#0A1628] border-[#0A1628]/14 hover:border-[#0A1628]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold">
+                          <Home className="w-3 h-3" />
+                          {plot.label}
+                        </span>
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white"
+                          style={{ backgroundColor: meta.badgeColor }}
+                        >
+                          {plot.isPrivate ? 'Private' : 'Open'}
+                        </span>
+                      </div>
+                      <span className={`block text-[10px] mt-0.5 truncate ${isSel ? 'text-white/80' : 'text-[#475569]'}`}>
+                        {plot.stageName}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+
+            {gradeTab === 'directory' && (
+              <div className="mt-4 max-h-[380px] overflow-y-auto pr-1">
+                <CampusDirectory
+                  selectedGradeId={selectedGrade?.id ?? null}
+                  onSelectGrade={(grade) => router.push(`/campus/${grade.id}`)}
+                />
+              </div>
             )}
           </div>
         </section>
 
-        {/* 01 — WINGS */}
-        <section id="wings" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="01" label="School Wings" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
-              Three Wings Built Around How Children Grow
-            </h2>
-            <p className="text-sm font-medium text-[#060E1C]/80 mt-2 mb-4">
-              As students move from Grade 1 to Grade 12, their classroom environment evolves from
-              story-led foundations to independent academic mastery.
-            </p>
-
-            <div className="space-y-3">
-              {(['Explorer', 'Builder', 'Achiever'] as SchoolWing[]).map((wing) => {
-                const meta = WING_META[wing];
-                const firstGradeNum = wing === 'Explorer' ? 1 : wing === 'Builder' ? 4 : 7;
-                const badgeColor =
-                  wing === 'Explorer'
-                    ? 'var(--gem-emerald)'
-                    : wing === 'Builder'
-                    ? 'var(--gem-amethyst)'
-                    : 'var(--gem-diamond)';
-                return (
-                  <div
-                    key={wing}
-                    className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <h3 className="text-base font-black text-[#060E1C]">{wing} Wing</h3>
-                      <span
-                        className="px-2 py-0.5 rounded-md text-[11px] font-black text-white border border-[#060E1C]"
-                        style={{ backgroundColor: badgeColor }}
-                      >
-                        {meta.gradesLabel}
-                      </span>
-                    </div>
-                    <p className="text-xs font-medium text-[#060E1C]/75 mb-2.5">{meta.description}</p>
-                    <button
-                      type="button"
-                      onClick={() => scrollToGradeNumber(firstGradeNum)}
-                      className="inline-flex items-center gap-1.5 text-xs font-black text-[#060E1C] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8] cursor-pointer"
-                    >
-                      Open Grade {firstGradeNum} Building
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 02 — CLASSROOM */}
-        <section id="classroom" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="02" label="Inside the Classroom" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
-              Live Teaching Designed for Real Interaction
-            </h2>
-            <p className="mt-2 text-sm font-medium text-[#060E1C]/80 leading-relaxed">
-              Students do not just watch pre-recorded videos. Every live lesson combines shared
-              interactive whiteboards, guided practice problems, and immediate tutor check-ins.
-            </p>
-            <div className="mt-4 space-y-2 text-xs">
-              <div className="p-3 rounded-xl bg-white border-2 border-[#060E1C]">
-                <span className="font-mono font-black text-[#1D4ED8]">00–10 MIN</span>
-                <p className="font-bold text-[#060E1C] mt-0.5">
-                  Warm-up recall &amp; concept check from last session
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-white border-2 border-[#060E1C]">
-                <span className="font-mono font-black text-[#7E22CE]">10–35 MIN</span>
-                <p className="font-bold text-[#060E1C] mt-0.5">
-                  Guided whiteboard walkthrough &amp; collaborative practice
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-white border-2 border-[#060E1C]">
-                <span className="font-mono font-black text-[#B45309]">35–50 MIN</span>
-                <p className="font-bold text-[#060E1C] mt-0.5">
-                  Independent checkpoint &amp; next-step home assignment
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 03 — GROUP VS ONE-ON-ONE */}
-        <section id="class-formats" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="03" label="Group vs One-on-One" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C] mb-4">
-              Two Formats. One Consistent Curriculum.
-            </h2>
-            <div className="space-y-3">
-              <div className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]">
-                <div className="flex items-center gap-2 font-black text-base text-[#060E1C]">
-                  <Users className="w-4 h-4 text-[#1D4ED8]" />
-                  Small Group Classes
-                </div>
-                <p className="mt-1.5 text-xs font-medium text-[#060E1C]/80 leading-relaxed">
-                  Structured peer cohorts matched by grade level with a fixed weekly timetable and
-                  guided group discussion.
-                </p>
-              </div>
-              <div className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]">
-                <div className="flex items-center gap-2 font-black text-base text-[#060E1C]">
-                  <User className="w-4 h-4 text-[#B45309]" />
-                  One-on-One Tutoring
-                </div>
-                <p className="mt-1.5 text-xs font-medium text-[#060E1C]/80 leading-relaxed">
-                  Dedicated private sessions built around a single learner&apos;s pace, custom lesson
-                  depth, and flexible scheduling.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 04 — LIBRARY */}
-        <section id="library" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="04" label="School Library" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
-              Parent &amp; Student Reading Notes
-            </h2>
-            <div className="mt-4 space-y-3">
-              {SAMPLE_INSIGHTS.map((article) => (
-                <article
-                  key={article.title}
-                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
-                >
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#7E22CE]">
-                    <BookOpen className="w-3 h-3" />
-                    {article.tag}
-                  </span>
-                  <h3 className="mt-1 text-sm font-black text-[#060E1C]">{article.title}</h3>
-                  <p className="mt-1 text-xs font-medium text-[#060E1C]/75">{article.summary}</p>
-                </article>
-              ))}
-            </div>
-            <Link
-              href="/about"
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-black text-[#060E1C] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8]"
+        {/* SECTION D — ACADEMIC COMPLEXES & SHARED FACILITIES */}
+        <section
+          id="facilities"
+          className="min-h-[92vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[460px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+            <Eyebrow label="Academic Halls & Student Life" />
+            <h2
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
             >
-              About our approach
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </section>
-
-        {/* 05 — STAFF ROOM */}
-        <section id="staff-room" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="05" label="Staff Room" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
-              Meet the Educators Behind Each Wing
+              Library Rotunda, Science Lab &amp; Campus Centers.
             </h2>
-            <div className="mt-4 space-y-3">
-              {SAMPLE_TUTORS.map((tutor) => (
-                <div
-                  key={tutor.name}
-                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-7 h-7 rounded-lg border-2 border-[#060E1C] flex items-center justify-center text-white"
-                        style={{ backgroundColor: tutor.accent }}
-                      >
-                        <GraduationCap className="w-3.5 h-3.5" />
-                      </span>
-                      <h3 className="text-sm font-black text-[#060E1C]">{tutor.name}</h3>
-                    </div>
-                    <span className="px-2 py-0.5 rounded bg-[#F7F8FC] border border-[#060E1C] text-[10px] font-black uppercase">
-                      Sample
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-bold text-[#060E1C]/65">{tutor.role}</p>
-                  <p className="text-xs font-medium text-[#060E1C]/80 mt-1">{tutor.bio}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 06 — PLAY YARD */}
-        <section id="play-yard" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="06" label="Play Yard & Clubs" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
-              Curiosity Beyond the Core Timetable
-            </h2>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[
-                { title: 'Weekly Spelling & Word Bee', desc: 'Friendly vocabulary rounds.' },
-                { title: 'Logic & Puzzle Studio', desc: 'Visual math riddles & strategy.' },
-                { title: 'Creative Writing Circle', desc: 'Story prompts & peer feedback.' },
-                { title: 'STEM Maker Showcases', desc: 'Termly live student projects.' },
-              ].map((club) => (
-                <div
-                  key={club.title}
-                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-3.5 shadow-[3px_3px_0_0_#060E1C]"
-                >
-                  <div className="flex items-center gap-1.5 font-black text-xs text-[#060E1C]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
-                    {club.title}
-                  </div>
-                  <p className="mt-1 text-[11px] font-medium text-[#060E1C]/75">{club.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 07 — PARENTS' OFFICE */}
-        <section id="parents-office" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[460px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="07" label="Parents' Office" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C] mb-3">
-              Voices from the Family Community
-            </h2>
-            <div className="space-y-3">
-              {SAMPLE_TESTIMONIALS.map((item) => (
-                <figure
-                  key={item.name}
-                  className="bg-white border-2 border-[#060E1C] rounded-2xl p-4 shadow-[3px_3px_0_0_#060E1C]"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="w-8 h-8 rounded-full border-2 border-[#060E1C] flex items-center justify-center text-white font-black text-[11px] shrink-0"
-                        style={{ backgroundColor: item.accent }}
-                      >
-                        {item.initials}
-                      </span>
-                      <div>
-                        <figcaption className="text-xs font-black text-[#060E1C]">
-                          {item.name}
-                        </figcaption>
-                        <p className="text-[10px] font-bold text-[#060E1C]/65">{item.location}</p>
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded bg-[#F7F8FC] border border-[#060E1C] text-[10px] font-black uppercase">
-                      Sample
-                    </span>
-                  </div>
-                  <blockquote className="text-xs font-medium text-[#060E1C]/85 leading-relaxed">
-                    &ldquo;{item.quote}&rdquo;
-                  </blockquote>
-                </figure>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 08 — ADMISSIONS OFFICE */}
-        <section id="admissions" className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[480px] pointer-events-auto bg-[#F7F8FC]/95 border-3 border-[#060E1C] rounded-3xl p-5 sm:p-7 shadow-[8px_8px_0_0_#060E1C]">
-            <SheetBadge num="08" label="Admissions Office" />
-            <h2 className="text-xl sm:text-3xl font-black tracking-tight text-[#060E1C]">
-              Simple Admissions &amp; Clear Tuition
-            </h2>
-            <p className="mt-2 text-sm font-medium text-[#060E1C]/80">
-              Sessions start at <span className="font-black text-[#060E1C]">$20/session</span>, with
-              flexible options for Group cohorts and private One-on-One study.
+            <p className="mt-2 text-xs sm:text-sm text-[#334155] font-medium">
+              Open the 360° interior tour of any academic hall below or navigate directly to its specialist portal.
             </p>
-            <div className="flex flex-wrap gap-2.5 mt-4 mb-5">
-              <Link
-                href="/signup"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-xs border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C]"
-              >
-                Start Enrolment
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {CAMPUS_COMPLEXES.filter((c) => ['admin-hall', 'library-centre', 'science-lab', 'staff-quarters'].includes(c.id)).map((complex) => (
+                <button
+                  key={complex.id}
+                  type="button"
+                  onClick={() => openComplexTour(complex.id)}
+                  className="p-2.5 rounded-xl bg-white/95 border border-[#0A1628]/15 hover:border-[#0A1628] text-left transition-all cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-[#0A1628] truncate">{complex.shortLabel}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-[#0A1628] text-[#F5C518]">
+                      360°
+                    </span>
+                  </div>
+                  <span className="block text-[11px] text-[#475569] mt-0.5 truncate">{complex.wingBadge}</span>
+                </button>
+              ))}
+              {CAMPUS_FACILITIES.filter((f) => ['sports-pitch', 'gaming-arena', 'vr-lab', 'health-centre'].includes(f.id)).map((fac) => (
+                <Link
+                  key={fac.id}
+                  href={`/campus/${fac.id}`}
+                  className="p-2.5 rounded-xl bg-white/95 border border-[#0A1628]/12 hover:border-[#0A1628] text-left transition-all cursor-pointer block"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-[#0A1628] truncate">{fac.name}</span>
+                    <span
+                      className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                        fac.status === 'operational'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {fac.status === 'operational' ? 'Open' : 'Soon'}
+                    </span>
+                  </div>
+                  <span className="block text-[11px] text-[#475569] mt-0.5 truncate">{fac.description}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION E — STAFF QUARTERS & FACULTY */}
+        <section
+          id="community"
+          className="min-h-[90vh] flex items-end lg:items-center py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[420px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+            <Eyebrow label="Staff Quarters & Teaching Faculty" />
+            <h2
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
+            >
+              Meet Our Teaching Faculty &amp; Tutors.
+            </h2>
+            <p className="mt-2 text-xs sm:text-sm text-[#334155] font-medium">
+              Every classroom inside Elementary, Junior, Senior High, Exam Prep, and Adult Education is led by dedicated academic instruction.
+            </p>
+            <div className="mt-4 space-y-2.5">
+              {CAMPUS_FACULTY.map((tutor) => (
+                <div
+                  key={tutor.id}
+                  className="p-3.5 rounded-2xl bg-white/95 border border-[#0A1628]/12 flex items-start gap-3"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-[#0A1628] text-[#F5C518] flex items-center justify-center shrink-0 mt-0.5">
+                    <GraduationCap className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <strong className="block text-sm font-extrabold text-[#0A1628]">{tutor.name}</strong>
+                    <span className="block text-[11px] font-bold text-[#7E22CE]">{tutor.title} · {tutor.department}</span>
+                    <p className="text-xs text-[#334155] mt-1">{tutor.subjects.join(' · ')}</p>
+                  </div>
+                </div>
+              ))}
+              <div className="p-3 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/12 flex items-center justify-between gap-3">
+                <div>
+                  <strong className="block text-xs font-extrabold text-[#0A1628]">Tour Staff Quarters (360°)</strong>
+                  <span className="block text-[11px] text-[#475569]">View teaching roster &amp; faculty spaces</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openComplexTour('staff-quarters')}
+                  className="shrink-0 px-3 py-1.5 rounded-xl bg-[#0A1628] text-[#F5C518] text-xs font-extrabold cursor-pointer hover:bg-[#1B3461]"
+                >
+                  Enter 360°
+                </button>
+              </div>
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#060E1C] font-bold text-xs border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C]"
+                className="block p-3 rounded-2xl border border-dashed border-[#0A1628]/25 text-xs font-bold text-[#0A1628] hover:bg-[#F8F6F1] transition-colors"
               >
-                Speak with Admissions
+                Passionate educator? Join our growing faculty →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION F — DISCOVER EDVOURA'S SERVICES */}
+        <section
+          id="services"
+          className="min-h-[90vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[420px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+            <Eyebrow label="Academic & Adult Programs" />
+            <h2
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
+            >
+              1-on-1 Mastery, Small Cohorts &amp; Adult Learning.
+            </h2>
+            <p className="mt-2 text-xs sm:text-sm text-[#334155] font-medium">
+              Sessions start at <strong className="text-[#0A1628]">$20/session</strong> — tailored
+              live online tutorials for K–12 students, exam candidates, and adult learners.
+            </p>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <Link href="/services" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
+                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
+                  <User className="w-3.5 h-3.5 text-[#B45309]" />
+                  1-on-1 Tutoring
+                </div>
+                <span className="block text-[#475569] mt-1">Paced to your child · From $20/hr</span>
+              </Link>
+              <Link href="/roadmap" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
+                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
+                  <Users className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                  Curriculum Matrix™
+                </div>
+                <span className="block text-[#475569] mt-1">1,860+ K-12 learning pathways</span>
+              </Link>
+              <Link href="/math-studio" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
+                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#7E22CE]" />
+                  MathMotion Studio™
+                </div>
+                <span className="block text-[#475569] mt-1">Interactive visual math proofs</span>
+              </Link>
+              <Link href="/anatomy-lab" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
+                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
+                  <BookOpen className="w-3.5 h-3.5 text-[#0E7490]" />
+                  STEM MechLab™ &amp; LexiCore™
+                </div>
+                <span className="block text-[#475569] mt-1">3D science &amp; 7,298 illustrated words</span>
+              </Link>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0A1628] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8]"
+              >
+                Explore all tutoring services
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION G — JOIN THE SCHOOL (GOLDEN DUSK) */}
+        <section
+          id="join"
+          className="min-h-[94vh] flex items-end lg:items-center py-14 pb-20 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+        >
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[460px] rounded-[28px] bg-[#0A1628]/96 border border-[#F5C518]/25 text-white p-6 sm:p-7 shadow-[0_24px_60px_rgba(6,14,28,0.35)]`}>
+            <Eyebrow label="Admissions & Enrolment" dark />
+            <h2
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-4xl font-bold text-white leading-[1.1]"
+            >
+              Walk Through the Gates at Golden Hour.
+            </h2>
+            <p className="mt-2.5 text-sm text-white/80 leading-relaxed">
+              Start your student or adult learner account in minutes, compare tuition plans, or sign
+              into your Student, Parent, or Tutor dashboard.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#FFD84D] transition-colors"
+              >
+                Start Sign Up
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-white/30 text-white font-bold text-xs hover:border-white transition-colors"
+              >
+                Pricing ($20/session)
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-white/30 text-white font-bold text-xs hover:border-white transition-colors"
+              >
+                Sign In
               </Link>
             </div>
 
-            <div className="space-y-2 mb-5">
-              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#060E1C]/70">
-                <HelpCircle className="w-3.5 h-3.5" />
-                Frequently Asked Questions
+            <div className="mt-6 space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white/65">
+                <HelpCircle className="w-3.5 h-3.5 text-[#F5C518]" />
+                Admissions FAQ
               </div>
               {ADMISSIONS_FAQS.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div
-                    key={faq.q}
-                    className="bg-white border-2 border-[#060E1C] rounded-xl overflow-hidden"
-                  >
+                  <div key={faq.q} className="rounded-xl bg-white/6 border border-white/12 overflow-hidden">
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left font-black text-xs text-[#060E1C] cursor-pointer"
+                      className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-bold text-white cursor-pointer"
                     >
                       <span>{faq.q}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 shrink-0 transition-transform ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
+                      <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
                     {isOpen && (
-                      <div className="px-4 pb-3 text-xs font-medium text-[#060E1C]/80 border-t border-[#060E1C]/15 pt-2">
+                      <div className="px-3.5 pb-3 text-xs text-white/75 border-t border-white/10 pt-2">
                         {faq.a}
                       </div>
                     )}
@@ -968,64 +1086,175 @@ export default function SchoolSheets() {
               })}
             </div>
 
-            <div className="pt-3 border-t-2 border-[#060E1C]/15">
-              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#060E1C]/70 mb-2">
-                <Globe className="w-3.5 h-3.5" />
+            <div className="mt-5 pt-4 border-t border-white/12">
+              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white/60 mb-2">
+                <Globe className="w-3.5 h-3.5 text-[#F5C518]" />
                 Global Learning Corridors
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {CORRIDOR_LINKS.map((corridor) => (
+                {CORRIDOR_LINKS.map((c) => (
                   <Link
-                    key={corridor.href}
-                    href={corridor.href}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#060E1C] text-[11px] font-bold text-[#060E1C] hover:bg-[#F5C518] transition-colors"
+                    key={c.href}
+                    href={c.href}
+                    className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/14 text-[11px] font-semibold text-white/85 hover:bg-[#F5C518] hover:text-[#0A1628] transition-colors"
                   >
-                    {corridor.label}
+                    {c.label}
                   </Link>
                 ))}
               </div>
             </div>
           </div>
         </section>
+      </div>
 
-        {/* 09 — GATES AT DUSK */}
-        <section id="gates-at-dusk" className="pt-10 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="lg:max-w-[480px] pointer-events-auto bg-[#060E1C] text-white border-3 border-[#060E1C] rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0_0_#F5C518]">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/25 mb-3">
-              <span className="font-mono text-xs font-black px-1.5 py-0.5 rounded bg-[#F5C518] text-[#060E1C]">
-                09
-              </span>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-white">
-                Gates at Dusk
-              </span>
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-              Every Grade Has a Door. Step Inside Today.
-            </h2>
-            <p className="mt-3 text-sm font-medium text-white/80 leading-relaxed">
-              Book a placement conversation or start your family account in minutes. Explore
-              pricing or jump straight into enrolment.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                href="/signup"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] hover:bg-white transition-colors"
+      {/* 360° Sunlit Interactive Classroom & Building Interior Tour */}
+      {tourTarget && (
+        <Classroom360Tour
+          complex={tourTarget.complex}
+          initialGradeNumber={tourTarget.initialGradeNumber}
+          onClose={() => setTourTarget(null)}
+        />
+      )}
+
+      {/* Selected Grade Building Inspection Drawer */}
+      <GradeDetailPanel grade={selectedGrade} onClose={handleCloseGrade} />
+
+      {/* Selected Campus Facility Inspection Card (Zero screen blur so 3D building stays crisp!) */}
+      {selectedFacility && (
+        <div
+          className="fixed inset-0 z-50 pointer-events-none flex items-end md:items-center md:justify-end p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="pointer-events-auto w-full max-w-[390px] rounded-3xl bg-[#F8F6F1] border-2 border-[#0A1628] p-6 shadow-[8px_8px_0_0_#0A1628]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white"
+                  style={{ backgroundColor: selectedFacility.accentColor }}
+                >
+                  <Building2 className="w-3 h-3" />
+                  {selectedFacility.category}
+                </span>
+                <h3
+                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+                  className="text-2xl font-bold text-[#0A1628] mt-2"
+                >
+                  {selectedFacility.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedFacility(null)}
+                aria-label="Close facility details"
+                className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer"
               >
-                Enrol Your Child
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-[#334155] leading-relaxed mb-4">{selectedFacility.description}</p>
+            <div className="flex flex-col gap-2.5">
+              <Link
+                href={`/campus/${selectedFacility.id}`}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628]"
+              >
+                Open {selectedFacility.shortLabel} Page
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="/pricing"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-transparent text-white font-bold text-sm border-2 border-white/40 hover:border-white transition-colors"
+                href="/signup?role=parent"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0A1628] text-white font-extrabold text-xs hover:bg-[#1B3461] transition-colors"
               >
-                View Tuition &amp; Plans
+                Parent Sign Up (Creates Student Dashboard)
               </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedFacility(null)}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Return to Campus Tour
+              </button>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      )}
 
-      <GradeDetailPanel grade={selectedGrade} onClose={handleCloseGrade} />
+      {/* Selected Student Study Home Drawer (Zero screen blur so 3D parcel stays crisp!) */}
+      {selectedPlot && (
+        <div
+          className="fixed inset-0 z-50 pointer-events-none flex items-end md:items-center md:justify-end p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="pointer-events-auto w-full max-w-[390px] rounded-3xl bg-[#F8F6F1] border-2 border-[#0A1628] p-6 shadow-[8px_8px_0_0_#0A1628]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white"
+                  style={{ backgroundColor: PLOT_STAGE_META[selectedPlot.stage].badgeColor }}
+                >
+                  <Home className="w-3 h-3" />
+                  {selectedPlot.district}
+                </span>
+                <h3
+                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+                  className="text-2xl font-bold text-[#0A1628] mt-2"
+                >
+                  {selectedPlot.label} — {selectedPlot.stageName}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPlot(null)}
+                aria-label="Close parcel details"
+                className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-[#334155] leading-relaxed mb-3">
+              {PLOT_STAGE_META[selectedPlot.stage].summary}
+            </p>
+            <div className="rounded-xl bg-white border border-[#0A1628]/12 p-3 text-xs space-y-1.5 mb-4">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#475569]">Coursework Milestone</span>
+                <span className="font-extrabold text-[#0A1628]">{selectedPlot.assignmentsRequired} Assignments</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#475569]">Access</span>
+                <span className="inline-flex items-center gap-1 font-extrabold text-[#0A1628]">
+                  {selectedPlot.isPrivate && <Lock className="w-3 h-3 text-amber-600" />}
+                  {selectedPlot.isPrivate ? 'Private Student Space' : 'Open Student Showcase'}
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <Link
+                href="/dash/student/garden"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628]"
+              >
+                Open Student Garden &amp; Home
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedPlot(null)}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Return to Campus Tour
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

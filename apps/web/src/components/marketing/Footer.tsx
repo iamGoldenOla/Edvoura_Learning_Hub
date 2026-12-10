@@ -29,7 +29,15 @@ const supportLinks = [
 
 export default function Footer() {
   return (
-    <footer className="bg-dark text-white">
+    <>
+      {/* Dedicated Edvoura Dispatch Section Above Footer */}
+      <section className="relative z-20 bg-[#0A1628] border-t border-white/10 py-10 sm:py-12">
+        <div className="marketing-container">
+          <NewsletterSubscription variant="footer" source="Global Dispatch Section" />
+        </div>
+      </section>
+
+      <footer className="relative z-20 bg-dark text-white border-t border-yellow/20">
       <div className="marketing-container py-12 md:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] lg:gap-8">
           <div className="lg:pr-8 lg:-ml-6 xl:-ml-8">
@@ -137,12 +145,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Global Newsletter Subscription */}
-        <div className="mt-12">
-          <NewsletterSubscription variant="footer" source="Global Footer" />
-        </div>
-
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-navy-light/30 pt-8 md:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-navy-light/30 pt-8 md:flex-row">
           <p className="text-xs text-grey">© {new Date().getFullYear()} Edvoura Learning Hub. All rights reserved.</p>
           <div className="flex items-center gap-4 text-xs text-grey">
             <Link href="/credits" className="hover:text-yellow transition-colors">
@@ -154,5 +157,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

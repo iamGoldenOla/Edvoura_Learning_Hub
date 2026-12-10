@@ -97,47 +97,45 @@ export default function GradeDetailPanel({ grade, onClose }: GradeDetailPanelPro
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end bg-[#060E1C]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 pointer-events-none flex items-end md:items-stretch md:justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="grade-panel-title"
-      onClick={onClose}
     >
       <div
-        className="w-full md:max-w-[500px] max-h-[90vh] md:max-h-none md:h-full overflow-y-auto bg-[#F7F8FC] border-t-4 md:border-t-0 md:border-l-4 border-[#060E1C] rounded-t-3xl md:rounded-none shadow-[-8px_0_0_0_#060E1C] flex flex-col"
+        className="pointer-events-auto w-full md:max-w-[430px] max-h-[82vh] md:max-h-none md:h-full overflow-y-auto bg-[#F8F6F1] border-t-2 md:border-t-0 md:border-l-2 border-[#0A1628] rounded-t-3xl md:rounded-none shadow-[-12px_0_40px_rgba(6,14,28,0.2)] flex flex-col"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Gemstone Header Strip */}
-        <div
-          className="sticky top-0 z-10 px-6 py-4 border-b-3 border-[#060E1C] flex items-start justify-between gap-4 bg-[#F7F8FC]"
-        >
+        <div className="sticky top-0 z-10 px-6 py-5 border-b border-[#0A1628]/12 flex items-start justify-between gap-4 bg-[#F8F6F1]">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span
-                className="inline-flex items-center px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white border-2 border-[#060E1C] rounded-md"
+                className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white rounded-full"
                 style={{ backgroundColor: grade.accentColor }}
               >
                 Grade {grade.gradeNumber}
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#060E1C]/70">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A1628]/65">
                 {grade.wing} Wing · {grade.ageRange}
               </span>
             </div>
             <h2
               id="grade-panel-title"
-              className="text-2xl font-black tracking-tight text-[#060E1C]"
+              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1628]"
             >
-              {grade.gemstoneName}
+              {grade.gemstoneName} Building
             </h2>
-            <p className="text-sm font-medium text-[#060E1C]/75 mt-0.5">{grade.tagline}</p>
+            <p className="text-sm font-medium text-[#334155] mt-1">{grade.tagline}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close grade details"
-            className="shrink-0 w-10 h-10 rounded-xl bg-white border-2 border-[#060E1C] shadow-[2px_2px_0_0_#060E1C] flex items-center justify-center text-[#060E1C] hover:bg-[#F5C518] transition-colors cursor-pointer"
+            className="shrink-0 w-9 h-9 rounded-full bg-white border border-[#0A1628]/15 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -266,24 +264,32 @@ export default function GradeDetailPanel({ grade, onClose }: GradeDetailPanelPro
         </div>
 
         {/* Sticky Footer CTAs */}
-        <div className="sticky bottom-0 z-10 p-5 bg-[#F7F8FC] border-t-3 border-[#060E1C] space-y-2.5">
-          <p className="text-[11px] font-bold text-[#060E1C]/65">
-            Signed-in students enter their authorized grade dashboard directly; visitors can sign in or enrol.
+        <div className="sticky bottom-0 z-10 p-5 bg-[#F8F6F1] border-t border-[#0A1628]/12 space-y-2.5">
+          <p className="text-[11px] font-semibold text-[#475569]">
+            Parents signing up automatically create their child&apos;s Grade {grade.gradeNumber} Student Dashboard.
           </p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col gap-2">
             <Link
-              href={getGradeDestinationRoute(grade.gradeNumber)}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#060E1C] font-black text-sm border-2 border-[#060E1C] shadow-[4px_4px_0_0_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#060E1C] transition-all text-center"
+              href={`/campus/${grade.id}`}
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all text-center"
             >
-              Enter Grade {grade.gradeNumber} Classroom
+              Open Grade {grade.gradeNumber} Building Page
               <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
-            <Link
-              href="/signup"
-              className="inline-flex items-center justify-center px-4 py-3.5 rounded-xl bg-white text-[#060E1C] font-bold text-sm border-2 border-[#060E1C] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#060E1C] hover:text-white transition-colors text-center"
-            >
-              Enrol
-            </Link>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href={`/signup?role=parent&grade=${grade.gradeNumber}`}
+                className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#0A1628] text-white font-bold text-xs hover:bg-[#1B3461] transition-colors text-center"
+              >
+                Parent Sign Up
+              </Link>
+              <Link
+                href={getGradeDestinationRoute(grade.gradeNumber)}
+                className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white text-[#0A1628] font-bold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] transition-colors text-center"
+              >
+                Student Portal
+              </Link>
+            </div>
           </div>
         </div>
       </div>

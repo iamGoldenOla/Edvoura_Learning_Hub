@@ -1,6 +1,6 @@
-const CACHE_NAME = 'edvoura-shell-v2';
-const RUNTIME_CACHE = 'edvoura-runtime-v2';
-const QUIZ_CACHE = 'edvoura-quiz-v2';
+const CACHE_NAME = 'edvoura-shell-v3';
+const RUNTIME_CACHE = 'edvoura-runtime-v3';
+const QUIZ_CACHE = 'edvoura-quiz-v3';
 
 const CORE_STATIC_ASSETS = [
   '/',
@@ -122,16 +122,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static Assets (Three.js CDN, SVGs, Fonts, Sounds): Cache-first with network fallback
+  // 3. Static Media Assets (Three.js CDN, SVGs, Fonts, Sounds): Cache-first; scripts & styles stay network-first so updates reflect immediately
   if (
     url.hostname.includes('cdnjs.cloudflare.com') ||
     url.hostname.includes('jsdelivr.net') ||
     url.hostname.includes('unpkg.com') ||
     request.destination === 'image' ||
     request.destination === 'font' ||
-    request.destination === 'audio' ||
-    request.destination === 'script' ||
-    request.destination === 'style'
+    request.destination === 'audio'
   ) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
