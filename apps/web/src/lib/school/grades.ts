@@ -776,16 +776,28 @@ export const CAMPUS_FACULTY: CampusFacultyMember[] = [
     accentColor: '#F5C518',
   },
   {
-    id: 'tutor-richard-mary',
-    name: 'Richard Mary',
-    title: 'Academic Tutor',
-    department: 'Mathematics, Literacy & Guided Practice',
+    id: 'tutor-richard-omoniyi',
+    name: 'Richard Omoniyi',
+    title: 'Head of STEM & Quantitative Tutoring',
+    department: 'Mathematics, Sciences & Quantitative Reasoning',
     subjects: [
       'Mathematics & Quantitative Reasoning',
-      'English Literacy & Structured Writing',
-      'Homework Coaching & Exam Readiness',
+      'Physics, Applied Sciences & Problem Solving',
+      'STEM Lab Coaching & Exam Readiness',
     ],
     accentColor: '#1D4ED8',
+  },
+  {
+    id: 'tutor-3plef',
+    name: '3plef',
+    title: 'Academic & Curriculum Tutor',
+    department: 'English Literacy, Digital Fluency & Guided Practice',
+    subjects: [
+      'English Literacy & Structured Writing',
+      'Coding, Interactive Games & Digital Fluency',
+      'Daily Guided Practice & Assessment Support',
+    ],
+    accentColor: '#059669',
   },
 ];
 
@@ -892,7 +904,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Elementary Mentors', 'STEM & Math Specialists', 'Exam & Language Coaches'],
     accentColor: '#7E22CE',
     route: '/campus/staff-quarters',
-    position: { x: -24, z: -2 },
+    position: { x: -21.5, z: -2 },
   },
   {
     id: 'library-centre',

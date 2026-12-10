@@ -8,8 +8,12 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
+  Gamepad2,
+  Glasses,
   GraduationCap,
+  MonitorPlay,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 import {
@@ -26,7 +30,7 @@ interface Classroom360TourProps {
   onClose: () => void;
 }
 
-type ClassroomHotspot = 'board' | 'library' | 'desk';
+type ClassroomHotspot = 'meet' | 'vr_games' | 'library' | 'desk';
 
 function createWoodFloorTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -96,58 +100,121 @@ function createWallPosterTexture(title: string, badge: string): THREE.CanvasText
   return tex;
 }
 
-function drawChalkboardCanvas(
+function drawSmartMeetScreenCanvas(
   canvas: HTMLCanvasElement,
   heading: string,
   subheading: string,
   bullets: string[],
   accentColor: string,
-  footerText = 'EDVOURA LEARNING HUB · CLICK CHALKBOARD TO TOGGLE MINI-LESSON',
+  footerText = 'GOOGLE MEET / WEBRTC LIVE CLASS · CLICK SCREEN TO TOGGLE WORKED DEMO',
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Classic deep green chalkboard
-  ctx.fillStyle = '#14382A';
+  // Modern 4K obsidian interactive smart display (replaces old chalkboard)
+  ctx.fillStyle = '#0B1528';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle chalk dust texture border
-  ctx.strokeStyle = '#9A6B3F';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(9, 9, canvas.width - 18, canvas.height - 18);
+  // Sleek titanium bezel
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
 
-  // Header strip
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(36, 36, 12, 68);
-
-  ctx.fillStyle = '#F5C518';
-  ctx.font = '800 30px system-ui, sans-serif';
-  ctx.fillText(heading.slice(0, 44), 64, 70);
-
-  ctx.fillStyle = '#E2E8F0';
-  ctx.font = '600 20px system-ui, sans-serif';
-  ctx.fillText(subheading.slice(0, 62), 64, 102);
-
-  // Divider line
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = 2;
+  // Google Meet / WebRTC Top Session Bar
+  ctx.fillStyle = '#111F38';
+  ctx.fillRect(14, 14, canvas.width - 28, 46);
+  ctx.fillStyle = '#22C55E';
   ctx.beginPath();
-  ctx.moveTo(42, 130);
-  ctx.lineTo(canvas.width - 42, 130);
-  ctx.stroke();
+  ctx.arc(40, 37, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('GOOGLE MEET · WEBRTC LIVE SMARTBOARD', 58, 42);
 
-  // Chalkboard bullets
-  ctx.font = '600 20px system-ui, sans-serif';
+  // Right status pill inside top bar
+  ctx.fillStyle = accentColor;
+  ctx.fillRect(canvas.width - 235, 22, 206, 30);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText('HD SCREEN SHARE + QUIZ', canvas.width - 220, 42);
+
+  // Shared Whiteboard Main Pane (Left 72%)
+  const paneX = 28;
+  const paneW = 684;
+  ctx.fillStyle = '#13233F';
+  ctx.fillRect(paneX, 72, paneW, 304);
+  ctx.strokeStyle = 'rgba(56,189,248,0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(paneX, 72, paneW, 304);
+
+  // Heading inside shared board
+  ctx.fillStyle = accentColor;
+  ctx.fillRect(paneX + 14, 86, 8, 50);
+  ctx.fillStyle = '#F5C518';
+  ctx.font = '800 24px system-ui, sans-serif';
+  ctx.fillText(heading.slice(0, 38), paneX + 34, 108);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = '600 16px system-ui, sans-serif';
+  ctx.fillText(subheading.slice(0, 56), paneX + 34, 134);
+
+  // Whiteboard bullets
+  ctx.font = '600 17px system-ui, sans-serif';
   bullets.slice(0, 5).forEach((line, idx) => {
-    ctx.fillStyle = '#F5C518';
-    ctx.fillText('•', 52, 178 + idx * 44);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillText('▸', paneX + 26, 174 + idx * 38);
     ctx.fillStyle = '#F8FAFC';
-    ctx.fillText(line.slice(0, 62), 80, 178 + idx * 44);
+    ctx.fillText(line.slice(0, 52), paneX + 48, 174 + idx * 38);
   });
 
-  ctx.fillStyle = 'rgba(245,197,24,0.88)';
-  ctx.font = '700 16px system-ui, sans-serif';
-  ctx.fillText(footerText, 48, canvas.height - 36);
+  // Google Meet Participant Video Tiles Column (Right 28%)
+  const tileX = 726;
+  const tileW = 270;
+  const speakers = [
+    { name: 'Akinola Olujobi', role: 'Director of Studies', badge: '#F5C518', shirt: '#1E3A8A' },
+    { name: 'Richard Omoniyi', role: 'Head of STEM · Math', badge: '#38BDF8', shirt: '#0F766E' },
+    { name: '3plef', role: 'Literacy & Digital Tutor', badge: '#4ADE80', shirt: '#6D28D9' },
+  ];
+  speakers.forEach((sp, i) => {
+    const ty = 72 + i * 104;
+    ctx.fillStyle = '#172A4A';
+    ctx.fillRect(tileX, ty, tileW, 96);
+    ctx.strokeStyle = i === 0 ? '#22C55E' : 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = i === 0 ? 3 : 1.5;
+    ctx.strokeRect(tileX, ty, tileW, 96);
+
+    // Stylized live camera avatar portrait inside tile
+    ctx.fillStyle = sp.shirt;
+    ctx.beginPath();
+    ctx.arc(tileX + 46, ty + 62, 22, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#8D5524';
+    ctx.beginPath();
+    ctx.arc(tileX + 46, ty + 36, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Name + live mic status
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(sp.name, tileX + 82, ty + 42);
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillText(sp.role, tileX + 82, ty + 62);
+    ctx.fillStyle = sp.badge;
+    ctx.fillRect(tileX + 82, ty + 72, 64, 15);
+    ctx.fillStyle = '#0A1628';
+    ctx.font = '800 10px system-ui, sans-serif';
+    ctx.fillText('LIVE CAM', tileX + 88, ty + 83);
+  });
+
+  // Bottom Interactive Toolbar Strip
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(14, canvas.height - 52, canvas.width - 28, 38);
+  ctx.fillStyle = '#F5C518';
+  ctx.font = '700 14px system-ui, sans-serif';
+  ctx.fillText(footerText, 30, canvas.height - 28);
+  ctx.fillStyle = '#38BDF8';
+  ctx.font = '700 13px system-ui, sans-serif';
+  ctx.fillText('VR LAB · MATHMOTION · GAMES', canvas.width - 245, canvas.height - 28);
 }
 
 export default function Classroom360Tour({
@@ -200,61 +267,61 @@ export default function Classroom360Tour({
 
     if (lessonActive) {
       if (complex.id === 'staff-quarters') {
-        drawChalkboardCanvas(
+        drawSmartMeetScreenCanvas(
           canvas,
-          'LIVE SESSION · AKINOLA OLUJOBI',
-          '1-on-1 Mastery Blueprint · Grades 1–12, IGCSE, WAEC & Adult',
+          'LIVE SESSION · AKINOLA, RICHARD & 3PLEF',
+          'Google Meet / WebRTC Mastery · 1-on-1 & Group Rooms',
           [
-            'Step 1: Diagnostic check (5 mins) to spot gaps fast',
-            'Step 2: Visual worked example on live whiteboard',
-            'Step 3: Guided practice problem + instant hints',
-            'Step 4: Post-class summary card sent to Parent Portal',
-            'Sessions from $20 · Flexible scheduling',
+            '1. Live Google Meet HD Video + Co-Annotation Whiteboard',
+            '2. 3D VR & MathMotion Visual Concept Simulation',
+            '3. Multiplayer Educational Quiz & Timed Challenges',
+            '4. Parent Portal Instant Progress & Recording Summary',
+            'Directed by Akinola Olujobi · Taught by Richard Omoniyi & 3plef',
           ],
           '#F5C518',
-          'LIVE MINI-LESSON ACTIVE · CLICK BOARD TO RETURN TO OVERVIEW',
+          'LIVE WEBRTC CLASSROOM DEMO · CLICK SCREEN FOR OVERVIEW',
         );
       } else if (activeGrade && activeGrade.gradeNumber <= 3) {
-        drawChalkboardCanvas(
+        drawSmartMeetScreenCanvas(
           canvas,
-          `MINI-LESSON · GRADE ${activeGrade.gradeNumber} (${activeGrade.gemstoneName})`,
-          'Visual Phonics & Fraction Discovery',
+          `WEBRTC CLASS · GRADE ${activeGrade.gradeNumber} (${activeGrade.gemstoneName})`,
+          'Phonics Games Arena + 3D Interactive Fractions',
           [
-            'Warm-Up: Blend sounds "br-ight" -> bright star!',
-            'Visual Sum: 1/4 pizza + 2/4 pizza = 3/4 shared',
-            'Think Question: How much is left for whole 4/4? (1/4!)',
-            'Sticker Reward: Complete 3 problems -> +10 Gems',
+            'Google Meet Warm-Up: Sound Blend "br-ight" -> Bright Star!',
+            'VR Object Drag: Combine 1/4 + 2/4 = 3/4 Interactive Pie',
+            'Mini-Game Challenge: Beat the clock for +10 Learning Gems',
+            'Tutor Coaching with Richard Omoniyi & 3plef',
           ],
           activeGrade.accentColor,
-          'LIVE MINI-LESSON ACTIVE · CLICK BOARD TO RETURN TO SYLLABUS',
+          'LIVE WEBRTC CLASSROOM DEMO · CLICK SCREEN FOR SYLLABUS',
         );
       } else if (activeGrade && activeGrade.gradeNumber <= 9) {
-        drawChalkboardCanvas(
+        drawSmartMeetScreenCanvas(
           canvas,
-          `MINI-LESSON · GRADE ${activeGrade.gradeNumber} (${activeGrade.gemstoneName})`,
-          'MathMotion™ Worked Linear & Geometry Proof',
+          `WEBRTC LAB · GRADE ${activeGrade.gradeNumber} (${activeGrade.gemstoneName})`,
+          'MathMotion™ 3D Proof + Multiplayer Quiz Duel',
           [
-            'Solve: 3(x + 4) = 27  -->  Divide both sides by 3',
-            'x + 4 = 9  -->  Subtract 4  -->  x = 5',
-            'Geometry Check: Area = 1/2 x base (8cm) x height (6cm) = 24 cm2',
-            '1-on-1 Coaching Available with Akinola Olujobi ($20)',
+            'Interactive Board: 3(x + 4) = 27 -> x = 5 with live graphing',
+            'VR Science & Anatomy: Inspect 3D Heart & Molecular Models',
+            'Multiplayer Quiz Arena: Group Competition & Coding Studio',
+            'Guided by Richard Omoniyi (STEM) & 3plef (Literacy & Code)',
           ],
           activeGrade.accentColor,
-          'LIVE MINI-LESSON ACTIVE · CLICK BOARD TO RETURN TO SYLLABUS',
+          'LIVE WEBRTC CLASSROOM DEMO · CLICK SCREEN FOR SYLLABUS',
         );
       } else {
-        drawChalkboardCanvas(
+        drawSmartMeetScreenCanvas(
           canvas,
           `LIVE DRILL · ${activeGrade ? `GRADE ${activeGrade.gradeNumber}` : complex.shortLabel}`,
-          'Exam Technique & Timed Past-Paper Breakdown',
+          'Google Meet Seminar + CBT Simulator + 3D STEM Lab',
           [
-            'Worked Formula: v = u + at  |  f(x) = x^2 - 5x + 6 = (x-2)(x-3)',
-            'Exam Strategy: Underline command verbs (Compare, Derive)',
-            'Timing Rule: 1.5 mins per mark + 5-min final audit',
-            'Book a 1-on-1 Mock Review with Akinola Olujobi ($20/session)',
+            'Worked Proof: v = u + at  |  f(x) = (x - 2)(x - 3)',
+            'Virtual Lab: Interactive Physics, Chemistry & Anatomy 3D',
+            'Assembly & Quiz Challenge: Group Logic & Soft Skills',
+            'Led by Director of Studies Akinola Olujobi, Richard Omoniyi & 3plef',
           ],
           activeGrade ? activeGrade.accentColor : complex.accentColor,
-          'LIVE MINI-LESSON ACTIVE · CLICK BOARD TO RETURN TO OVERVIEW',
+          'LIVE WEBRTC CLASSROOM DEMO · CLICK SCREEN FOR OVERVIEW',
         );
       }
       tex.needsUpdate = true;
@@ -262,30 +329,29 @@ export default function Classroom360Tour({
     }
 
     if (activeGrade) {
-      drawChalkboardCanvas(
+      drawSmartMeetScreenCanvas(
         canvas,
         `GRADE ${activeGrade.gradeNumber} · ${activeGrade.gemstoneName.toUpperCase()}`,
         `${activeGrade.wing} Wing · ${activeGrade.ageRange} — ${activeGrade.tagline}`,
-        activeGrade.subjects.map((s) => `Core Focus: ${s}`),
+        activeGrade.subjects.map((s) => `Core Track: ${s}`),
         activeGrade.accentColor,
       );
     } else if (complex.id === 'staff-quarters') {
-      const lead = CAMPUS_FACULTY[0];
-      drawChalkboardCanvas(
+      drawSmartMeetScreenCanvas(
         canvas,
         'STAFF QUARTERS & FACULTY HALL',
         complex.wingBadge,
         [
-          `Lead Educator: ${lead?.name ?? 'Akinola Olujobi'}`,
-          `Departments: ${lead?.subjects.join(' · ') ?? 'Grades 1–12 & Exam Prep'}`,
-          'Tracks: IGCSE · TOEFL · WAEC · NECO · JAMB',
-          'Continuing Study: Adult Literacy & Career Prep',
-          'Tutor Careers Open — Apply via Contact Page',
+          'Akinola Olujobi — Director of Studies & Founder',
+          'Richard Omoniyi — Head of STEM & Quantitative Tutoring',
+          '3plef — Academic & Curriculum Tutor (Literacy & Code)',
+          'Tracks: Grades 1–12 · IGCSE · TOEFL · WAEC · NECO · JAMB',
+          'Powered by Google Meet WebRTC, 3D VR Labs & Games',
         ],
         complex.accentColor,
       );
     } else {
-      drawChalkboardCanvas(
+      drawSmartMeetScreenCanvas(
         canvas,
         complex.name.toUpperCase(),
         complex.wingBadge,
@@ -400,29 +466,29 @@ export default function Classroom360Tour({
       }
     }
 
-    // Front Interactive Chalkboard (Hotspot: 'board')
+    // Front Interactive Google Meet / WebRTC 4K Smart Display (Hotspot: 'meet')
     const bCanvas = document.createElement('canvas');
     bCanvas.width = 1024;
     bCanvas.height = 440;
     boardCanvasRef.current = bCanvas;
     if (activeGrade) {
-      drawChalkboardCanvas(
+      drawSmartMeetScreenCanvas(
         bCanvas,
         `GRADE ${activeGrade.gradeNumber} · ${activeGrade.gemstoneName.toUpperCase()}`,
         `${activeGrade.wing} Wing · ${activeGrade.ageRange} — ${activeGrade.tagline}`,
-        activeGrade.subjects.map((s) => `Core Focus: ${s}`),
+        activeGrade.subjects.map((s) => `Core Track: ${s}`),
         activeGrade.accentColor,
       );
     } else if (complex.id === 'staff-quarters') {
-      drawChalkboardCanvas(
+      drawSmartMeetScreenCanvas(
         bCanvas,
         'STAFF QUARTERS & FACULTY LOUNGE',
         complex.wingBadge,
-        CAMPUS_FACULTY.slice(0, 5).map((t) => `${t.name} — ${t.department}`),
+        CAMPUS_FACULTY.slice(0, 5).map((t) => `${t.name} — ${t.title}`),
         complex.accentColor,
       );
     } else {
-      drawChalkboardCanvas(
+      drawSmartMeetScreenCanvas(
         bCanvas,
         complex.name.toUpperCase(),
         complex.wingBadge,
@@ -433,12 +499,15 @@ export default function Classroom360Tour({
     const bTex = track(new THREE.CanvasTexture(bCanvas));
     bTex.colorSpace = THREE.SRGBColorSpace;
     boardTextureRef.current = bTex;
+    // Camera bar above Smart Display (Google Meet HD Camera)
+    makeBox(0.95, 0.14, 0.18, darkNavyMat, 0, 3.06, -6.74, 'meet');
+    makeBox(0.14, 0.08, 0.2, track(new THREE.MeshBasicMaterial({ color: '#22c55e' })), 0, 3.06, -6.72, 'meet');
     const boardPlane = new THREE.Mesh(
       track(new THREE.PlaneGeometry(5.6, 2.25)),
       track(new THREE.MeshBasicMaterial({ map: bTex })),
     );
     boardPlane.position.set(0, 1.9, -6.76);
-    boardPlane.userData.hotspot = 'board';
+    boardPlane.userData.hotspot = 'meet';
     hotspotMeshes.push(boardPlane);
     scene.add(boardPlane);
 
@@ -476,7 +545,39 @@ export default function Classroom360Tour({
     globeGroup.add(globe, landBand, stand);
     scene.add(globeGroup);
 
-    // Student Oak Desks & Chairs (3 columns x 3 rows)
+    // Interactive 3D VR, Robotics & Games Pod (Front Right, Hotspot: 'vr_games')
+    const vrScreenMat = track(
+      new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0369a1', emissiveIntensity: 0.7, roughness: 0.2 }),
+    );
+    const vrHoloMat = track(
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.55, wireframe: true }),
+    );
+    makeBox(2.2, 0.08, 1.0, darkNavyMat, 3.65, 0.78, -4.9, 'vr_games');
+    makeBox(0.14, 0.74, 0.86, metalMat, 2.7, 0.37, -4.9, 'vr_games');
+    makeBox(0.14, 0.74, 0.86, metalMat, 4.6, 0.37, -4.9, 'vr_games');
+    // Curved VR Arcade / Science Dual Displays
+    makeBox(0.95, 0.62, 0.06, darkNavyMat, 3.15, 1.18, -5.25, 'vr_games');
+    makeBox(0.86, 0.52, 0.07, vrScreenMat, 3.15, 1.18, -5.23, 'vr_games');
+    makeBox(0.95, 0.62, 0.06, darkNavyMat, 4.18, 1.18, -5.25, 'vr_games');
+    makeBox(0.86, 0.52, 0.07, vrScreenMat, 4.18, 1.18, -5.23, 'vr_games');
+    // Floating Rotating Holographic VR Polyhedron & Atom Rings
+    const vrPodGroup = new THREE.Group();
+    vrPodGroup.position.set(3.65, 1.48, -4.75);
+    const vrCore = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.24, 0)), vrHoloMat);
+    vrCore.userData.hotspot = 'vr_games';
+    hotspotMeshes.push(vrCore);
+    const vrRing = new THREE.Mesh(
+      track(new THREE.TorusGeometry(0.34, 0.025, 8, 28)),
+      track(new THREE.MeshBasicMaterial({ color: '#f5c518' })),
+    );
+    vrRing.rotation.x = Math.PI / 3;
+    vrPodGroup.add(vrCore, vrRing);
+    scene.add(vrPodGroup);
+
+    // Student Oak Desks, Chairs & Open Digital Learning Tablets (3 columns x 3 rows)
+    const studentScreenMat = track(
+      new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.45, roughness: 0.25 }),
+    );
     for (const rz of [-2.4, 0.2, 2.8]) {
       for (const cx of [-3.2, 0, 3.2]) {
         makeBox(1.5, 0.07, 0.82, oakMat, cx, 0.74, rz);
@@ -487,7 +588,9 @@ export default function Classroom360Tour({
         }
         makeBox(0.62, 0.06, 0.58, oakMat, cx, 0.44, rz + 0.68);
         makeBox(0.62, 0.46, 0.06, oakMat, cx, 0.69, rz + 0.94);
-        makeBox(0.38, 0.03, 0.28, lightPanelMat, cx - 0.1, 0.79, rz);
+        // Student laptop base + lit screen
+        makeBox(0.42, 0.03, 0.28, metalMat, cx, 0.79, rz);
+        makeBox(0.4, 0.24, 0.025, studentScreenMat, cx, 0.91, rz - 0.13);
       }
     }
 
@@ -578,7 +681,7 @@ export default function Classroom360Tour({
         const hit = pickHotspot(e.clientX, e.clientY);
         if (hit) {
           setActiveHotspot(hit);
-          if (hit === 'board') {
+          if (hit === 'meet') {
             setLessonActive((v) => !v);
           }
         }
@@ -622,6 +725,7 @@ export default function Classroom360Tour({
       const lookZ = camera.position.z - Math.cos(curYaw) * Math.cos(curPitch) * 6;
       camera.lookAt(lookX, lookY, lookZ);
       globeGroup.rotation.y += dt * 0.45;
+      vrPodGroup.rotation.y += dt * 0.9;
 
       renderer.render(scene, camera);
       rafId = window.requestAnimationFrame(animate);
@@ -673,7 +777,7 @@ export default function Classroom360Tour({
         </button>
         <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/94 text-[#0A1628] text-[11px] font-bold border border-[#0A1628]/15 shadow-md">
           <Compass className="w-3.5 h-3.5 text-[#1D4ED8]" />
-          360° Interior · Drag to look · Click Chalkboard, Bookshelf or Globe
+          360° Smart Class · Drag to look · Click Google Meet Screen, VR Lab, Library or Desk
         </span>
       </div>
 
@@ -714,23 +818,39 @@ export default function Classroom360Tour({
         {/* Interactive Classroom Hotspots Bar */}
         <div className="rounded-2xl bg-white/90 border border-[#0A1628]/12 p-2.5 space-y-2">
           <p className="text-[10px] font-black uppercase tracking-wider text-[#475569]">
-            Interactive Room Hotspots (Click in 3D or Below)
+            Inspect Vital Classroom Technology (3D or Below)
           </p>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => {
-                setActiveHotspot('board');
+                setActiveHotspot('meet');
                 setLessonActive((v) => !v);
                 lookYawSetterRef.current?.(0, -0.02);
               }}
-              className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer ${
-                lessonActive || activeHotspot === 'board'
-                  ? 'bg-[#14382A] text-[#F5C518] border-[#14382A]'
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                lessonActive || activeHotspot === 'meet'
+                  ? 'bg-[#0B1528] text-[#F5C518] border-[#0B1528]'
                   : 'bg-[#F8F6F1] text-[#0A1628] border-[#0A1628]/15 hover:border-[#0A1628]'
               }`}
             >
-              {lessonActive ? 'Overview' : 'Mini-Lesson'}
+              <Video className="w-3.5 h-3.5" />
+              {lessonActive ? 'Meet Overview' : 'Google Meet Demo'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveHotspot('vr_games');
+                lookYawSetterRef.current?.(0.58, -0.04);
+              }}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                activeHotspot === 'vr_games'
+                  ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                  : 'bg-[#F8F6F1] text-[#0A1628] border-[#0A1628]/15 hover:border-[#0A1628]'
+              }`}
+            >
+              <Glasses className="w-3.5 h-3.5" />
+              3D VR &amp; Games
             </button>
             <button
               type="button"
@@ -738,13 +858,14 @@ export default function Classroom360Tour({
                 setActiveHotspot('library');
                 lookYawSetterRef.current?.(-1.25, -0.05);
               }}
-              className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeHotspot === 'library'
                   ? 'bg-[#0A1628] text-[#F5C518] border-[#0A1628]'
                   : 'bg-[#F8F6F1] text-[#0A1628] border-[#0A1628]/15 hover:border-[#0A1628]'
               }`}
             >
-              Library Shelf
+              <BookOpen className="w-3.5 h-3.5" />
+              Books &amp; LexiCore
             </button>
             <button
               type="button"
@@ -752,41 +873,63 @@ export default function Classroom360Tour({
                 setActiveHotspot('desk');
                 lookYawSetterRef.current?.(-0.32, -0.08);
               }}
-              className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeHotspot === 'desk'
                   ? 'bg-[#F5C518] text-[#0A1628] border-[#0A1628]'
                   : 'bg-[#F8F6F1] text-[#0A1628] border-[#0A1628]/15 hover:border-[#0A1628]'
               }`}
             >
-              Tutor Desk
+              <Users className="w-3.5 h-3.5" />
+              Faculty Desk
             </button>
           </div>
 
-          {activeHotspot === 'board' && (
-            <div className="p-2.5 rounded-xl bg-[#14382A] text-white text-xs space-y-1">
+          {activeHotspot === 'meet' && (
+            <div className="p-2.5 rounded-xl bg-[#0B1528] text-white text-xs space-y-1.5">
               <strong className="block text-[#F5C518]">
-                {lessonActive ? 'Live Sample Lesson Shown on Chalkboard' : 'Classroom Syllabus Overview Active'}
+                {lessonActive ? 'Live Google Meet / WebRTC Class Preview Active' : 'Interactive Google Meet & WebRTC Smart Display'}
               </strong>
               <p className="text-[11px] text-white/85">
-                {lessonActive
-                  ? 'Look straight ahead at the green chalkboard to inspect a live worked problem from this track.'
-                  : 'Click "Mini-Lesson" above or tap the green board directly to preview an interactive worked problem.'}
+                Every Edvoura lesson runs over HD Google Meet &amp; integrated WebRTC live classrooms with interactive digital whiteboards, co-annotation, and recordings — no chalkboards needed.
               </p>
+              <Link href="/dash/student/live" className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#38BDF8] hover:underline">
+                Preview Live Classroom Suite →
+              </Link>
+            </div>
+          )}
+
+          {activeHotspot === 'vr_games' && (
+            <div className="p-2.5 rounded-xl bg-[#EFF6FF] border border-[#0284C7]/30 text-xs space-y-1.5">
+              <strong className="block text-[#0A1628]">3D Virtual Labs, MathMotion™ &amp; Multiplayer Games</strong>
+              <p className="text-[11px] text-[#334155]">
+                Look right at the glowing kiosk to inspect hands-on 3D Science/Anatomy labs, MathMotion proofs, Coding Studio, and multiplayer quiz competitions.
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                <Link href="/dash/student/3d-lab" className="text-[11px] font-extrabold text-[#0284C7] hover:underline">
+                  3D &amp; VR Lab →
+                </Link>
+                <Link href="/dash/student/games" className="text-[11px] font-extrabold text-[#7E22CE] hover:underline">
+                  Games Arena →
+                </Link>
+                <Link href="/math-studio" className="text-[11px] font-extrabold text-[#0A1628] hover:underline">
+                  MathMotion™ →
+                </Link>
+              </div>
             </div>
           )}
 
           {activeHotspot === 'library' && (
             <div className="p-2.5 rounded-xl bg-[#EEF2FF] border border-[#4F46E5]/25 text-xs space-y-1.5">
-              <strong className="block text-[#0A1628]">Classroom Bookshelf &amp; LexiCore™ Atlas</strong>
+              <strong className="block text-[#0A1628]">Classroom Bookshelf, Storybooks &amp; LexiCore™ Atlas</strong>
               <p className="text-[11px] text-[#334155]">
-                Explore 7,298 illustrated vocabulary words and 1,860+ structured K–12 &amp; Exam Prep modules.
+                Explore 7,298 illustrated vocabulary words, read-aloud storybooks, and 1,860+ K–12 &amp; Exam Prep modules.
               </p>
-              <div className="flex items-center gap-2 pt-0.5">
+              <div className="flex items-center gap-2.5 pt-0.5">
                 <Link href="/vocabulary" className="text-[11px] font-extrabold text-[#1D4ED8] hover:underline">
                   Open Word Atlas →
                 </Link>
-                <Link href="/roadmap" className="text-[11px] font-extrabold text-[#0A1628] hover:underline">
-                  Curriculum Matrix →
+                <Link href="/dash/student/library" className="text-[11px] font-extrabold text-[#0F766E] hover:underline">
+                  Storybook Library →
                 </Link>
               </div>
             </div>
@@ -794,9 +937,9 @@ export default function Classroom360Tour({
 
           {activeHotspot === 'desk' && (
             <div className="p-2.5 rounded-xl bg-[#FEF9C3] border border-[#0A1628]/20 text-xs space-y-1.5">
-              <strong className="block text-[#0A1628]">Book 1-on-1 Session with Akinola Olujobi</strong>
+              <strong className="block text-[#0A1628]">Directed by Akinola Olujobi · Taught by Richard Omoniyi &amp; 3plef</strong>
               <p className="text-[11px] text-[#334155]">
-                Lead Educator &amp; Founder · Sessions start at $20/session with live diagnostic feedback for parents.
+                1-on-1 &amp; Group coaching options from $20/session with live diagnostic feedback for parents.
               </p>
               <div className="flex items-center gap-2 pt-0.5">
                 <Link href="/contact" className="text-[11px] font-extrabold text-[#0A1628] underline">
@@ -805,6 +948,43 @@ export default function Classroom360Tour({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Vital Edvoura Learning Products Showcase (Always Visible Inside Tour) */}
+        <div className="rounded-2xl bg-[#0A1628] text-white p-3 space-y-2 border border-[#0A1628]">
+          <p className="text-[10px] font-black uppercase tracking-wider text-[#F5C518]">
+            Inside Every Edvoura Classroom (No Chalkboards — Live Tech)
+          </p>
+          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+            <Link
+              href="/dash/student/live"
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition-colors"
+            >
+              <MonitorPlay className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+              <span>Google Meet / WebRTC</span>
+            </Link>
+            <Link
+              href="/dash/student/3d-lab"
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition-colors"
+            >
+              <Glasses className="w-3.5 h-3.5 text-[#F5C518] shrink-0" />
+              <span>3D &amp; VR Science Lab</span>
+            </Link>
+            <Link
+              href="/dash/student/games"
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition-colors"
+            >
+              <Gamepad2 className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
+              <span>VR &amp; Quiz Games</span>
+            </Link>
+            <Link
+              href="/anatomy-lab"
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
+              <span>Anatomy &amp; MathMotion</span>
+            </Link>
+          </div>
         </div>
 
         {/* Class Rooms Selector inside Multi-Grade Complexes (Elementary 1-6, Junior 7-9, Senior 10-12) */}

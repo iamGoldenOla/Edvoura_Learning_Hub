@@ -592,6 +592,52 @@ export default function SchoolBackdrop3D({
     makeMesh(scene, new THREE.BoxGeometry(30, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(-20, 0.2, 40.3);
     makeMesh(scene, new THREE.BoxGeometry(30, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(20, 0.2, 40.3);
 
+    // Architectural Limestone & Dark-Steel Perimeter Safety Wall / Bollard Barricade
+    // Separates the walkable campus safely from perimeter vehicle boulevards while keeping clear gate/cul-de-sac openings
+    const perimeterWallSpecs: Array<[number, number, number, number]> = [
+      // South perimeter facing Front Boulevard (leaves Main Gate [-5.6, +5.6] and East Parking Bay [9.8, 26.2] open)
+      [-18.0, 33.1, 24.4, 0.48],
+      [7.7, 33.1, 4.0, 0.48],
+      [28.4, 33.1, 4.4, 0.48],
+      // North perimeter facing North Collector Road (z = -44.6)
+      [0, -44.6, 61.0, 0.48],
+      // West perimeter facing West Boulevard (x = -30.5, open across West Cul-de-Sac [26.8, 32.2])
+      [-30.5, -8.8, 0.48, 71.6],
+      // East perimeter facing East Boulevard (x = +30.5, open at East Drop-Off Gate [-5.5, +1.5])
+      [30.5, -25.0, 0.48, 39.2],
+      [30.5, 17.3, 0.48, 31.6],
+    ];
+    for (const [wx, wz, ww, wd] of perimeterWallSpecs) {
+      makeMesh(scene, new THREE.BoxGeometry(ww, 0.72, wd), warmStoneMat, { cast: false }).position.set(wx, 0.36, wz);
+      makeMesh(scene, new THREE.BoxGeometry(ww + 0.08, 0.12, wd + 0.08), darkSteelMat, { cast: false }).position.set(wx, 0.78, wz);
+    }
+    // Instanced Steel Safety Rail Posts & Illuminated Top Caps along Perimeter Wall
+    const bollardGeo = track(new THREE.CylinderGeometry(0.11, 0.13, 1.08, 8));
+    const bollardCapGeo = track(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 8));
+    const bollardInst = new THREE.InstancedMesh(bollardGeo, darkSteelMat, 80);
+    const bollardCapInst = new THREE.InstancedMesh(bollardCapGeo, goldMat, 80);
+    let bIdx = 0;
+    const addBollard = (bx: number, bz: number) => {
+      if (bIdx >= 80) return;
+      dummy.position.set(bx, 0.56, bz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bollardInst.setMatrixAt(bIdx, dummy.matrix);
+      dummy.position.set(bx, 1.12, bz);
+      dummy.updateMatrix();
+      bollardCapInst.setMatrixAt(bIdx, dummy.matrix);
+      bIdx++;
+    };
+    for (let x = -28; x <= -8; x += 4) addBollard(x, 33.1);
+    for (let x = -28; x <= 28; x += 5.6) addBollard(x, -44.6);
+    for (let z = -42; z <= 24; z += 5.5) addBollard(-30.5, z);
+    for (let z = -42; z <= -8; z += 5.6) addBollard(30.5, z);
+    for (let z = 4; z <= 31; z += 5.4) addBollard(30.5, z);
+    bollardInst.count = bIdx;
+    bollardCapInst.count = bIdx;
+    scene.add(bollardInst, bollardCapInst);
+
     // Visitor & Parent Drop-Off Parking Plaza (Front East Bay: x = 10..26, z = 31.5)
     makeMesh(scene, new THREE.BoxGeometry(16, 0.09, 5.6), roadMat, { cast: false }).position.set(18, 0.13, 31.2);
     for (let px = 11.5; px <= 24.5; px += 2.6) {
@@ -736,12 +782,16 @@ export default function SchoolBackdrop3D({
     gate.add(gateBanner);
     scene.add(gate);
 
-    // Helper: add classroom interior (desks + board) for Dollhouse Cutaway
+    // Helper: add classroom interior (desks + interactive digital Google Meet smart display) for Dollhouse Cutaway
     const addClassroomInterior = (parent: THREE.Group, accentColor: string) => {
       const interior = new THREE.Group();
-      const boardMat = track(new THREE.MeshLambertMaterial({ color: '#0f172a' }));
+      const boardFrameMat = track(new THREE.MeshLambertMaterial({ color: '#0f172a' }));
+      const liveScreenMat = track(
+        new THREE.MeshPhongMaterial({ color: '#0284c7', emissive: '#0369a1', emissiveIntensity: 0.45, shininess: 85 }),
+      );
       const deskMat = track(new THREE.MeshLambertMaterial({ color: accentColor }));
-      makeMesh(interior, new THREE.BoxGeometry(3.2, 1.1, 0.12), boardMat, { cast: false }).position.set(0, 1.35, -1.6);
+      makeMesh(interior, new THREE.BoxGeometry(3.35, 1.25, 0.1), boardFrameMat, { cast: false }).position.set(0, 1.35, -1.62);
+      makeMesh(interior, new THREE.BoxGeometry(3.1, 1.02, 0.14), liveScreenMat, { cast: false }).position.set(0, 1.35, -1.59);
       for (const [dx, dz] of [
         [-1.3, 0.2],
         [0, 0.2],
@@ -800,7 +850,7 @@ export default function SchoolBackdrop3D({
     addContactAO(scene, 25, 0.17, 12, 16, 12);
     addContactAO(scene, 24, 0.17, -24, 15, 12);
     addContactAO(scene, -16, 0.17, 23, 15, 11);
-    addContactAO(scene, -24, 0.17, -2, 15, 12);
+    addContactAO(scene, -21.5, 0.17, -2, 13.5, 11.5);
     addContactAO(scene, -22, 0.17, 12, 13, 10);
     addContactAO(scene, -12, 0.17, -32, 14, 14);
     addContactAO(scene, 12, 0.17, -32, 13, 10);
@@ -962,25 +1012,25 @@ export default function SchoolBackdrop3D({
       scene.add(waec);
     }
 
-    // F. STAFF QUARTERS & FACULTY HALL (-24, -2)
+    // F. STAFF QUARTERS & FACULTY HALL (-21.5, -2 — safely clear inside West Perimeter Wall at x = -30.5)
     {
       const cid = 'staff-quarters';
       const stf = new THREE.Group();
-      stf.position.set(-24, 0, -2);
-      makeMesh(stf, new THREE.BoxGeometry(11.2, 0.3, 8.2), warmStoneMat, { cast: false }).position.y = 0.15;
-      const body = makeMesh(stf, new THREE.BoxGeometry(9.8, 3.4, 6.0), warmWhiteMat, { complexId: cid });
+      stf.position.set(-21.5, 0, -2);
+      makeMesh(stf, new THREE.BoxGeometry(10.2, 0.3, 8.0), warmStoneMat, { cast: false }).position.y = 0.15;
+      const body = makeMesh(stf, new THREE.BoxGeometry(9.2, 3.4, 5.8), warmWhiteMat, { complexId: cid });
       body.position.y = 1.9;
       clickableMeshes.push(body);
-      makeMesh(stf, new THREE.BoxGeometry(8.4, 2.2, 6.15), glassMat, { complexId: cid }).position.y = 1.9;
-      for (const tx of [-3.2, 0, 3.2]) {
-        makeMesh(stf, new THREE.BoxGeometry(0.28, 3.4, 0.28), amberTimberMat).position.set(tx, 1.9, 3.12);
+      makeMesh(stf, new THREE.BoxGeometry(8.0, 2.2, 5.95), glassMat, { complexId: cid }).position.y = 1.9;
+      for (const tx of [-3.0, 0, 3.0]) {
+        makeMesh(stf, new THREE.BoxGeometry(0.28, 3.4, 0.28), amberTimberMat).position.set(tx, 1.9, 3.02);
       }
       const sRoof = new THREE.Group();
-      makeMesh(sRoof, new THREE.BoxGeometry(10.6, 0.24, 6.8), track(new THREE.MeshLambertMaterial({ color: '#7E22CE' }))).position.y = 3.72;
-      addRoofPitched(sRoof, 10.4, 1.25, 6.6, 3.84, terracottaMat);
+      makeMesh(sRoof, new THREE.BoxGeometry(10.0, 0.24, 6.6), track(new THREE.MeshLambertMaterial({ color: '#7E22CE' }))).position.y = 3.72;
+      addRoofPitched(sRoof, 9.8, 1.25, 6.4, 3.84, terracottaMat);
       stf.add(sRoof);
       roofCutawayMap.set(cid, { roofGroup: sRoof });
-      attachComplexSign(stf, cid, 'STAFF QUARTERS', 'DIRECTOR OF STUDIES & TUTORS', '#7E22CE', 0, 3.35, 3.22, 4.8);
+      attachComplexSign(stf, cid, 'STAFF QUARTERS', 'DIRECTOR OF STUDIES & TUTORS', '#7E22CE', 0, 3.35, 3.12, 4.8);
       scene.add(stf);
     }
 
