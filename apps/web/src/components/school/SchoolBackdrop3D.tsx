@@ -1516,7 +1516,7 @@ export default function SchoolBackdrop3D({
       const minZ = -28 + (i % 3) * 4;
       const maxZ = 28 - (i % 3) * 3;
       rig.root.position.set(laneX, 0.2, minZ + ((i * 7) % 30));
-      walkers.push({ ...rig, minZ, maxZ, speed: 1.85 + (i % 4) * 0.28, phase: i * 1.3 });
+      walkers.push({ ...rig, minZ, maxZ, speed: 1.2 + (i % 4) * 0.18, phase: i * 1.3 });
     }
 
     // Active students inside Gaming Arena & VR Lab + Quad clusters
@@ -1930,8 +1930,8 @@ export default function SchoolBackdrop3D({
         tmpLook.set(focusX + 2.4, 2.2, focusZ);
         tmpPos.set(focusX + (focusX < 0 ? 7.5 : -7.5), 8.2, focusZ + 12.5);
       } else if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 3000 && currentProgress < 0.045) {
-        // Seamless closed-loop aerial drone tour around all complexes when un-scrolled (~18s full campus orbit)
-        const tourT = (elapsed * 0.055) % 1;
+        // Seamless closed-loop aerial drone tour around all complexes when un-scrolled (~31s calm campus orbit)
+        const tourT = (elapsed * 0.032) % 1;
         desiredFov = 42 + baseMobileBoost;
         ambientCamSpline.getPointAt(tourT, tmpPos);
         ambientLookSpline.getPointAt(tourT, tmpLook);
@@ -1939,8 +1939,8 @@ export default function SchoolBackdrop3D({
         camSpline.getPointAt(currentProgress, tmpPos);
         lookSpline.getPointAt(currentProgress, tmpLook);
         if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 1500) {
-          tmpPos.x += Math.sin(elapsed * 0.42) * 1.6;
-          tmpPos.y += Math.cos(elapsed * 0.34) * 0.55;
+          tmpPos.x += Math.sin(elapsed * 0.25) * 1.1;
+          tmpPos.y += Math.cos(elapsed * 0.2) * 0.35;
         }
       }
 
@@ -1994,9 +1994,9 @@ export default function SchoolBackdrop3D({
         beaconRedMat.emissiveIntensity = 0.3 + pulse * 2.4;
 
         // Animated Pond Water Ripple + Sheen Pulse
-        const rScale = 0.8 + ((elapsed * 0.65) % 1) * 2.4;
+        const rScale = 0.8 + ((elapsed * 0.45) % 1) * 2.2;
         rippleRing.scale.set(rScale, rScale, 1);
-        waterShaderMat.emissiveIntensity = 0.2 + Math.sin(elapsed * 2.4) * 0.08;
+        waterShaderMat.emissiveIntensity = 0.2 + Math.sin(elapsed * 1.8) * 0.07;
 
         // LOD: skip limb animation in Macro birdseye/panorama
         const skipLimb = angleMode === 'birdseye' || angleMode === 'panorama';
@@ -2016,8 +2016,8 @@ export default function SchoolBackdrop3D({
         }
 
         // Smooth moving vehicles along perimeter roads
-        movingShuttle1.position.x = ((elapsed * 7.2 + 52) % 104) - 52;
-        movingCar.position.z = 35 - ((elapsed * 8.6) % 76);
+        movingShuttle1.position.x = ((elapsed * 4.5 + 52) % 104) - 52;
+        movingCar.position.z = 35 - ((elapsed * 5.2) % 76);
       }
 
       renderer.render(scene, camera);
