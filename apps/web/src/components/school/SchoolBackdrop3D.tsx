@@ -611,6 +611,9 @@ export default function SchoolBackdrop3D({
       makeMesh(scene, new THREE.BoxGeometry(ww, 0.72, wd), warmStoneMat, { cast: false }).position.set(wx, 0.36, wz);
       makeMesh(scene, new THREE.BoxGeometry(ww + 0.08, 0.12, wd + 0.08), darkSteelMat, { cast: false }).position.set(wx, 0.78, wz);
     }
+    // Shared scratch matrix object for instanced road markings & perimeter bollards
+    const dummy = new THREE.Object3D();
+
     // Instanced Steel Safety Rail Posts & Illuminated Top Caps along Perimeter Wall
     const bollardGeo = track(new THREE.CylinderGeometry(0.11, 0.13, 1.08, 8));
     const bollardCapGeo = track(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 8));
@@ -652,7 +655,6 @@ export default function SchoolBackdrop3D({
     const dashGeo = track(new THREE.BoxGeometry(0.24, 0.02, 2.2));
     const dashMat = track(new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
     const dashInst = new THREE.InstancedMesh(dashGeo, dashMat, 64);
-    const dummy = new THREE.Object3D();
     let dIdx = 0;
     for (let i = 0; i < 24; i++) {
       dummy.position.set(0, 0.17, 50 + i * 5);
