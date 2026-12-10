@@ -149,21 +149,24 @@ function createPitchTexture(): THREE.CanvasTexture {
 function createSignTexture(title: string, subtitle: string, bg: string, fg = '#FFFFFF', accent = '#F5C518'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
-  c.height = 112;
+  c.height = 120;
   const ctx = c.getContext('2d');
   if (ctx) {
+    // Hard Neo-Brutalist outer frame + crisp top accent bar
+    ctx.fillStyle = '#060E1C';
+    ctx.fillRect(0, 0, 512, 120);
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 112);
+    ctx.fillRect(6, 6, 496, 104);
     ctx.fillStyle = accent;
-    ctx.fillRect(0, 0, 512, 7);
+    ctx.fillRect(6, 6, 496, 12);
     ctx.fillStyle = fg;
-    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    ctx.font = '900 30px "Syne", "Arial Black", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, 256, 44);
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(title, 254, 54);
+    ctx.font = '800 17px "DM Sans", system-ui, sans-serif';
     ctx.fillStyle = '#F5C518';
-    ctx.fillText(subtitle, 256, 82);
+    ctx.fillText(subtitle, 254, 92);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -977,7 +980,7 @@ export default function SchoolBackdrop3D({
       addRoofPitched(sRoof, 10.4, 1.25, 6.6, 3.84, terracottaMat);
       stf.add(sRoof);
       roofCutawayMap.set(cid, { roofGroup: sRoof });
-      attachComplexSign(stf, cid, 'STAFF QUARTERS', 'LEAD EDUCATOR: AKINOLA OLUJOBI', '#7E22CE', 0, 3.35, 3.22, 4.8);
+      attachComplexSign(stf, cid, 'STAFF QUARTERS', 'DIRECTOR OF STUDIES & TUTORS', '#7E22CE', 0, 3.35, 3.22, 4.8);
       scene.add(stf);
     }
 
@@ -1357,30 +1360,90 @@ export default function SchoolBackdrop3D({
       scene.add(stakeInst);
     }
 
-    // I. ATHLETICS TRACK, PITCH & AQUATIC POOL (0, 0, -36)
+    // I. ATHLETICS TRACK, FOOTBALL PITCH, BASKETBALL COURT & AQUATIC DECK
     const sports = new THREE.Group();
-    sports.position.set(0, 0, -36);
+    sports.position.set(0, 0, -38.5);
     const trackSurface = makeMesh(
       sports,
-      new THREE.CylinderGeometry(8.6, 8.6, 0.12, 28),
+      new THREE.CylinderGeometry(8.6, 8.6, 0.12, 32),
       track(new THREE.MeshLambertMaterial({ color: '#c84b31' })),
       { cast: false, facilityId: 'sports-pitch' },
     );
-    trackSurface.scale.set(1.42, 1, 0.75);
+    trackSurface.scale.set(1.24, 1, 0.74);
     trackSurface.position.y = 0.14;
     clickableMeshes.push(trackSurface);
     const pitchTex = track(createPitchTexture());
     const pitch = makeMesh(
       sports,
-      new THREE.BoxGeometry(11.4, 0.14, 6.2),
+      new THREE.BoxGeometry(9.4, 0.14, 5.2),
       track(new THREE.MeshLambertMaterial({ map: pitchTex })),
       { cast: false, facilityId: 'sports-pitch' },
     );
-    pitch.position.y = 0.16;
+    pitch.position.y = 0.17;
     clickableMeshes.push(pitch);
-    makeMesh(sports, new THREE.BoxGeometry(5.2, 0.16, 3.2), warmStoneMat, { cast: false }).position.set(0, 0.16, 6.4);
-    makeMesh(sports, new THREE.BoxGeometry(4.4, 0.18, 2.4), waterShaderMat, { cast: false }).position.set(0, 0.18, 6.4);
+    // White Football Goalposts on East & West Pitch Ends
+    const goalPostMat = track(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+    for (const gx of [-4.55, 4.55]) {
+      makeMesh(sports, new THREE.BoxGeometry(0.1, 0.85, 0.1), goalPostMat).position.set(gx, 0.65, -0.85);
+      makeMesh(sports, new THREE.BoxGeometry(0.1, 0.85, 0.1), goalPostMat).position.set(gx, 0.65, 0.85);
+      makeMesh(sports, new THREE.BoxGeometry(0.1, 0.1, 1.8), goalPostMat).position.set(gx, 1.05, 0);
+    }
+    const soccerBall = makeMesh(
+      sports,
+      new THREE.SphereGeometry(0.16, 10, 10),
+      track(new THREE.MeshLambertMaterial({ color: '#f8fafc' })),
+    );
+    soccerBall.position.set(0, 0.4, 0);
     scene.add(sports);
+
+    // West Sports Apron Swimming Pool (-16.5, 0, -40.5)
+    makeMesh(scene, new THREE.BoxGeometry(5.2, 0.18, 3.4), warmStoneMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.16, -40.5);
+    makeMesh(scene, new THREE.BoxGeometry(4.4, 0.2, 2.5), waterShaderMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.18, -40.5);
+
+    // Campus Basketball Court (East Athletic Apron: 16.5, 0, -39.5)
+    const courtGroup = new THREE.Group();
+    courtGroup.position.set(16.5, 0, -39.5);
+    const courtPad = makeMesh(
+      courtGroup,
+      new THREE.BoxGeometry(7.8, 0.16, 4.8),
+      track(new THREE.MeshLambertMaterial({ color: '#1e3a8a' })),
+      { facilityId: 'basketball-court' },
+    );
+    courtPad.position.y = 0.14;
+    clickableMeshes.push(courtPad);
+    const courtSurface = makeMesh(
+      courtGroup,
+      new THREE.BoxGeometry(7.0, 0.18, 4.0),
+      track(new THREE.MeshLambertMaterial({ color: '#ea580c' })),
+      { facilityId: 'basketball-court' },
+    );
+    courtSurface.position.y = 0.16;
+    clickableMeshes.push(courtSurface);
+    makeMesh(courtGroup, new THREE.BoxGeometry(0.08, 0.19, 4.0), goalPostMat).position.set(0, 0.16, 0);
+    // Basketball Hoops & Backboards
+    const rimOrangeMat = track(new THREE.MeshLambertMaterial({ color: '#f97316' }));
+    for (const bx of [-3.35, 3.35]) {
+      const dir = bx < 0 ? 1 : -1;
+      makeMesh(courtGroup, new THREE.BoxGeometry(0.14, 1.9, 0.14), darkSteelMat).position.set(bx - dir * 0.25, 1.1, 0);
+      makeMesh(courtGroup, new THREE.BoxGeometry(0.1, 0.85, 1.3), goalPostMat, { facilityId: 'basketball-court' }).position.set(bx, 1.85, 0);
+      makeMesh(courtGroup, new THREE.TorusGeometry(0.2, 0.04, 8, 16), rimOrangeMat).position.set(bx + dir * 0.22, 1.62, 0);
+      courtGroup.children[courtGroup.children.length - 1].rotation.x = Math.PI / 2;
+    }
+    const basketballMesh = makeMesh(
+      courtGroup,
+      new THREE.SphereGeometry(0.16, 10, 10),
+      rimOrangeMat,
+    );
+    basketballMesh.position.set(0, 0.45, 0);
+    const bballSignTex = track(createSignTexture('BASKETBALL COURT', 'GAMES & PE', '#0A1628', '#FFFFFF', '#EA580C'));
+    const bballSign = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(2.8, 0.65)),
+      track(new THREE.MeshBasicMaterial({ map: bballSignTex })),
+    );
+    bballSign.position.set(0, 1.15, 2.55);
+    bballSign.userData.facilityId = 'basketball-court';
+    courtGroup.add(bballSign);
+    scene.add(courtGroup);
 
     // 6. INSTANCED TREES, STREETLAMPS & BENCHES (Ultra-Low Draw Calls)
     const treeCoords: Array<[number, number, number]> = [];
@@ -1459,23 +1522,31 @@ export default function SchoolBackdrop3D({
     const jacketColors = ['#1d4ed8', '#0f766e', '#b45309', '#7e22ce', '#be123c', '#0369a1'];
     const trouserMat = track(new THREE.MeshLambertMaterial({ color: '#1e293b' }));
 
-    const walkers: Array<{
+    type HumanRig = {
       root: THREE.Group;
       leftLeg: THREE.Object3D;
       rightLeg: THREE.Object3D;
       leftArm: THREE.Object3D;
       rightArm: THREE.Object3D;
-      minZ: number;
-      maxZ: number;
-      speed: number;
-      phase: number;
-    }> = [];
+    };
 
-    const createHuman = (i: number, isEducator = false) => {
+    const walkers: Array<
+      HumanRig & {
+        circuit: Array<[number, number]>;
+        segLengths: number[];
+        totalLen: number;
+        speed: number;
+        offset: number;
+      }
+    > = [];
+
+    const createHuman = (i: number, isEducator = false, customJacket?: string): HumanRig => {
       const root = new THREE.Group();
       const sMat = track(new THREE.MeshLambertMaterial({ color: skinColors[i % skinColors.length] }));
       const topMat = track(
-        new THREE.MeshLambertMaterial({ color: isEducator ? '#0f172a' : jacketColors[i % jacketColors.length] }),
+        new THREE.MeshLambertMaterial({
+          color: customJacket ?? (isEducator ? '#0f172a' : jacketColors[i % jacketColors.length]),
+        }),
       );
       root.scale.setScalar(isEducator ? 1.08 : 0.92 + (i % 3) * 0.06);
 
@@ -1510,16 +1581,118 @@ export default function SchoolBackdrop3D({
       return { root, leftLeg, rightLeg, leftArm, rightArm };
     };
 
-    for (let i = 0; i < 12; i++) {
-      const rig = createHuman(i, i % 4 === 0);
-      const laneX = ((i % 4) - 1.5) * 1.15;
-      const minZ = -28 + (i % 3) * 4;
-      const maxZ = 28 - (i % 3) * 3;
-      rig.root.position.set(laneX, 0.2, minZ + ((i * 7) % 30));
-      walkers.push({ ...rig, minZ, maxZ, speed: 1.2 + (i % 4) * 0.18, phase: i * 1.3 });
+    // Unidirectional obstacle-free pedestrian circuits (Zero head-on overlap, zero building/water walkthroughs)
+    const walkCircuits: Array<{ points: Array<[number, number]>; count: number; speed: number }> = [
+      {
+        // Circuit A: Central Promenade & Pond Bridge (right-hand dual lanes x = -0.75 south, x = +0.75 north, well inside 2.8m bridge & clear of walls)
+        points: [
+          [-0.75, -22],
+          [-0.75, 25],
+          [0.75, 25],
+          [0.75, -22],
+        ],
+        count: 6,
+        speed: 1.35,
+      },
+      {
+        // Circuit B: South Gate Forecourt Sidewalk (south of Elementary plinth, north of Boulevard curb)
+        points: [
+          [-8.5, 24.8],
+          [16.0, 24.8],
+          [16.0, 26.6],
+          [-8.5, 26.6],
+        ],
+        count: 4,
+        speed: 1.25,
+      },
+      {
+        // Circuit C: West Plaza Crosswalk Loop (between Adult Ed/Admin and Central Promenade, clear of every building)
+        points: [
+          [-3.4, 16.0],
+          [-14.5, 16.0],
+          [-14.5, 17.6],
+          [-3.4, 17.6],
+        ],
+        count: 4,
+        speed: 1.2,
+      },
+    ];
+
+    let walkerIdx = 0;
+    for (const cfg of walkCircuits) {
+      const segLengths: number[] = [];
+      let totalLen = 0;
+      for (let s = 0; s < cfg.points.length; s++) {
+        const [ax, az] = cfg.points[s];
+        const [bx, bz] = cfg.points[(s + 1) % cfg.points.length];
+        const len = Math.hypot(bx - ax, bz - az);
+        segLengths.push(len);
+        totalLen += len;
+      }
+      for (let k = 0; k < cfg.count; k++) {
+        const rig = createHuman(walkerIdx, walkerIdx % 5 === 0);
+        const offset = (k / cfg.count) * totalLen;
+        rig.root.position.set(cfg.points[0][0], 0.2, cfg.points[0][1]);
+        walkers.push({
+          ...rig,
+          circuit: cfg.points,
+          segLengths,
+          totalLen,
+          speed: cfg.speed,
+          offset,
+        });
+        walkerIdx++;
+      }
     }
 
-    // Active students inside Gaming Arena & VR Lab + Quad clusters
+    // Active Football Players (6), Track Runners (4), & Basketball Players (4)
+    const footballPlayers: Array<{ rig: HumanRig; baseX: number; baseZ: number; ampX: number; ampZ: number; phase: number }> = [];
+    for (let i = 0; i < 6; i++) {
+      const isTeamA = i < 3;
+      const rig = createHuman(i, false, isTeamA ? '#F5C518' : '#15803D');
+      rig.root.scale.setScalar(0.86);
+      const baseX = (isTeamA ? -2.0 : 2.0) + ((i % 3) - 1) * 0.7;
+      const baseZ = -38.5 + ((i % 3) - 1) * 1.4;
+      rig.root.position.set(baseX, 0.24, baseZ);
+      footballPlayers.push({
+        rig,
+        baseX,
+        baseZ,
+        ampX: 1.15,
+        ampZ: 0.7,
+        phase: i * 1.1,
+      });
+    }
+
+    const trackRunners: Array<{ rig: HumanRig; phase: number; speed: number }> = [];
+    for (let i = 0; i < 4; i++) {
+      const rig = createHuman(i + 2, false, i % 2 === 0 ? '#E11D48' : '#2563EB');
+      rig.root.scale.setScalar(0.86);
+      rig.root.position.set(0, 0.22, -38.5);
+      trackRunners.push({
+        rig,
+        phase: (i / 4) * Math.PI * 2,
+        speed: 0.36, // unified speed so runners never collide on the oval track
+      });
+    }
+
+    const basketballPlayers: Array<{ rig: HumanRig; baseX: number; baseZ: number; phase: number }> = [];
+    for (let i = 0; i < 4; i++) {
+      const isTeamA = i < 2;
+      const rig = createHuman(i + 4, false, isTeamA ? '#EA580C' : '#0EA5E9');
+      rig.root.scale.setScalar(0.86);
+      const baseX = 16.5 + (isTeamA ? -1.4 : 1.4);
+      const baseZ = -39.5 + (i % 2 === 0 ? -1.0 : 1.0);
+      rig.root.position.set(baseX, 0.24, baseZ);
+      basketballPlayers.push({
+        rig,
+        baseX,
+        baseZ,
+        phase: i * 1.45,
+      });
+    }
+
+    // Quad clusters safely standing off walkways
     for (const [cx, cz, ang] of [
       [-2.2, 5.2, 0.8], [-1.7, 5.8, -2.1], [2.4, 3.0, 2.2], [1.9, 2.4, -0.8],
       [-32, -21, 0], [-30, -23, 3.1], [31, -25, 1.2], [33, -27, -1.6],
@@ -1531,7 +1704,7 @@ export default function SchoolBackdrop3D({
 
     // OTS Explorer Avatar (walkable with WASD / Arrow keys or auto-tour)
     const explorerRig = createHuman(2, false);
-    explorerRig.root.position.set(0, 0.22, 22);
+    explorerRig.root.position.set(0.3, 0.22, 22);
     explorerRig.root.rotation.y = Math.PI;
     const keysPressed = new Set<string>();
     const onKeyDown = (e: KeyboardEvent) => keysPressed.add(e.key.toLowerCase());
@@ -1539,26 +1712,26 @@ export default function SchoolBackdrop3D({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
-    // 8. AUTOMATIC CINEMATIC STORY SPLINE (Balanced Framing + Responsive Glide)
+    // 8. CINEMATIC STORY SPLINE (Close Architectural Flythrough -> Ends Right at Golden-Hour Entrance Gate)
     const camSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-14, 24, 54),     // A: Arrival — High architectural 3/4 view showcasing L-Shape Elementary, U-Shape Junior, 3-Wing Brick Senior High & buses
-      new THREE.Vector3(6, 17.5, 34),     // B: Close-up across Elementary L-Wing, Senior Brick Hall & IGCSE Pavilion
-      new THREE.Vector3(-8, 16.5, 22),    // C: Junior U-Shaped Courtyard & Sports Track Overview
-      new THREE.Vector3(-10, 12.0, -4),   // D: Library Rotunda & Science Observatory
-      new THREE.Vector3(-6, 6.5, 16),     // E: Staff Quarters & Promenade Walkers
-      new THREE.Vector3(-10, 12.0, -14),  // F: Mid-Range Campus Programs
-      new THREE.Vector3(10, 16.0, -46),   // G: Admissions — Golden Hour Panorama
+      new THREE.Vector3(-11, 16.5, 45),   // A: Entry — Elementary L-Wing, Buses & Main Gate
+      new THREE.Vector3(13, 10.5, 24),    // B: Elementary Portico & IGCSE Prep Hall up close
+      new THREE.Vector3(-4, 9.8, 8),      // C: Junior School U-Wing Courtyard & Study Neighborhood
+      new THREE.Vector3(8, 10.5, -20),    // D: Grand Library, Science Lab, Football Pitch, Basketball & Track
+      new THREE.Vector3(-11, 9.2, 2),     // E: Staff Quarters, Admin Clock Tower & Senior High Brick Hall
+      new THREE.Vector3(8, 8.2, 24),      // F: Central Promenade, Walkers & School Buses heading toward Gates
+      new THREE.Vector3(0, 4.6, 48),      // G: Arrive right outside the Grand Edvoura Entrance Gate at Golden Hour
     ]);
     const lookSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(5, 1.5, 0),
-      new THREE.Vector3(8, 2.0, 2),
-      new THREE.Vector3(-14, 2.0, -12),
-      new THREE.Vector3(2, 2.2, -26),
-      new THREE.Vector3(-18, 2.0, 0),
-      new THREE.Vector3(4, 2.0, -20),
-      new THREE.Vector3(2, 2.2, -4),
+      new THREE.Vector3(3, 2.2, 12),
+      new THREE.Vector3(7, 2.8, 8),
+      new THREE.Vector3(-14, 2.5, -12),
+      new THREE.Vector3(2, 2.0, -36),
+      new THREE.Vector3(-21, 2.5, 2),
+      new THREE.Vector3(0, 2.2, 18),
+      new THREE.Vector3(0, 3.2, 30),
     ]);
-    const fovCurve = [42, 39, 40, 40, 46, 42, 44];
+    const fovCurve = [40, 37, 38, 38, 37, 38, 41];
 
     // Closed Seamless Aerial Drone Auto-Tour Spline (Sweeps gently around entire school grounds)
     const ambientCamSpline = new THREE.CatmullRomCurve3(
@@ -1780,16 +1953,35 @@ export default function SchoolBackdrop3D({
       'waec-prep',
       'adult-education',
       'staff-quarters',
+      'library-centre',
+      'science-lab',
+      'admin-hall',
     ];
-    const waypointConfigs = WAYPOINT_COMPLEX_IDS.map((cid) => complexMap.get(cid))
-      .filter((c): c is CampusComplex => Boolean(c))
-      .map((c) => ({
-        id: c.id,
-        label: c.shortLabel,
-        subtitle: c.wingBadge,
-        accentColor: c.accentColor,
-        anchor: new THREE.Vector3(c.position.x, c.id === 'senior-complex' ? 7.2 : 6.4, c.position.z),
-      }));
+    const waypointConfigs = [
+      ...WAYPOINT_COMPLEX_IDS.map((cid) => complexMap.get(cid))
+        .filter((c): c is CampusComplex => Boolean(c))
+        .map((c) => ({
+          id: c.id,
+          label: c.shortLabel,
+          subtitle: c.wingBadge,
+          accentColor: c.accentColor,
+          anchor: new THREE.Vector3(
+            c.position.x,
+            c.id === 'senior-complex' ? 6.6 : c.id === 'admin-hall' ? 8.6 : 5.6,
+            c.position.z,
+          ),
+        })),
+      ...['sports-pitch', 'basketball-court', 'gaming-arena', 'vr-lab']
+        .map((fid) => facilityMap.get(fid))
+        .filter((f): f is CampusFacility => Boolean(f))
+        .map((f) => ({
+          id: f.id,
+          label: f.shortLabel,
+          subtitle: f.category,
+          accentColor: f.accentColor,
+          anchor: new THREE.Vector3(f.position.x, f.id === 'sports-pitch' || f.id === 'basketball-court' ? 3.2 : 4.8, f.position.z),
+        })),
+    ];
 
     const animate = () => {
       if (disposed || paused) {
@@ -2001,17 +2193,80 @@ export default function SchoolBackdrop3D({
         // LOD: skip limb animation in Macro birdseye/panorama
         const skipLimb = angleMode === 'birdseye' || angleMode === 'panorama';
         for (const wkr of walkers) {
-          const span = wkr.maxZ - wkr.minZ;
-          const distWalked = (elapsed * wkr.speed + wkr.phase) % (span * 2);
-          const forward = distWalked <= span;
-          wkr.root.position.z = forward ? wkr.minZ + distWalked : wkr.maxZ - (distWalked - span);
-          wkr.root.rotation.y = forward ? 0 : Math.PI;
+          let rem = (wkr.offset + elapsed * wkr.speed) % wkr.totalLen;
+          let segIdx = 0;
+          while (segIdx < wkr.segLengths.length - 1 && rem > wkr.segLengths[segIdx]) {
+            rem -= wkr.segLengths[segIdx];
+            segIdx++;
+          }
+          const [ax, az] = wkr.circuit[segIdx];
+          const [bx, bz] = wkr.circuit[(segIdx + 1) % wkr.circuit.length];
+          const segLen = Math.max(wkr.segLengths[segIdx], 0.001);
+          const u = rem / segLen;
+          wkr.root.position.set(ax + (bx - ax) * u, 0.2, az + (bz - az) * u);
+          wkr.root.rotation.y = Math.atan2(bx - ax, bz - az);
           if (!skipLimb) {
-            const swing = Math.sin(elapsed * wkr.speed * 5.2 + wkr.phase) * 0.5;
+            const swing = Math.sin(elapsed * wkr.speed * 4.8 + wkr.offset) * 0.48;
             wkr.leftLeg.rotation.x = swing;
             wkr.rightLeg.rotation.x = -swing;
             wkr.leftArm.rotation.x = -swing * 0.7;
             wkr.rightArm.rotation.x = swing * 0.7;
+          }
+        }
+
+        // Football Players & Bouncing Soccer Ball
+        soccerBall.position.set(Math.sin(elapsed * 1.4) * 3.1, 0.36 + Math.abs(Math.sin(elapsed * 3.1)) * 0.22, Math.cos(elapsed * 0.9) * 1.4);
+        for (const fp of footballPlayers) {
+          const nx = fp.baseX + Math.sin(elapsed * 1.3 + fp.phase) * fp.ampX;
+          const nz = fp.baseZ + Math.cos(elapsed * 1.1 + fp.phase) * fp.ampZ;
+          const dx = Math.cos(elapsed * 1.3 + fp.phase) * fp.ampX;
+          const dz = -Math.sin(elapsed * 1.1 + fp.phase) * fp.ampZ;
+          fp.rig.root.position.set(nx, 0.24, nz);
+          fp.rig.root.rotation.y = Math.atan2(dx, dz);
+          if (!skipLimb) {
+            const sw = Math.sin(elapsed * 6.5 + fp.phase) * 0.55;
+            fp.rig.leftLeg.rotation.x = sw;
+            fp.rig.rightLeg.rotation.x = -sw;
+            fp.rig.leftArm.rotation.x = -sw * 0.75;
+            fp.rig.rightArm.rotation.x = sw * 0.75;
+          }
+        }
+
+        // Track Runners orbiting the red elliptical track lane
+        for (const tr of trackRunners) {
+          const ang = tr.phase + elapsed * tr.speed;
+          const rx = 9.4;
+          const rz = 5.4;
+          const px = Math.cos(ang) * rx;
+          const pz = -38.5 + Math.sin(ang) * rz;
+          const tx = -Math.sin(ang) * rx;
+          const tz = Math.cos(ang) * rz;
+          tr.rig.root.position.set(px, 0.22, pz);
+          tr.rig.root.rotation.y = Math.atan2(tx, tz);
+          if (!skipLimb) {
+            const sw = Math.sin(elapsed * 8.0 + tr.phase) * 0.65;
+            tr.rig.leftLeg.rotation.x = sw;
+            tr.rig.rightLeg.rotation.x = -sw;
+            tr.rig.leftArm.rotation.x = -sw * 0.8;
+            tr.rig.rightArm.rotation.x = sw * 0.8;
+          }
+        }
+
+        // Basketball Players & Bouncing Ball
+        basketballMesh.position.set(Math.sin(elapsed * 1.5) * 2.1, 0.4 + Math.abs(Math.sin(elapsed * 4.5)) * 0.65, Math.cos(elapsed * 1.2) * 1.1);
+        for (const bp of basketballPlayers) {
+          const nx = bp.baseX + Math.sin(elapsed * 1.4 + bp.phase) * 0.8;
+          const nz = bp.baseZ + Math.cos(elapsed * 1.2 + bp.phase) * 0.65;
+          const dx = Math.cos(elapsed * 1.4 + bp.phase);
+          const dz = -Math.sin(elapsed * 1.2 + bp.phase);
+          bp.rig.root.position.set(nx, 0.24, nz);
+          bp.rig.root.rotation.y = Math.atan2(dx, dz);
+          if (!skipLimb) {
+            const sw = Math.sin(elapsed * 5.8 + bp.phase) * 0.5;
+            bp.rig.leftLeg.rotation.x = sw;
+            bp.rig.rightLeg.rotation.x = -sw;
+            bp.rig.leftArm.rotation.x = -0.5 + sw * 0.4;
+            bp.rig.rightArm.rotation.x = -0.5 - sw * 0.4;
           }
         }
 

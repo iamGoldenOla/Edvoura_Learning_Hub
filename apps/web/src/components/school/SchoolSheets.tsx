@@ -167,11 +167,11 @@ function WaypointPinsLayer({
             className="pointer-events-auto absolute group flex flex-col items-center cursor-pointer focus:outline-none"
             title={`Fly to ${wp.label}`}
           >
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0A1628]/88 text-white text-[10px] font-extrabold tracking-wide border border-white/25 shadow-lg group-hover:bg-[#F5C518] group-hover:text-[#0A1628] group-hover:border-[#0A1628] transition-all whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: wp.accentColor }} />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F8F6F1] text-[#0A1628] font-heading text-[10px] font-black uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628] group-hover:bg-[#F5C518] group-hover:-translate-y-0.5 transition-all whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-sm border border-[#0A1628] shrink-0" style={{ backgroundColor: wp.accentColor }} />
               {wp.label}
             </span>
-            <span className="w-[1.5px] h-2.5 bg-[#0A1628]/70 group-hover:bg-[#F5C518]" />
+            <span className="w-[2px] h-2.5 bg-[#0A1628] group-hover:bg-[#F5C518]" />
           </button>
         ))}
     </div>
@@ -423,10 +423,26 @@ export default function SchoolSheets() {
     ? CAMPUS_COMPLEXES.find((c) => c.id === focusedComplexId) ?? null
     : null;
 
-  const focusAudienceComplex = useCallback((complexId: string | null) => {
-    setFocusedComplexId(complexId);
-    if (complexId && typeof window !== 'undefined' && window.scrollY > 260) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  const focusAudienceComplex = useCallback((id: string | null) => {
+    if (!id) {
+      setFocusedComplexId(null);
+      return;
+    }
+    const isComplex = CAMPUS_COMPLEXES.some((c) => c.id === id);
+    if (isComplex) {
+      setSelectedFacility(null);
+      setFocusedComplexId(id);
+      if (typeof window !== 'undefined' && window.scrollY > 260) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+    const fac = CAMPUS_FACILITIES.find((f) => f.id === id);
+    if (fac) {
+      setFocusedComplexId(null);
+      setSelectedGrade(null);
+      setSelectedPlot(null);
+      setSelectedFacility(fac);
     }
   }, []);
 
@@ -510,10 +526,10 @@ export default function SchoolSheets() {
         </div>
       )}
 
-      {/* 3D Projected Landmark Waypoint Pins (Isolated layer to avoid SchoolSheets re-renders) */}
+      {/* 3D Projected Neo-Brutalist Building Nameplates */}
       <WaypointPinsLayer
         registerSetter={registerWaypointSetter}
-        visible={hasWebGL && uiVisible && !pureView && activeChapter <= 1 && !focusedComplexId}
+        visible={hasWebGL && uiVisible && !pureView && !focusedComplexId}
         welcomeCollapsed={welcomeCollapsed}
         onFocusComplex={focusAudienceComplex}
       />
@@ -961,7 +977,7 @@ export default function SchoolSheets() {
                   <span className="block text-[11px] text-[#475569] mt-0.5 truncate">{complex.wingBadge}</span>
                 </button>
               ))}
-              {CAMPUS_FACILITIES.filter((f) => ['sports-pitch', 'gaming-arena', 'vr-lab', 'health-centre'].includes(f.id)).map((fac) => (
+              {CAMPUS_FACILITIES.filter((f) => ['sports-pitch', 'basketball-court', 'gaming-arena', 'vr-lab'].includes(f.id)).map((fac) => (
                 <Link
                   key={fac.id}
                   href={`/campus/${fac.id}`}
@@ -1100,22 +1116,24 @@ export default function SchoolSheets() {
           </div>
         </section>
 
-        {/* SECTION G — JOIN THE SCHOOL (GOLDEN DUSK) */}
+        {/* SECTION G — JOIN THE SCHOOL AT THE GOLDEN-HOUR GATES */}
         <section
           id="join"
           className="min-h-[94vh] flex items-end lg:items-center py-14 pb-20 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[460px] rounded-[28px] bg-[#0A1628]/96 border border-[#F5C518]/25 text-white p-6 sm:p-7 shadow-[0_24px_60px_rgba(6,14,28,0.35)]`}>
-            <Eyebrow label="Admissions & Enrolment" dark />
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[480px] rounded-[28px] bg-[#0A1628]/97 border-2 border-[#F5C518] text-white p-6 sm:p-7 shadow-[8px_8px_0_0_#F5C518]`}>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F5C518] text-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+              Arrived at the Edvoura Gates · Golden Hour
+            </div>
             <h2
               style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
               className="text-2xl sm:text-4xl font-bold text-white leading-[1.1]"
             >
-              Walk Through the Gates at Golden Hour.
+              Walk Through the Gates. Step Inside Your Account.
             </h2>
-            <p className="mt-2.5 text-sm text-white/80 leading-relaxed">
-              Start your student or adult learner account in minutes, compare tuition plans, or sign
-              into your Student, Parent, or Tutor dashboard.
+            <p className="mt-2.5 text-sm text-white/85 leading-relaxed">
+              Your tour arrives right at the Edvoura Entrance Gate. Sign up to create your Student
+              or Parent portal, launch the Games &amp; Sports Arena, or sign into your classroom.
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2.5">
@@ -1125,6 +1143,18 @@ export default function SchoolSheets() {
               >
                 Start Sign Up
                 <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/signup?role=parent"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs hover:bg-[#F5C518] transition-colors"
+              >
+                Parent Enrol
+              </Link>
+              <Link
+                href="/dash/student/games"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-[#F5C518]/50 text-[#F5C518] font-bold text-xs hover:bg-[#F5C518] hover:text-[#0A1628] transition-colors"
+              >
+                Student Games
               </Link>
               <Link
                 href="/pricing"
@@ -1239,9 +1269,20 @@ export default function SchoolSheets() {
             </div>
             <p className="text-sm text-[#334155] leading-relaxed mb-4">{selectedFacility.description}</p>
             <div className="flex flex-col gap-2.5">
+              {selectedFacility.route && selectedFacility.status === 'operational' && (
+                <Link
+                  href={selectedFacility.route}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628]"
+                >
+                  {selectedFacility.route === '/dash/student/games'
+                    ? 'Open Student Games Arena'
+                    : `Launch ${selectedFacility.shortLabel}`}
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
               <Link
                 href={`/campus/${selectedFacility.id}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628]"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] hover:bg-[#F5C518] transition-colors"
               >
                 Open {selectedFacility.shortLabel} Page
                 <ArrowRight className="w-4 h-4" />
