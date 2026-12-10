@@ -320,6 +320,7 @@ export default function SchoolBackdrop3D({
   const onHoverRef = useRef(onHoverTarget);
   const onScrollProgressRef = useRef(onScrollProgress);
   const onReadyRef = useRef(onReady);
+  const onWebGLErrorRef = useRef(onWebGLError);
   const resetOrbitRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -358,7 +359,8 @@ export default function SchoolBackdrop3D({
     onHoverRef.current = onHoverTarget;
     onScrollProgressRef.current = onScrollProgress;
     onReadyRef.current = onReady;
-  }, [onSelectComplex, onSelectGrade, onSelectFacility, onSelectPlot, onProjectWaypoints, onUserInteract, onHoverTarget, onScrollProgress, onReady]);
+    onWebGLErrorRef.current = onWebGLError;
+  }, [onSelectComplex, onSelectGrade, onSelectFacility, onSelectPlot, onProjectWaypoints, onUserInteract, onHoverTarget, onScrollProgress, onReady, onWebGLError]);
   useEffect(() => {
     isActiveRef.current = isActive;
     syncPlaybackRef.current?.();
@@ -376,7 +378,7 @@ export default function SchoolBackdrop3D({
         powerPreference: 'high-performance',
       });
     } catch {
-      onWebGLError?.();
+      onWebGLErrorRef.current?.();
       return;
     }
 
@@ -2119,7 +2121,7 @@ export default function SchoolBackdrop3D({
         container.removeChild(dom);
       }
     };
-  }, [onWebGLError]);
+  }, []);
 
   return <div ref={containerRef} aria-hidden="true" className="fixed inset-0 z-0 pointer-events-auto touch-pan-y" />;
 }

@@ -39,7 +39,15 @@ import {
   type StudentLandPlot,
 } from '@/lib/school/grades';
 import type { ProjectedWaypoint } from '@/components/school/SchoolBackdrop3D';
-const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), { ssr: false });
+const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
+  ssr: false,
+  loading: () => (
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 z-0 bg-gradient-to-b from-[#4085db] via-[#cbe4fb] to-[#8bc285]"
+    />
+  ),
+});
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
 import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
 import CampusDirectory from '@/components/school/CampusDirectory';
@@ -387,6 +395,20 @@ export default function SchoolSheets() {
     waypointSetterRef.current?.(wps);
   }, []);
 
+  const handleRevealStart = useCallback(() => setCurtainOpen(true), []);
+  const handleUserInteract = useCallback(() => setWelcomeCollapsed(true), []);
+  const handleSelectComplexFrom3D = useCallback((complex: CampusComplex) => {
+    setSelectedGrade(null);
+    setSelectedFacility(null);
+    setSelectedPlot(null);
+    setTourTarget({ complex });
+  }, []);
+  const handle3DReady = useCallback(() => setSceneReady(true), []);
+  const handleWebGLError = useCallback(() => {
+    setHasWebGL(false);
+    setSceneReady(true);
+  }, []);
+
   const handleScrollProgress = useCallback((progress: number) => {
     const idx = Math.min(CHAPTERS.length - 1, Math.floor(progress * CHAPTERS.length));
     if (idx !== lastChapterRef.current) {
@@ -445,7 +467,7 @@ export default function SchoolSheets() {
         isLite={!hasWebGL}
         reducedMotion={reducedMotion}
         sceneReady={sceneReady}
-        onRevealStart={() => setCurtainOpen(true)}
+        onRevealStart={handleRevealStart}
       />
 
       {/* Interactive 3D Campus Stage */}
@@ -461,25 +483,15 @@ export default function SchoolSheets() {
           isActive={isSceneActive && !tourTarget}
           reducedMotion={reducedMotion}
           onProjectWaypoints={handleProjectWaypoints}
-          onUserInteract={() => {
-            setWelcomeCollapsed(true);
-          }}
-          onSelectComplex={(complex) => {
-            setSelectedGrade(null);
-            setSelectedFacility(null);
-            setSelectedPlot(null);
-            setTourTarget({ complex });
-          }}
+          onUserInteract={handleUserInteract}
+          onSelectComplex={handleSelectComplexFrom3D}
           onSelectGrade={handleSelectGrade}
           onSelectFacility={handleSelectFacility}
           onSelectPlot={handleSelectPlot}
           onHoverTarget={handleHoverTarget}
           onScrollProgress={handleScrollProgress}
-          onReady={() => setSceneReady(true)}
-          onWebGLError={() => {
-            setHasWebGL(false);
-            setSceneReady(true);
-          }}
+          onReady={handle3DReady}
+          onWebGLError={handleWebGLError}
         />
       ) : hasWebGL ? (
         <div
@@ -700,12 +712,7 @@ export default function SchoolSheets() {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-          ) : hasWebGL ? (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-0 bg-gradient-to-b from-[#4085db] via-[#cbe4fb] to-[#8bc285]"
-        />
-      ) : (
+          ) : (
             <div
               className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto' : 'pointer-events-none'} ${focusedComplexId ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300 w-full max-w-[350px] rounded-[22px] bg-white/96 border border-[#0A1628]/12 p-4 sm:p-5 shadow-[0_18px_44px_rgba(10,22,40,0.14)]`}
             >
