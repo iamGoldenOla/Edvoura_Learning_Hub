@@ -29,6 +29,7 @@ import {
   Trophy,
   Tv,
   UserCircle2,
+  Users,
   Video,
   Volume2,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ const KNOWN_STUDENT_ROUTES = new Set([
   '/dash/student/3d-lab',
   '/dash/student/analytics',
   '/dash/student/anatomy-lab',
+  '/dash/student/assembly',
   '/dash/student/assignments',
   '/dash/student/homework',
   '/dash/student/badges',
@@ -67,6 +69,7 @@ const KNOWN_STUDENT_ROUTES = new Set([
   '/dash/student/vocabulary',
   '/dash/student/roadmap',
   '/dash/student/games',
+  '/dash/student/games/rooms',
   '/dash/student/games/current-affairs',
   '/dash/student/games/millionaire',
   '/dash/student/games/monopoly',
@@ -129,6 +132,8 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
         { href: '/dash/student/read', icon: BookOpen, label: 'Read' },
         { href: '/dash/student/stories', icon: PlayCircle, label: 'Stories' },
         { href: '/dash/student/games', icon: Gamepad2, label: 'Games' },
+        { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Rooms' },
+        { href: '/dash/student/assembly', icon: Sparkles, label: 'Assembly Hall' },
       ],
     },
     {
@@ -161,6 +166,8 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Practice',
       items: [
         { href: '/dash/student/games', icon: Gamepad2, label: 'Games' },
+        { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Rooms' },
+        { href: '/dash/student/assembly', icon: Sparkles, label: 'Assembly & Values' },
         { href: '/dash/student/quiz', icon: Sparkles, label: 'AI Study Hub' },
         { href: '/dash/student/flashcards', icon: Layers, label: 'Flashcards' },
         { href: '/dash/student/library', icon: Library, label: 'Library' },
@@ -210,6 +217,8 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Resources & Revision',
       items: [
         { href: '/dash/student/games', icon: Gamepad2, label: 'Educational Games' },
+        { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Game Rooms' },
+        { href: '/dash/student/assembly', icon: Sparkles, label: 'School Assembly' },
         { href: '/dash/student/notes', icon: NotebookPen, label: 'Notes' },
         { href: '/dash/student/library', icon: Library, label: 'Library' },
         { href: '/dash/student/videos', icon: MonitorPlay, label: 'Videos' },

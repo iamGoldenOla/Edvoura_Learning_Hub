@@ -4,6 +4,7 @@ import { createClient as createAdminSupabaseClient } from '@supabase/supabase-js
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { sendDirectEmail } from '@/lib/sendEmail'
+import { normalizeClassFormat } from '@/lib/school/classFormat'
 import { type FormState } from '../login/actions'
 
 function escapeHtml(value: string): string {
@@ -77,6 +78,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     const role = formData.get('role') as string
     const learnerBand = formData.get('learnerBand') as string
     const selectedGrade = formData.get('selectedGrade') as string
+    const classFormat = normalizeClassFormat(formData.get('classFormat'))
     const childrenCount = formData.get('childrenCount') as string
     const childName = formData.get('childName') as string
     const childGrade = formData.get('childGrade') as string
@@ -175,6 +177,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       learner_band: inferredLearnerBand,
       selected_grade: Number.isFinite(parsedGrade) ? parsedGrade : null,
       grade_level_code: gradeLevelCode,
+      class_format: classFormat,
       parent_children_count: role === 'parent' ? childrenCount || null : null,
       parent_child_name: role === 'parent' ? childName || null : null,
       parent_child_grade: role === 'parent' && Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,

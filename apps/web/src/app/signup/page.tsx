@@ -11,6 +11,11 @@ import {
   Video
 } from 'lucide-react';
 import { UniqueCodeVerificationGate } from '@/components/ui/UniqueCodeVerificationGate';
+import {
+  CLASS_FORMAT_OPTIONS,
+  normalizeClassFormat,
+  type ClassFormatPreference,
+} from '@/lib/school/classFormat';
 
 const roles = [
   { id: 'student', label: 'Student', desc: 'I want to learn and grow', icon: GraduationCap },
@@ -36,13 +41,24 @@ const createEmptyParentChild = (): ParentChildDraft => ({
 function SignupPageContent() {
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '';
+  const initialRoleParam = searchParams.get('role') ?? '';
+  const initialGradeParam = (searchParams.get('grade') ?? '').replace(/^grade_/i, '');
+  const initialFormatParam = searchParams.get('format') ?? '';
+  const validInitialRole = ['student', 'parent', 'tutor'].includes(initialRoleParam) ? initialRoleParam : '';
+  const validInitialGrade = studentGrades.some((g) => String(g) === initialGradeParam) ? initialGradeParam : '';
+
   const [step, setStep] = useState(1);
-  const [selectedRole, setSelectedRole] = useState('');
-  const [selectedGrade, setSelectedGrade] = useState('');
+  const [selectedRole, setSelectedRole] = useState(validInitialRole);
+  const [selectedGrade, setSelectedGrade] = useState(validInitialGrade);
+  const [classFormat, setClassFormat] = useState<ClassFormatPreference>(() =>
+    initialFormatParam ? normalizeClassFormat(initialFormatParam) : 'both',
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '' });
   const [parentChildrenCount, setParentChildrenCount] = useState(1);
-  const [parentChildren, setParentChildren] = useState<ParentChildDraft[]>([createEmptyParentChild()]);
+  const [parentChildren, setParentChildren] = useState<ParentChildDraft[]>([
+    { fullName: '', grade: validInitialGrade, email: '' },
+  ]);
   const [existingChildLinks, setExistingChildLinks] = useState<string[]>(['']);
   const [tutorType, setTutorType] = useState<'class_teacher' | 'subject_teacher' | 'both'>('class_teacher');
   const [tutorGrade, setTutorGrade] = useState<string>('grade_1');
@@ -314,6 +330,7 @@ function SignupPageContent() {
                 <input type="hidden" name="password" value={formData.password} />
                 <input type="hidden" name="learnerBand" value="" />
                 <input type="hidden" name="selectedGrade" value={selectedGrade} />
+                <input type="hidden" name="classFormat" value={classFormat} />
                 <input type="hidden" name="parentChildrenJson" value={JSON.stringify(parentChildren)} />
                 <input type="hidden" name="parentExistingChildEmailsJson" value={JSON.stringify(existingChildLinks)} />
                 <input type="hidden" name="childName" value={parentChildren[0]?.fullName ?? ''} />
@@ -343,6 +360,57 @@ function SignupPageContent() {
                     <p className="mt-2 text-xs text-grey">
                       Grades 1-3 = Explorer, 4-6 = Builder, 7-12 = Achiever.
                     </p>
+                  </div>
+                )}
+
+                {/* Class Format Selector: 1-on-1, Group, or Both (Every student unlocks School Assembly & Peer Game Rooms) */}
+                {(selectedRole === 'student' || selectedRole === 'parent' || selectedRole === 'tutor') && (
+                  <div className="mb-8 rounded-2xl border border-navy/15 bg-off-white/70 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-sm font-bold text-navy">
+                        {selectedRole === 'tutor' ? 'Teaching Format' : 'Preferred Class Format'}
+                      </label>
+                      <span className="inline-flex items-center rounded-full bg-yellow/25 px-2.5 py-0.5 text-[10px] font-bold text-navy">
+                        Includes School Assembly &amp; Peer Games
+                      </span>
+                    </div>
+                    <p className="text-xs text-grey">
+                      {selectedRole === 'tutor'
+                        ? 'Choose whether you run 1-on-1 coaching, group cohorts & assemblies, or both.'
+                        : 'All learners automatically access the School Assembly, Soft Skills Hall, and Key-Stage Peer Game Rooms.'}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {CLASS_FORMAT_OPTIONS.map((opt) => {
+                        const isSelected = classFormat === opt.id;
+                        const desc =
+                          selectedRole === 'parent'
+                            ? opt.parentDesc
+                            : selectedRole === 'tutor'
+                              ? opt.tutorDesc
+                              : opt.studentDesc;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setClassFormat(opt.id)}
+                            aria-pressed={isSelected}
+                            className={`rounded-xl border-2 p-3 text-left transition-all cursor-pointer ${
+                              isSelected
+                                ? 'border-yellow bg-yellow/15 shadow-sm'
+                                : 'border-grey-light bg-white hover:border-navy/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <span className="text-xs font-extrabold text-navy">{opt.label}</span>
+                            </div>
+                            <span className="inline-block rounded bg-navy/5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-navy/70 mb-1.5">
+                              {opt.badge}
+                            </span>
+                            <p className="text-[11px] text-grey leading-snug">{desc}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 

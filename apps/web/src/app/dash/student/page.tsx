@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import StudentBandClientWrapper from '@/components/dashboards/StudentBandClientWrapper';
 import { getBillingSummary, getStudentDashboardData, requireAppViewer, roleToDashboardPath } from '@/lib/app-context';
 import { buildFeedCountMapFromNotificationData } from '@/lib/dashboard/feedRules';
+import { normalizeClassFormat, type ClassFormatPreference } from '@/lib/school/classFormat';
 import { createClient } from '@/utils/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -45,13 +46,18 @@ export default async function StudentDashboard() {
   let dashboard;
   let billingSummary;
   let feedCounts: Record<string, number> = {};
+  let classFormat: ClassFormatPreference = 'both';
 
   try {
-    [dashboard, billingSummary] = await Promise.all([
+    const supabase = await createClient();
+    const [dashData, billingData, authData] = await Promise.all([
       getStudentDashboardData(viewer.accessToken),
       getBillingSummary(viewer.accessToken),
+      supabase.auth.getUser(),
     ]);
-    const supabase = await createClient();
+    dashboard = dashData;
+    billingSummary = billingData;
+    classFormat = normalizeClassFormat(authData.data.user?.user_metadata?.class_format);
     const { data: notifications = [] } = await supabase
       .from('notifications')
       .select('data')
@@ -100,6 +106,7 @@ export default async function StudentDashboard() {
       dashboard={dashboard}
       billingSummary={billingSummary}
       feedCounts={feedCounts}
+      classFormat={classFormat}
     />
   );
 }

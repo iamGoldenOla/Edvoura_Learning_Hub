@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Compass, Cog, Network, BookOpen, CheckCircle2, Clock3, Target, TrendingUp, Video, Sparkles, PlayCircle, Star, Flame, ArrowRight, Gamepad2, FileText, Zap, BookMarked, Tv, Folder, CircleDot, Globe, Award, UserCheck, Glasses } from 'lucide-react';
+import { Compass, Cog, Network, BookOpen, CheckCircle2, Clock3, Target, TrendingUp, Video, Sparkles, PlayCircle, Star, Flame, ArrowRight, Gamepad2, FileText, Zap, BookMarked, Tv, Folder, CircleDot, Globe, Award, UserCheck, Glasses, Users } from 'lucide-react';
 
 import { useBand } from './BandContext';
 import DashboardFeedWidget from './DashboardFeedWidget';
 import StudentLiveContentPanel from './StudentLiveContentPanel';
 import type { BillingSummary, StudentDashboardData } from '@/lib/app-context';
+import { getClassFormatMeta, type ClassFormatPreference } from '@/lib/school/classFormat';
 import { getFeedRulesForRole } from '@/lib/dashboard/feedRules';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
@@ -85,13 +86,16 @@ export default function StudentBandClientWrapper({
   dashboard,
   billingSummary,
   feedCounts = {},
+  classFormat = 'both',
 }: {
   dashboard: StudentDashboardData;
   billingSummary: BillingSummary;
   feedCounts?: Record<string, number>;
+  classFormat?: ClassFormatPreference;
 }) {
   const { band } = useBand();
   const copy = bandCopy[band];
+  const classFormatMeta = getClassFormatMeta(classFormat);
 
   const nextLesson = [...dashboard.upcomingLessons].sort(
     (left, right) => new Date(left.scheduledStartAt).getTime() - new Date(right.scheduledStartAt).getTime(),
@@ -196,6 +200,37 @@ export default function StudentBandClientWrapper({
 
         {/* 🗺️ VISUAL TOPIC MASTERY HEATMAP & SKILL MATRIX */}
         <StudentSkillHeatmap />
+
+        {/* Group School Assembly & Peer Game Rooms Banner */}
+        <div className="rounded-[24px] border-[3px] border-dark bg-[#0A1628] text-white p-5 sm:p-6 shadow-[6px_6px_0px_#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F5C518] px-2.5 py-0.5 text-[10px] font-black uppercase text-dark">
+                <Users className="h-3 w-3" /> School Assembly &amp; Peer Games
+              </span>
+              <span className="text-[10px] font-bold text-sky-300 uppercase tracking-wider">
+                Format: {classFormatMeta.label}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-bold text-slate-200">
+              Join weekly values &amp; soft-skills assembly, quiz competitions, and Key-Stage peer game rooms.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link
+              href="/dash/student/assembly"
+              className="rounded-xl border-2 border-dark bg-[#F5C518] px-4 py-2 text-xs font-black uppercase text-dark hover:bg-yellow-300"
+            >
+              Assembly Hall
+            </Link>
+            <Link
+              href="/dash/student/games/rooms"
+              className="rounded-xl border-2 border-white/30 bg-white/10 px-4 py-2 text-xs font-black uppercase text-white hover:bg-white/20"
+            >
+              Peer Game Rooms
+            </Link>
+          </div>
+        </div>
 
         {/* Quick Fun Links */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6 mb-4">
@@ -493,6 +528,37 @@ export default function StudentBandClientWrapper({
 
       {/* 🎒 EDVOURA OFFLINE BACKPACK */}
       <EdvouraOfflineBackpack grade={band === '4-6' ? 'grade-4' : 'grade-8'} region="NG" />
+
+      {/* Group School Assembly & Peer Game Rooms Banner */}
+      <div className="rounded-[24px] border-[3px] border-dark bg-[#0A1628] text-white p-5 sm:p-6 shadow-[6px_6px_0px_#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5C518] px-2.5 py-0.5 text-[10px] font-black uppercase text-dark">
+              <Users className="h-3 w-3" /> School Assembly &amp; Peer Games
+            </span>
+            <span className="text-[10px] font-bold text-sky-300 uppercase tracking-wider">
+              Format: {classFormatMeta.label}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm font-bold text-slate-200">
+            Open weekly soft skills &amp; morals assembly, inter-grade quizzes, and Key-Stage peer game rooms.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <Link
+            href="/dash/student/assembly"
+            className="rounded-xl border-2 border-dark bg-[#F5C518] px-4 py-2 text-xs font-black uppercase text-dark hover:bg-yellow-300"
+          >
+            Assembly Hall
+          </Link>
+          <Link
+            href="/dash/student/games/rooms"
+            className="rounded-xl border-2 border-white/30 bg-white/10 px-4 py-2 text-xs font-black uppercase text-white hover:bg-white/20"
+          >
+            Peer Game Rooms
+          </Link>
+        </div>
+      </div>
 
       <section className="grid grid-cols-1 gap-6 sm:gap-8 xl:grid-cols-12">
         <div className="space-y-6 sm:space-y-8 xl:col-span-8">

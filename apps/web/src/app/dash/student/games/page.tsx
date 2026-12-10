@@ -550,8 +550,44 @@ export default function GamesPage() {
           </div>
 
           <p style={{ color: '#000000', fontSize: '14px', margin: 0, fontWeight: 650, lineHeight: 1.5, opacity: 0.95 }}>
-            Interactive educational 3D games & rapid-fire speed math, tailored for peak grade performance!
+            Interactive educational 3D games &amp; rapid-fire speed math, tailored for peak grade performance!
           </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }}>
+            <button
+              type="button"
+              onClick={() => router.push('/dash/student/games/rooms')}
+              style={{
+                background: '#060E1C',
+                color: '#F5C518',
+                border: '2.5px solid #000000',
+                borderRadius: '12px',
+                padding: '9px 14px',
+                fontSize: '12px',
+                fontWeight: 900,
+                cursor: 'pointer',
+                boxShadow: '3px 3px 0px #FFFFFF',
+              }}
+            >
+              Peer Game Rooms ({activeKsInfo.keyStage}) →
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push('/dash/student/assembly')}
+              style={{
+                background: '#FFFFFF',
+                color: '#060E1C',
+                border: '2.5px solid #000000',
+                borderRadius: '12px',
+                padding: '9px 14px',
+                fontSize: '12px',
+                fontWeight: 900,
+                cursor: 'pointer',
+                boxShadow: '3px 3px 0px #000000',
+              }}
+            >
+              School Assembly &amp; Quiz Stage →
+            </button>
+          </div>
         </div>
 
         {/* Hero Stats Header */}
