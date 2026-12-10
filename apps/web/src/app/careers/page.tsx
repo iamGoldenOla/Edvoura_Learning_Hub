@@ -61,12 +61,17 @@ export default function CareersPage() {
     <div className="flex flex-col min-h-screen bg-off-white selection:bg-yellow selection:text-navy font-body">
       <Navbar />
 
-      {/* Hero (Parallax) */}
-      <section 
-        className="relative overflow-hidden border-b-8 border-navy bg-cover bg-center pb-16 pt-[104px] sm:pb-20 sm:pt-[120px] md:pb-28 md:pt-[150px] z-10 w-full"
-        style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1510172951991-856a654063f9?q=80&w=1974&auto=format&fit=crop")' }}
-      >
-        <div className="absolute inset-0 bg-navy/85 backdrop-blur-sm" />
+      {/* Hero — Architectural Heritage Campus Backdrop */}
+      <section className="relative overflow-hidden border-b-8 border-navy bg-[#0A1628] pb-16 pt-[104px] sm:pb-20 sm:pt-[120px] md:pb-28 md:pt-[150px] z-10 w-full">
+        <Image
+          src="/images/campus/campus-heritage-hall.jpg"
+          alt="Edvoura Architectural Heritage Hall overlooking the school green field"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0A1628]/85 via-[#0A1628]/78 to-[#0A1628]/92" />
         
         <div className="marketing-container relative z-10 pt-6 text-center w-full min-w-0">
           <div className="inline-block bg-white border-4 border-navy text-navy font-heading font-black px-4 sm:px-6 py-2 rounded-xl mb-8 shadow-[4px_4px_0px_#0A1628] rotate-2 transition-transform hover:rotate-0 max-w-full break-words">
