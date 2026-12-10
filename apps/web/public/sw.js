@@ -1,14 +1,12 @@
-const CACHE_NAME = 'edvoura-shell-v3';
-const RUNTIME_CACHE = 'edvoura-runtime-v3';
-const QUIZ_CACHE = 'edvoura-quiz-v3';
+const CACHE_NAME = 'edvoura-shell-v4';
+const RUNTIME_CACHE = 'edvoura-runtime-v4';
+const QUIZ_CACHE = 'edvoura-quiz-v4';
 
 const CORE_STATIC_ASSETS = [
   '/',
   '/offline',
   '/manifest.json',
   '/favicon.svg',
-  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
 ];
 
 self.addEventListener('install', (event) => {

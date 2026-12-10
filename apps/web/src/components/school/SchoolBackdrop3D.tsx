@@ -86,37 +86,6 @@ export interface SchoolBackdrop3DProps {
   onWebGLError?: () => void;
 }
 
-function createProceduralEnvTexture(): THREE.DataTexture {
-  const width = 64;
-  const height = 32;
-  const data = new Uint8Array(width * height * 4);
-  const top = new THREE.Color('#4a8fe0');
-  const mid = new THREE.Color('#dceeff');
-  const gnd = new THREE.Color('#7ca875');
-  const tmp = new THREE.Color();
-
-  for (let y = 0; y < height; y++) {
-    const v = y / (height - 1);
-    if (v > 0.5) {
-      tmp.copy(mid).lerp(top, (v - 0.5) * 2);
-    } else {
-      tmp.copy(gnd).lerp(mid, v * 2);
-    }
-    for (let x = 0; x < width; x++) {
-      const idx = (y * width + x) * 4;
-      data[idx] = Math.round(tmp.r * 255);
-      data[idx + 1] = Math.round(tmp.g * 255);
-      data[idx + 2] = Math.round(tmp.b * 255);
-      data[idx + 3] = 255;
-    }
-  }
-  const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
-  tex.mapping = THREE.EquirectangularReflectionMapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function createWindowTexture(frameColor = '#1e293b', glassTop = '#7dd3fc', glassBot = '#e0f2fe'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -419,14 +388,10 @@ export default function SchoolBackdrop3D({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.1));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     renderer.setSize(width, height);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = false;
+    renderer.toneMapping = THREE.NoToneMapping;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -489,77 +454,41 @@ export default function SchoolBackdrop3D({
 
     const daySunColor = new THREE.Color('#fff5e0');
     const duskSunColor = new THREE.Color('#ffb36b');
-    const sun = new THREE.DirectionalLight(daySunColor.getHex(), 2.45);
+    const sun = new THREE.DirectionalLight(daySunColor.getHex(), 1.9);
     sun.position.set(52, 54, 40);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(512, 512);
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 240;
-    sun.shadow.camera.left = -72;
-    sun.shadow.camera.right = 72;
-    sun.shadow.camera.top = 72;
-    sun.shadow.camera.bottom = -72;
-    sun.shadow.bias = -0.0005;
+    sun.castShadow = false;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0xcbe8ff, 0.5);
+    const fill = new THREE.DirectionalLight(0xcbe8ff, 0.55);
     fill.position.set(-50, 28, -40);
     scene.add(fill);
 
-    // PBR Materials + Procedural Architectural Textures + Contact AO
-    const stoneMat = track(new THREE.MeshStandardMaterial({ color: '#f6f2ea', roughness: 0.72, envMapIntensity: 0.3 }));
-    const warmStoneMat = track(new THREE.MeshStandardMaterial({ color: '#e6dfd3', roughness: 0.82 }));
+    // Lightweight Architectural Materials + Procedural Textures + Contact AO (Zero heavy PBR/shadow stalls)
+    const stoneMat = track(new THREE.MeshLambertMaterial({ color: '#f6f2ea' }));
+    const warmStoneMat = track(new THREE.MeshLambertMaterial({ color: '#e6dfd3' }));
     const brickTex = track(createBrickTexture('#ba4937', '#e6ddd2'));
     const plasterTex = track(createTerracottaPlasterTexture());
     const timberTex = track(createTimberSlatTexture());
     const aoTex = track(createContactAOTexture());
-    const brickMat = track(new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.8 }));
-    const slateRoofMat = track(new THREE.MeshStandardMaterial({ color: '#243247', roughness: 0.56, metalness: 0.14 }));
-    const timberMat = track(new THREE.MeshStandardMaterial({ map: timberTex, roughness: 0.7 }));
-    const darkSteelMat = track(new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.55, envMapIntensity: 0.9 }));
-    const brushedMetalMat = track(new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.75, envMapIntensity: 1.0 }));
-    const goldMat = track(new THREE.MeshStandardMaterial({ color: '#f5c518', roughness: 0.28, metalness: 0.35 }));
-    const plazaMat = track(new THREE.MeshStandardMaterial({ color: '#e4ddd1', roughness: 0.88 }));
-    const roadMat = track(new THREE.MeshStandardMaterial({ color: '#3b4758', roughness: 0.9 }));
+    const brickMat = track(new THREE.MeshLambertMaterial({ map: brickTex }));
+    const slateRoofMat = track(new THREE.MeshLambertMaterial({ color: '#243247' }));
+    const timberMat = track(new THREE.MeshLambertMaterial({ map: timberTex }));
+    const darkSteelMat = track(new THREE.MeshLambertMaterial({ color: '#1e293b' }));
+    const brushedMetalMat = track(new THREE.MeshPhongMaterial({ color: '#cbd5e1', shininess: 70 }));
+    const goldMat = track(new THREE.MeshPhongMaterial({ color: '#f5c518', shininess: 85 }));
+    const plazaMat = track(new THREE.MeshLambertMaterial({ color: '#e4ddd1' }));
+    const roadMat = track(new THREE.MeshLambertMaterial({ color: '#3b4758' }));
 
-    // Custom GLSL Fresnel & Ripple Water Shader (Central Pond + Perimeter Creek)
-    const waterUniforms = {
-      uTime: { value: 0 },
-      uDusk: { value: 0 },
-    };
+    // Fast Specular Water Material (Pond, River Canal, Swimming Pool)
+    const dayWaterColor = new THREE.Color('#0ea5e9');
+    const duskWaterColor = new THREE.Color('#1e3a8a');
     const waterShaderMat = track(
-      new THREE.ShaderMaterial({
-        uniforms: waterUniforms,
-        vertexShader: `
-          varying vec2 vUv;
-          varying vec3 vWorldPos;
-          void main() {
-            vUv = uv;
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uDusk;
-          varying vec2 vUv;
-          varying vec3 vWorldPos;
-          void main() {
-            float wave1 = sin(vWorldPos.x * 2.1 + uTime * 2.2) * cos(vWorldPos.z * 1.9 - uTime * 1.6);
-            float wave2 = sin((vWorldPos.x + vWorldPos.z) * 3.4 - uTime * 2.8) * 0.5;
-            float caustic = smoothstep(0.35, 0.95, wave1 + wave2);
-            vec3 dayDeep = vec3(0.08, 0.45, 0.68);
-            vec3 daySky = vec3(0.56, 0.85, 0.98);
-            vec3 duskDeep = vec3(0.06, 0.16, 0.34);
-            vec3 duskSky = vec3(0.95, 0.62, 0.22);
-            vec3 base = mix(dayDeep, duskDeep, uDusk);
-            vec3 sheen = mix(daySky, duskSky, uDusk);
-            float fresnel = clamp(0.28 + 0.42 * length(vUv - 0.5) * 2.0, 0.0, 1.0);
-            vec3 col = mix(base, sheen, fresnel * 0.68) + vec3(0.22, 0.32, 0.38) * caustic * 0.35;
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
+      new THREE.MeshPhongMaterial({
+        color: dayWaterColor.clone(),
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.25,
+        shininess: 110,
+        specular: 0xe0f2fe,
       }),
     );
     const aoMat = track(
@@ -576,33 +505,31 @@ export default function SchoolBackdrop3D({
       m.position.set(x, y, z);
       parent.add(m);
     };
-    const greenRoofMat = track(new THREE.MeshStandardMaterial({ color: '#4d9e59', roughness: 0.85 }));
-    const neonCyanMat = track(new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#06b6d4', emissiveIntensity: 1.35, roughness: 0.2 }));
-    const beaconRedMat = track(new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 2.0, roughness: 0.2 }));
+    const greenRoofMat = track(new THREE.MeshLambertMaterial({ color: '#4d9e59' }));
+    const neonCyanMat = track(new THREE.MeshLambertMaterial({ color: '#22d3ee', emissive: '#06b6d4', emissiveIntensity: 1.2 }));
+    const beaconRedMat = track(new THREE.MeshLambertMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.8 }));
     const dayLawnColor = new THREE.Color('#8bc285');
     const duskLawnColor = new THREE.Color('#163325');
-    const lawnMat = track(new THREE.MeshStandardMaterial({ color: dayLawnColor.clone(), roughness: 0.95 }));
-    const padMat = track(new THREE.MeshStandardMaterial({ color: '#73ad6d', roughness: 0.92 }));
+    const lawnMat = track(new THREE.MeshLambertMaterial({ color: dayLawnColor.clone() }));
+    const padMat = track(new THREE.MeshLambertMaterial({ color: '#73ad6d' }));
 
     const glassTex = track(createWindowTexture('#1e293b', '#7dd3fc', '#e0f2fe'));
     const glassMat = track(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhongMaterial({
         map: glassTex,
-        roughness: 0.14,
-        metalness: 0.28,
-        envMapIntensity: 1.1,
+        shininess: 95,
+        specular: 0xffffff,
         emissive: new THREE.Color('#0284c7'),
         emissiveIntensity: 0.14,
       }),
     );
     const tintedGlassMat = track(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhongMaterial({
         color: '#38bdf8',
         transparent: true,
         opacity: 0.56,
-        roughness: 0.08,
-        metalness: 0.25,
-        envMapIntensity: 1.2,
+        shininess: 100,
+        specular: 0xffffff,
       }),
     );
 
@@ -614,8 +541,6 @@ export default function SchoolBackdrop3D({
     ) => {
       track(geo);
       const m = new THREE.Mesh(geo, mat);
-      m.castShadow = options?.cast ?? true;
-      m.receiveShadow = options?.receive ?? true;
       if (options?.complexId) m.userData.complexId = options.complexId;
       if (options?.gradeId) m.userData.gradeId = options.gradeId;
       if (options?.facilityId) m.userData.facilityId = options.facilityId;
@@ -625,7 +550,7 @@ export default function SchoolBackdrop3D({
     };
 
     // 1. VAST SCALABLE MASTER-PLANNED TERRAIN (1600 x 1600)
-    const groundGeo = track(new THREE.PlaneGeometry(1600, 1600, 56, 56));
+    const groundGeo = track(new THREE.PlaneGeometry(1600, 1600, 24, 24));
     groundGeo.rotateX(-Math.PI / 2);
     const posAttr = groundGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
@@ -641,10 +566,9 @@ export default function SchoolBackdrop3D({
     }
     groundGeo.computeVertexNormals();
     const groundMesh = new THREE.Mesh(groundGeo, lawnMat);
-    groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    const campusPad = makeMesh(scene, new THREE.CylinderGeometry(64, 67, 0.18, 56), padMat, { cast: false });
+    const campusPad = makeMesh(scene, new THREE.CylinderGeometry(64, 67, 0.18, 32), padMat);
     campusPad.position.set(0, 0.05, -4);
 
     // 2. MASTER-PLANNED VEHICULAR ROAD NETWORK, PARKING BAY & ELECTRICAL MICROGRID
@@ -710,7 +634,7 @@ export default function SchoolBackdrop3D({
       makeMesh(utilityGroup, new THREE.BoxGeometry(1.5, 1.8, 1.4), darkSteelMat).position.set(tx, 1.2, -1.6);
       makeMesh(utilityGroup, new THREE.CylinderGeometry(0.18, 0.18, 0.5, 8), brushedMetalMat).position.set(tx, 2.35, -1.6);
     }
-    const solarPanelMat = track(new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.2, metalness: 0.65 }));
+    const solarPanelMat = track(new THREE.MeshPhongMaterial({ color: '#1e3a8a', shininess: 90 }));
     for (const sx of [-2.6, 0.4, 3.4]) {
       const bank = makeMesh(utilityGroup, new THREE.BoxGeometry(2.4, 0.1, 3.2), solarPanelMat);
       bank.rotation.x = 0.35;
@@ -810,8 +734,8 @@ export default function SchoolBackdrop3D({
     // Helper: add classroom interior (desks + board) for Dollhouse Cutaway
     const addClassroomInterior = (parent: THREE.Group, accentColor: string) => {
       const interior = new THREE.Group();
-      const boardMat = track(new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.6 }));
-      const deskMat = track(new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.7 }));
+      const boardMat = track(new THREE.MeshLambertMaterial({ color: '#0f172a' }));
+      const deskMat = track(new THREE.MeshLambertMaterial({ color: accentColor }));
       makeMesh(interior, new THREE.BoxGeometry(3.2, 1.1, 0.12), boardMat, { cast: false }).position.set(0, 1.35, -1.6);
       for (const [dx, dz] of [
         [-1.3, 0.2],
@@ -841,13 +765,13 @@ export default function SchoolBackdrop3D({
     };
 
     // 4. MASTER-PLANNED ARCHITECTURAL COMPLEXES (Terracotta L-Shape 1–6, Timber U-Shape 7–9, 3-Wing Brick 10–12, Exam Prep, Staff Quarters, Adult Ed)
-    const skyBlueRoofMat = track(new THREE.MeshStandardMaterial({ color: '#2B8AE2', roughness: 0.42, metalness: 0.16 }));
-    const terracottaMat = track(new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.76 }));
-    const brickRedMat = track(new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.8 }));
-    const amberTimberMat = track(new THREE.MeshStandardMaterial({ map: timberTex, roughness: 0.68 }));
-    const warmWhiteMat = track(new THREE.MeshStandardMaterial({ color: '#FBF9F5', roughness: 0.62 }));
-    const busBodyMat = track(new THREE.MeshStandardMaterial({ color: '#FACC15', roughness: 0.3, metalness: 0.22 }));
-    const tireMat = track(new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.85 }));
+    const skyBlueRoofMat = track(new THREE.MeshLambertMaterial({ color: '#2B8AE2' }));
+    const terracottaMat = track(new THREE.MeshLambertMaterial({ map: plasterTex }));
+    const brickRedMat = track(new THREE.MeshLambertMaterial({ map: brickTex }));
+    const amberTimberMat = track(new THREE.MeshLambertMaterial({ map: timberTex }));
+    const warmWhiteMat = track(new THREE.MeshLambertMaterial({ color: '#FBF9F5' }));
+    const busBodyMat = track(new THREE.MeshPhongMaterial({ color: '#FACC15', shininess: 70 }));
+    const tireMat = track(new THREE.MeshLambertMaterial({ color: '#111827' }));
 
     const attachComplexSign = (parent: THREE.Group, cid: string, title: string, subtitle: string, accent: string, x: number, y: number, z: number, w = 4.0) => {
       const plaqueH = 0.68;
@@ -899,7 +823,7 @@ export default function SchoolBackdrop3D({
       // 6 Jewel-Colored Vertical Window Mullions for Grades 1–6 (Emerald -> Topaz)
       const jewelColors = ['#15803D', '#EAB308', '#2563EB', '#E11D48', '#7E22CE', '#F59E0B'];
       jewelColors.forEach((jc, idx) => {
-        const jMat = track(new THREE.MeshStandardMaterial({ color: jc, roughness: 0.45 }));
+        const jMat = track(new THREE.MeshLambertMaterial({ color: jc }));
         makeMesh(el, new THREE.BoxGeometry(0.42, 3.8, 0.28), jMat).position.set(-6.2 + idx * 1.9, 2.3, -0.58);
       });
       // Open Architectural Framed Yellow Entrance Canopy (hollow pillars + lintel + glass double-door behind)
@@ -1047,7 +971,7 @@ export default function SchoolBackdrop3D({
         makeMesh(stf, new THREE.BoxGeometry(0.28, 3.4, 0.28), amberTimberMat).position.set(tx, 1.9, 3.12);
       }
       const sRoof = new THREE.Group();
-      makeMesh(sRoof, new THREE.BoxGeometry(10.6, 0.24, 6.8), track(new THREE.MeshStandardMaterial({ color: '#7E22CE', roughness: 0.6 }))).position.y = 3.72;
+      makeMesh(sRoof, new THREE.BoxGeometry(10.6, 0.24, 6.8), track(new THREE.MeshLambertMaterial({ color: '#7E22CE' }))).position.y = 3.72;
       addRoofPitched(sRoof, 10.4, 1.25, 6.6, 3.84, terracottaMat);
       stf.add(sRoof);
       roofCutawayMap.set(cid, { roofGroup: sRoof });
@@ -1141,7 +1065,7 @@ export default function SchoolBackdrop3D({
 
     // K. YELLOW SCHOOL SHUTTLES & CAMPUS VEHICLES (Drop-Off Plaza + Active Roadway)
     const headlightMat = track(new THREE.MeshBasicMaterial({ color: '#FEF08A' }));
-    const rimMat = track(new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.3, metalness: 0.7 }));
+    const rimMat = track(new THREE.MeshPhongMaterial({ color: '#E2E8F0', shininess: 90 }));
     const buildSchoolBus = (colorMat: THREE.Material) => {
       const bus = new THREE.Group();
       makeMesh(bus, new THREE.BoxGeometry(3.8, 1.32, 1.65), colorMat).position.y = 0.94;
@@ -1177,7 +1101,7 @@ export default function SchoolBackdrop3D({
     const movingShuttle1 = buildSchoolBus(busBodyMat);
     movingShuttle1.position.set(-28, 0.16, 37);
     scene.add(movingShuttle1);
-    const movingCarMat = track(new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.3, metalness: 0.4 }));
+    const movingCarMat = track(new THREE.MeshPhongMaterial({ color: '#E2E8F0', shininess: 75 }));
     const movingCar = buildSchoolBus(movingCarMat);
     movingCar.scale.set(0.75, 0.72, 0.82);
     movingCar.position.set(34, 0.16, 12);
@@ -1357,7 +1281,7 @@ export default function SchoolBackdrop3D({
       const parcel = makeMesh(
         pg,
         new THREE.BoxGeometry(6.8, 0.14, 6.2),
-        track(new THREE.MeshStandardMaterial({ color: plot.stage === 0 ? '#7ec86c' : '#94d182', roughness: 0.9 })),
+        track(new THREE.MeshLambertMaterial({ color: plot.stage === 0 ? '#7ec86c' : '#94d182' })),
         { cast: false, plotId: plot.id },
       );
       parcel.position.y = 0.12;
@@ -1436,8 +1360,8 @@ export default function SchoolBackdrop3D({
     sports.position.set(0, 0, -36);
     const trackSurface = makeMesh(
       sports,
-      new THREE.CylinderGeometry(8.6, 8.6, 0.12, 36),
-      track(new THREE.MeshStandardMaterial({ color: '#c84b31', roughness: 0.85 })),
+      new THREE.CylinderGeometry(8.6, 8.6, 0.12, 28),
+      track(new THREE.MeshLambertMaterial({ color: '#c84b31' })),
       { cast: false, facilityId: 'sports-pitch' },
     );
     trackSurface.scale.set(1.42, 1, 0.75);
@@ -1447,7 +1371,7 @@ export default function SchoolBackdrop3D({
     const pitch = makeMesh(
       sports,
       new THREE.BoxGeometry(11.4, 0.14, 6.2),
-      track(new THREE.MeshStandardMaterial({ map: pitchTex, roughness: 0.9 })),
+      track(new THREE.MeshLambertMaterial({ map: pitchTex })),
       { cast: false, facilityId: 'sports-pitch' },
     );
     pitch.position.y = 0.16;
@@ -1473,21 +1397,18 @@ export default function SchoolBackdrop3D({
     ];
     const allTrees = [...treeCoords, ...innerTrees];
     const trunkGeo = track(new THREE.CylinderGeometry(0.14, 0.22, 1.5, 6));
-    const trunkMat = track(new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.9 }));
+    const trunkMat = track(new THREE.MeshLambertMaterial({ color: '#78350f' }));
     const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, allTrees.length);
-    trunkInst.castShadow = true;
 
     const canopyGeo = track(new THREE.IcosahedronGeometry(1.25, 1));
-    const canopyMat = track(new THREE.MeshStandardMaterial({ color: '#4CA844', roughness: 0.82 }));
+    const canopyMat = track(new THREE.MeshLambertMaterial({ color: '#4CA844' }));
     const deciduousList = allTrees.filter((_, idx) => idx % 3 !== 0);
     const canopyInst = new THREE.InstancedMesh(canopyGeo, canopyMat, deciduousList.length);
-    canopyInst.castShadow = true;
 
     const cypressGeo = track(new THREE.IcosahedronGeometry(1.15, 1));
-    const cypressMat = track(new THREE.MeshStandardMaterial({ color: '#E09132', roughness: 0.82 }));
+    const cypressMat = track(new THREE.MeshLambertMaterial({ color: '#E09132' }));
     const cypressList = allTrees.filter((_, idx) => idx % 3 === 0);
     const cypressInst = new THREE.InstancedMesh(cypressGeo, cypressMat, cypressList.length);
-    cypressInst.castShadow = true;
 
     allTrees.forEach(([x, z, s], idx) => {
       dummy.position.set(x, 0.12 + 0.75 * s, z);
@@ -1518,7 +1439,7 @@ export default function SchoolBackdrop3D({
       lampCoords.push([-3.6, z], [3.6, z]);
     }
     const lampPoleInst = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6)), darkSteelMat, lampCoords.length);
-    const lampHeadMat = track(new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.6 }));
+    const lampHeadMat = track(new THREE.MeshLambertMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.6 }));
     const lampHeadInst = new THREE.InstancedMesh(track(new THREE.SphereGeometry(0.22, 8, 8)), lampHeadMat, lampCoords.length);
     lampCoords.forEach(([lx, lz], i) => {
       dummy.position.set(lx, 1.75, lz);
@@ -1534,7 +1455,7 @@ export default function SchoolBackdrop3D({
     // 7. ANIMATED CAMPUS CROWD + INTERACTIVE OTS EXPLORER AVATAR
     const skinColors = ['#6b3e26', '#8d5524', '#c68642', '#e0ac69', '#f1c27d'];
     const jacketColors = ['#1d4ed8', '#0f766e', '#b45309', '#7e22ce', '#be123c', '#0369a1'];
-    const trouserMat = track(new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.85 }));
+    const trouserMat = track(new THREE.MeshLambertMaterial({ color: '#1e293b' }));
 
     const walkers: Array<{
       root: THREE.Group;
@@ -1550,9 +1471,9 @@ export default function SchoolBackdrop3D({
 
     const createHuman = (i: number, isEducator = false) => {
       const root = new THREE.Group();
-      const sMat = track(new THREE.MeshStandardMaterial({ color: skinColors[i % skinColors.length], roughness: 0.7 }));
+      const sMat = track(new THREE.MeshLambertMaterial({ color: skinColors[i % skinColors.length] }));
       const topMat = track(
-        new THREE.MeshStandardMaterial({ color: isEducator ? '#0f172a' : jacketColors[i % jacketColors.length], roughness: 0.7 }),
+        new THREE.MeshLambertMaterial({ color: isEducator ? '#0f172a' : jacketColors[i % jacketColors.length] }),
       );
       root.scale.setScalar(isEducator ? 1.08 : 0.92 + (i % 3) * 0.06);
 
@@ -1587,13 +1508,13 @@ export default function SchoolBackdrop3D({
       return { root, leftLeg, rightLeg, leftArm, rightArm };
     };
 
-    for (let i = 0; i < 20; i++) {
-      const rig = createHuman(i, i % 5 === 0);
+    for (let i = 0; i < 12; i++) {
+      const rig = createHuman(i, i % 4 === 0);
       const laneX = ((i % 4) - 1.5) * 1.15;
       const minZ = -28 + (i % 3) * 4;
       const maxZ = 28 - (i % 3) * 3;
       rig.root.position.set(laneX, 0.2, minZ + ((i * 7) % 30));
-      walkers.push({ ...rig, minZ, maxZ, speed: 1.15 + (i % 4) * 0.22, phase: i * 1.3 });
+      walkers.push({ ...rig, minZ, maxZ, speed: 1.85 + (i % 4) * 0.28, phase: i * 1.3 });
     }
 
     // Active students inside Gaming Arena & VR Lab + Quad clusters
@@ -1876,7 +1797,7 @@ export default function SchoolBackdrop3D({
       const frameStart = performance.now();
 
       const dt = Math.min(clock.getDelta(), 0.1);
-      if (!reducedRef.current) elapsed += dt;
+      if (autoTourRef.current || !reducedRef.current) elapsed += dt;
 
       const scrollDamp = reducedRef.current ? 1 : 1 - Math.exp(-16 * dt);
       const camDamp = reducedRef.current ? 1 : 1 - Math.exp(-12 * dt);
@@ -2006,18 +1927,18 @@ export default function SchoolBackdrop3D({
         // Shift lookAt slightly right so the zoomed building sits unobstructed left of the side card
         tmpLook.set(focusX + 2.4, 2.2, focusZ);
         tmpPos.set(focusX + (focusX < 0 ? 7.5 : -7.5), 8.2, focusZ + 12.5);
-      } else if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 3000 && currentProgress < 0.045 && !reducedRef.current) {
-        // Seamless closed-loop aerial drone tour around all complexes when un-scrolled (~31s full campus orbit)
-        const tourT = (elapsed * 0.032) % 1;
+      } else if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 3000 && currentProgress < 0.045) {
+        // Seamless closed-loop aerial drone tour around all complexes when un-scrolled (~18s full campus orbit)
+        const tourT = (elapsed * 0.055) % 1;
         desiredFov = 42 + baseMobileBoost;
         ambientCamSpline.getPointAt(tourT, tmpPos);
         ambientLookSpline.getPointAt(tourT, tmpLook);
       } else {
         camSpline.getPointAt(currentProgress, tmpPos);
         lookSpline.getPointAt(currentProgress, tmpLook);
-        if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 1500 && !reducedRef.current) {
-          tmpPos.x += Math.sin(elapsed * 0.35) * 1.4;
-          tmpPos.y += Math.cos(elapsed * 0.28) * 0.45;
+        if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 1500) {
+          tmpPos.x += Math.sin(elapsed * 0.42) * 1.6;
+          tmpPos.y += Math.cos(elapsed * 0.34) * 0.55;
         }
       }
 
@@ -2057,24 +1978,23 @@ export default function SchoolBackdrop3D({
         if (scene.fog instanceof THREE.FogExp2) scene.fog.color.copy(dayFog).lerp(duskFog, duskFactor);
         lawnMat.color.copy(dayLawnColor).lerp(duskLawnColor, duskFactor);
         sun.color.copy(daySunColor).lerp(duskSunColor, duskFactor);
-        sun.intensity = 2.45 - duskFactor * 0.85;
-        hemi.intensity = 0.85 - duskFactor * 0.38;
-        waterUniforms.uDusk.value = duskFactor;
+        sun.intensity = 1.9 - duskFactor * 0.7;
+        hemi.intensity = 0.85 - duskFactor * 0.35;
+        waterShaderMat.color.copy(dayWaterColor).lerp(duskWaterColor, duskFactor);
         glassMat.emissive.setHex(duskFactor > 0.4 ? 0xf59e0b : 0x0284c7);
         glassMat.emissiveIntensity = 0.14 + duskFactor * 0.48;
         lampHeadMat.emissiveIntensity = 0.4 + duskFactor * 1.6;
       }
 
-      if (!reducedRef.current) {
-        waterUniforms.uTime.value = elapsed;
-
+      if (autoTourRef.current || !reducedRef.current) {
         // Blinking Telecom Aviation Beacon
         const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
         beaconRedMat.emissiveIntensity = 0.3 + pulse * 2.4;
 
-        // Animated Pond Water Ripple
-        const rScale = 0.8 + ((elapsed * 0.45) % 1) * 2.2;
+        // Animated Pond Water Ripple + Sheen Pulse
+        const rScale = 0.8 + ((elapsed * 0.65) % 1) * 2.4;
         rippleRing.scale.set(rScale, rScale, 1);
+        waterShaderMat.emissiveIntensity = 0.2 + Math.sin(elapsed * 2.4) * 0.08;
 
         // LOD: skip limb animation in Macro birdseye/panorama
         const skipLimb = angleMode === 'birdseye' || angleMode === 'panorama';
@@ -2094,8 +2014,8 @@ export default function SchoolBackdrop3D({
         }
 
         // Smooth moving vehicles along perimeter roads
-        movingShuttle1.position.x = ((elapsed * 4.2 + 52) % 104) - 52;
-        movingCar.position.z = 35 - ((elapsed * 5.6) % 76);
+        movingShuttle1.position.x = ((elapsed * 7.2 + 52) % 104) - 52;
+        movingCar.position.z = 35 - ((elapsed * 8.6) % 76);
       }
 
       renderer.render(scene, camera);
@@ -2136,7 +2056,7 @@ export default function SchoolBackdrop3D({
 
       if (!disposed && !paused) {
         const renderMs = performance.now() - frameStart;
-        if (renderMs > 22) {
+        if (renderMs > 18) {
           rafId = 0;
           paceTimerId = window.setTimeout(() => {
             paceTimerId = 0;

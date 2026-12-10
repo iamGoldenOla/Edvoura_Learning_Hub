@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -37,7 +38,8 @@ import {
   type GradeBuilding,
   type StudentLandPlot,
 } from '@/lib/school/grades';
-import SchoolBackdrop3D, { type ProjectedWaypoint } from '@/components/school/SchoolBackdrop3D';
+import type { ProjectedWaypoint } from '@/components/school/SchoolBackdrop3D';
+const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), { ssr: false });
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
 import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
 import CampusDirectory from '@/components/school/CampusDirectory';
@@ -116,6 +118,87 @@ function Eyebrow({ label, dark = false }: { label: string; dark?: boolean }) {
   );
 }
 
+type HoverTipState = { label: string; pos: { x: number; y: number } } | null;
+
+function WaypointPinsLayer({
+  registerSetter,
+  visible,
+  welcomeCollapsed,
+  onFocusComplex,
+}: {
+  registerSetter: (fn: (wps: ProjectedWaypoint[]) => void) => void;
+  visible: boolean;
+  welcomeCollapsed: boolean;
+  onFocusComplex: (id: string) => void;
+}) {
+  const [waypoints, setWaypoints] = useState<ProjectedWaypoint[]>([]);
+
+  useEffect(() => {
+    registerSetter(setWaypoints);
+  }, [registerSetter]);
+
+  if (!visible) return null;
+
+  return (
+    <div aria-label="Interactive campus landmark pins" className="fixed inset-0 z-20 pointer-events-none hidden md:block">
+      {waypoints
+        .filter((wp) => {
+          if (!wp.visible) return false;
+          const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+          const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+          if (wp.x < 430 && wp.y > vh - (welcomeCollapsed ? 180 : 490)) return false;
+          if (wp.x > vw - 110) return false;
+          return true;
+        })
+        .map((wp) => (
+          <button
+            key={wp.id}
+            type="button"
+            onClick={() => onFocusComplex(wp.id)}
+            style={{ left: wp.x, top: wp.y, transform: 'translate(-50%, -100%)' }}
+            className="pointer-events-auto absolute group flex flex-col items-center cursor-pointer focus:outline-none"
+            title={`Fly to ${wp.label}`}
+          >
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0A1628]/88 text-white text-[10px] font-extrabold tracking-wide border border-white/25 shadow-lg group-hover:bg-[#F5C518] group-hover:text-[#0A1628] group-hover:border-[#0A1628] transition-all whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: wp.accentColor }} />
+              {wp.label}
+            </span>
+            <span className="w-[1.5px] h-2.5 bg-[#0A1628]/70 group-hover:bg-[#F5C518]" />
+          </button>
+        ))}
+    </div>
+  );
+}
+
+function HoverTooltipLayer({
+  registerSetter,
+  visible,
+}: {
+  registerSetter: (fn: (tip: HoverTipState) => void) => void;
+  visible: boolean;
+}) {
+  const [hoverTip, setHoverTip] = useState<HoverTipState>(null);
+
+  useEffect(() => {
+    registerSetter(setHoverTip);
+  }, [registerSetter]);
+
+  if (!visible || !hoverTip) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="fixed z-40 pointer-events-none px-3.5 py-1.5 rounded-full bg-[#0A1628]/95 text-white text-xs font-bold border border-[#F5C518] shadow-lg"
+      style={{
+        left: Math.min(hoverTip.pos.x + 12, typeof window !== 'undefined' ? window.innerWidth - 250 : hoverTip.pos.x),
+        top: Math.max(hoverTip.pos.y - 36, 82),
+      }}
+    >
+      {hoverTip.label}
+    </div>
+  );
+}
+
 export default function SchoolSheets() {
   const router = useRouter();
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -125,13 +208,13 @@ export default function SchoolSheets() {
   const [selectedFacility, setSelectedFacility] = useState<CampusFacility | null>(null);
   const [selectedPlot, setSelectedPlot] = useState<StudentLandPlot | null>(null);
   const [focusedComplexId, setFocusedComplexId] = useState<string | null>(null);
-  const [projectedWaypoints, setProjectedWaypoints] = useState<ProjectedWaypoint[]>([]);
+  const waypointSetterRef = useRef<((wps: ProjectedWaypoint[]) => void) | null>(null);
+  const hoverSetterRef = useRef<((tip: HoverTipState) => void) | null>(null);
   const [dashboardHref, setDashboardHref] = useState<string | null>(null);
   const [tourTarget, setTourTarget] = useState<{
     complex: CampusComplex;
     initialGradeNumber?: number;
   } | null>(null);
-  const [hoverTip, setHoverTip] = useState<{ label: string; pos: { x: number; y: number } } | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [hasWebGL, setHasWebGL] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -155,10 +238,15 @@ export default function SchoolSheets() {
     return () => window.clearTimeout(t);
   }, [curtainOpen, reducedMotion]);
 
+  const [mount3D, setMount3D] = useState(false);
+
   useEffect(() => {
     const check = check3DCapability();
     setHasWebGL(check.hasWebGL);
     setReducedMotion(check.reducedMotion);
+    // Defer heavy 3D mount by one paint frame so initial HTML, fonts, and opening gates stay instant
+    const t = window.setTimeout(() => setMount3D(true), 60);
+    return () => window.clearTimeout(t);
   }, []);
 
   useEffect(() => {
@@ -196,7 +284,7 @@ export default function SchoolSheets() {
         const entry = entries[0];
         if (entry) setIsSceneActive(entry.isIntersecting);
       },
-      { threshold: 0.01 },
+      { threshold: 0 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -261,24 +349,24 @@ export default function SchoolSheets() {
         | null,
     ) => {
       if (!target) {
-        setHoverTip(null);
+        hoverSetterRef.current?.(null);
       } else if (target.kind === 'complex') {
-        setHoverTip({
+        hoverSetterRef.current?.({
           label: `${target.complex.name} — Click for 360° Interior Tour`,
           pos: target.pos,
         });
       } else if (target.kind === 'grade') {
-        setHoverTip({
+        hoverSetterRef.current?.({
           label: `Grade ${target.grade.gradeNumber} · ${target.grade.gemstoneName} — Inspect`,
           pos: target.pos,
         });
       } else if (target.kind === 'facility') {
-        setHoverTip({
+        hoverSetterRef.current?.({
           label: `${target.facility.name} (${target.facility.status === 'planned' ? 'Coming Soon' : 'Open'})`,
           pos: target.pos,
         });
       } else {
-        setHoverTip({
+        hoverSetterRef.current?.({
           label: `${target.plot.label} · ${target.plot.stageName} (${target.plot.isPrivate ? 'Private' : 'Open'})`,
           pos: target.pos,
         });
@@ -286,6 +374,18 @@ export default function SchoolSheets() {
     },
     [],
   );
+
+  const registerWaypointSetter = useCallback((fn: (wps: ProjectedWaypoint[]) => void) => {
+    waypointSetterRef.current = fn;
+  }, []);
+
+  const registerHoverSetter = useCallback((fn: (tip: HoverTipState) => void) => {
+    hoverSetterRef.current = fn;
+  }, []);
+
+  const handleProjectWaypoints = useCallback((wps: ProjectedWaypoint[]) => {
+    waypointSetterRef.current?.(wps);
+  }, []);
 
   const handleScrollProgress = useCallback((progress: number) => {
     const idx = Math.min(CHAPTERS.length - 1, Math.floor(progress * CHAPTERS.length));
@@ -349,7 +449,7 @@ export default function SchoolSheets() {
       />
 
       {/* Interactive 3D Campus Stage */}
-      {hasWebGL ? (
+      {hasWebGL && mount3D ? (
         <SchoolBackdrop3D
           cameraAngle="story"
           focusedComplexId={focusedComplexId}
@@ -360,7 +460,7 @@ export default function SchoolSheets() {
           autoTour={autoTour}
           isActive={isSceneActive && !tourTarget}
           reducedMotion={reducedMotion}
-          onProjectWaypoints={setProjectedWaypoints}
+          onProjectWaypoints={handleProjectWaypoints}
           onUserInteract={() => {
             setWelcomeCollapsed(true);
           }}
@@ -381,6 +481,11 @@ export default function SchoolSheets() {
             setSceneReady(true);
           }}
         />
+      ) : hasWebGL ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-0 bg-gradient-to-b from-[#4085db] via-[#cbe4fb] to-[#8bc285]"
+        />
       ) : (
         <div className="fixed inset-0 z-0 flex items-center justify-center bg-gradient-to-br from-[#0A1628] via-[#1B3461] to-[#060E1C] text-white p-6 text-center">
           <div className="max-w-md rounded-2xl bg-white/10 border border-white/20 p-6 backdrop-blur-md">
@@ -393,51 +498,16 @@ export default function SchoolSheets() {
         </div>
       )}
 
-      {/* 3D Projected Landmark Waypoint Pins (Uncluttered Navigation Over Live Campus) */}
-      {hasWebGL && uiVisible && !pureView && activeChapter <= 1 && !focusedComplexId && (
-        <div aria-label="Interactive campus landmark pins" className="fixed inset-0 z-20 pointer-events-none hidden md:block">
-          {projectedWaypoints
-            .filter((wp) => {
-              if (!wp.visible) return false;
-              const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
-              const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
-              // Never overlap the bottom-left arrival dock or right progress dots
-              if (wp.x < 430 && wp.y > vh - (welcomeCollapsed ? 180 : 490)) return false;
-              if (wp.x > vw - 110) return false;
-              return true;
-            })
-            .map((wp) => (
-              <button
-                key={wp.id}
-                type="button"
-                onClick={() => focusAudienceComplex(wp.id)}
-                style={{ left: wp.x, top: wp.y, transform: 'translate(-50%, -100%)' }}
-                className="pointer-events-auto absolute group flex flex-col items-center cursor-pointer focus:outline-none"
-                title={`Fly to ${wp.label}`}
-              >
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0A1628]/88 text-white text-[10px] font-extrabold tracking-wide border border-white/25 shadow-lg group-hover:bg-[#F5C518] group-hover:text-[#0A1628] group-hover:border-[#0A1628] transition-all whitespace-nowrap">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: wp.accentColor }} />
-                  {wp.label}
-                </span>
-                <span className="w-[1.5px] h-2.5 bg-[#0A1628]/70 group-hover:bg-[#F5C518]" />
-              </button>
-            ))}
-        </div>
-      )}
+      {/* 3D Projected Landmark Waypoint Pins (Isolated layer to avoid SchoolSheets re-renders) */}
+      <WaypointPinsLayer
+        registerSetter={registerWaypointSetter}
+        visible={hasWebGL && uiVisible && !pureView && activeChapter <= 1 && !focusedComplexId}
+        welcomeCollapsed={welcomeCollapsed}
+        onFocusComplex={focusAudienceComplex}
+      />
 
-      {/* Hover Tooltip */}
-      {hoverTip && hasWebGL && (
-        <div
-          aria-hidden="true"
-          className="fixed z-40 pointer-events-none px-3.5 py-1.5 rounded-full bg-[#0A1628]/95 text-white text-xs font-bold border border-[#F5C518] shadow-lg"
-          style={{
-            left: Math.min(hoverTip.pos.x + 12, typeof window !== 'undefined' ? window.innerWidth - 250 : hoverTip.pos.x),
-            top: Math.max(hoverTip.pos.y - 36, 82),
-          }}
-        >
-          {hoverTip.label}
-        </div>
-      )}
+      {/* Hover Tooltip (Isolated layer) */}
+      <HoverTooltipLayer registerSetter={registerHoverSetter} visible={hasWebGL} />
 
       {/* Subtle Campus Atmosphere, Auto-Tour & Pure View Controls (Top-Right) */}
       <div className={`fixed top-[80px] right-4 z-40 flex items-center gap-1.5 transition-opacity duration-300 ${curtainOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
@@ -630,7 +700,12 @@ export default function SchoolSheets() {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-          ) : (
+          ) : hasWebGL ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-0 bg-gradient-to-b from-[#4085db] via-[#cbe4fb] to-[#8bc285]"
+        />
+      ) : (
             <div
               className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto' : 'pointer-events-none'} ${focusedComplexId ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300 w-full max-w-[350px] rounded-[22px] bg-white/96 border border-[#0A1628]/12 p-4 sm:p-5 shadow-[0_18px_44px_rgba(10,22,40,0.14)]`}
             >
