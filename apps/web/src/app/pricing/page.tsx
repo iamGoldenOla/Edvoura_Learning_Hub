@@ -20,11 +20,11 @@ export const metadata: Metadata = {
 const faqs = [
   {
     q: 'Why did Edvoura choose $20 to $30 per session?',
-    a: 'We believe premium education requires paying certified, thoroughly vetted educators top-market rates while keeping costs 50% to 70% lower than traditional in-person tutoring in London, New York, Tokyo, or Shanghai ($50–$90/hr).',
+    a: 'We keep personalized tutoring transparent and predictable — matching families with vetted educators at clear per-session rates without hidden agency markups.',
   },
   {
     q: 'Can international parents outside Nigeria pay in USD, GBP, or EUR?',
-    a: 'Yes! We support global multi-currency payments via Stripe (Visa, Mastercard, American Express), as well as Paystack and Flutterwave for African and diaspora corridors.',
+    a: 'Yes! Payments are processed securely via Paystack (Visa, Mastercard, bank transfer, and local multi-currency checkout options depending on region).',
   },
   {
     q: 'Can I pay via direct bank transfer and submit proof of payment?',

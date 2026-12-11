@@ -91,7 +91,7 @@ export default function CareersPage() {
         <div className="marketing-container w-full min-w-0">
            <div className="text-center mb-16 sm:mb-24 w-full">
               <h2 className="font-heading font-black text-navy text-4xl sm:text-5xl md:text-6xl mb-6 break-words">Become a Vetted Tutor</h2>
-              <p className="text-navy text-base sm:text-xl font-bold opacity-70 break-words">Our rigorous 4-step process ensures only the top 3% of educators join our hub.</p>
+              <p className="text-navy text-base sm:text-xl font-bold opacity-70 break-words">Our structured 4-step review ensures only carefully vetted educators join our hub.</p>
            </div>
            
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">

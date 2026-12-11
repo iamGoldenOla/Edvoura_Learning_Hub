@@ -63,6 +63,7 @@ export default async function TutorDashboard() {
     { count: pendingReviewCount },
     { count: publishedNotesCount },
     { data: recentQuizScores = [] },
+    { data: tutorProfileRow },
   ] = await Promise.all([
     supabase
       .from('notifications')
@@ -84,7 +85,14 @@ export default async function TutorDashboard() {
       .select('id, student_id, subject_name, topic, score, total_questions, created_at')
       .order('created_at', { ascending: false })
       .limit(6),
+    supabase
+      .from('tutor_profiles')
+      .select('approval_status')
+      .eq('user_id', viewer.currentUser.userId)
+      .maybeSingle(),
   ]);
+  const approvalStatus = tutorProfileRow?.approval_status ?? 'approved';
+  const isTutorPending = approvalStatus !== 'approved';
 
   const quizStudentIds = [...new Set((recentQuizScores ?? []).map((q: any) => q.student_id).filter(Boolean))];
   const { data: quizProfiles = [] } = quizStudentIds.length
@@ -106,6 +114,25 @@ export default async function TutorDashboard() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1400px] space-y-6 pb-20 sm:space-y-8">
+      {isTutorPending && (
+        <section className="rounded-[24px] border-[3px] border-dark bg-amber-100 p-5 sm:p-6 shadow-[6px_6px_0px_#060E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center rounded-full border-2 border-dark bg-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-dark">
+              Faculty Verification: {approvalStatus}
+            </span>
+            <h2 className="text-lg font-black text-dark">Your tutor profile is awaiting admin approval</h2>
+            <p className="text-xs font-bold text-dark/75">
+              Complete your teaching profile while an administrator reviews your account. Assignment creation unlocks automatically once approved.
+            </p>
+          </div>
+          <Link
+            href="/dash/tutor/profile"
+            className="inline-flex items-center justify-center rounded-xl border-[2.5px] border-dark bg-[#F5C518] px-4 py-2.5 text-xs font-black uppercase text-dark shadow-[3px_3px_0px_#060E1C] shrink-0"
+          >
+            Complete Tutor Profile →
+          </Link>
+        </section>
+      )}
       
       {/* Header Section */}
       <section className="border-[3px] sm:border-[4px] border-dark rounded-[20px] sm:rounded-[28px] bg-white shadow-[6px_6px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">

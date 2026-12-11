@@ -16,7 +16,7 @@ const blogPosts = [
     category: 'Education',
     date: 'Oct 08, 2026',
     readTime: '5 min read',
-    img: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?q=80&w=2070&auto=format&fit=crop',
+    img: '/images/campus/campus-stem-pavilion.jpg',
     color: 'bg-info',
     tilt: 'rotate-1'
   },
@@ -27,7 +27,7 @@ const blogPosts = [
     category: 'Exam Prep',
     date: 'Oct 02, 2026',
     readTime: '8 min read',
-    img: 'https://images.unsplash.com/photo-1571260899304-425eee4c7efc?q=80&w=2070&auto=format&fit=crop',
+    img: '/images/campus/campus-heritage-hall.jpg',
     color: 'bg-error',
     tilt: '-rotate-1'
   },
@@ -38,7 +38,7 @@ const blogPosts = [
     category: 'Student Tips',
     date: 'Sep 28, 2026',
     readTime: '4 min read',
-    img: 'https://images.unsplash.com/photo-1510172951991-856a654063f9?q=80&w=1974&auto=format&fit=crop',
+    img: '/images/campus/campus-library-rotunda.jpg',
     color: 'bg-success',
     tilt: 'rotate-2'
   },
@@ -49,7 +49,7 @@ const blogPosts = [
     category: 'Psychology',
     date: 'Sep 14, 2026',
     readTime: '7 min read',
-    img: 'https://images.unsplash.com/photo-1497633762265-9a177c809dd3?q=80&w=2070&auto=format&fit=crop',
+    img: '/images/campus/campus-aerial-complex.jpg',
     color: 'bg-yellow',
     tilt: '-rotate-2'
   },

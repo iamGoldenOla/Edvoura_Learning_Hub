@@ -54,6 +54,149 @@ function getAdminClient() {
   })
 }
 
+async function provisionParentWardsAtSignup(params: {
+  adminClient: NonNullable<ReturnType<typeof getAdminClient>>
+  parentUserId: string
+  parentChildren: Array<{ fullName: string; grade: number | null; email: string | null }>
+  parentExistingChildEmails: string[]
+  fallbackChildName: string | null
+  fallbackChildGrade: number | null
+}) {
+  const { adminClient, parentUserId } = params
+  const now = new Date().toISOString()
+
+  try {
+    await adminClient
+      .from('parent_profiles')
+      .upsert({ user_id: parentUserId, updated_at: now }, { onConflict: 'user_id' })
+
+    const drafts =
+      params.parentChildren.length > 0
+        ? params.parentChildren
+        : params.fallbackChildName
+          ? [{ fullName: params.fallbackChildName, grade: params.fallbackChildGrade, email: null }]
+          : []
+
+    for (const child of drafts) {
+      if (!child.fullName) continue
+      const gradeCode =
+        child.grade && child.grade >= 1 && child.grade <= 12
+          ? `grade_${child.grade}`
+          : 'grade_3'
+
+      const { data: gradeLevel } = await adminClient
+        .from('grade_levels')
+        .select('id, band_id')
+        .eq('code', gradeCode)
+        .maybeSingle()
+
+      if (!gradeLevel) continue
+
+      const childEmail =
+        child.email ||
+        `child-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@edvoura.internal`
+
+      const { data: newChildUser, error: childErr } =
+        await adminClient.auth.admin.createUser({
+          email: childEmail,
+          email_confirm: true,
+          user_metadata: {
+            full_name: child.fullName,
+            role: 'student',
+            grade_level_code: gradeCode,
+            selected_grade: child.grade ?? 3,
+          },
+        })
+
+      if (childErr || !newChildUser?.user) continue
+
+      const studentUserId = newChildUser.user.id
+
+      await adminClient.from('profiles').upsert(
+        {
+          id: studentUserId,
+          email: childEmail,
+          full_name: child.fullName,
+          updated_at: now,
+        },
+        { onConflict: 'id' },
+      )
+
+      await adminClient.from('student_profiles').upsert(
+        {
+          user_id: studentUserId,
+          grade_level_id: gradeLevel.id,
+          learner_band_id: gradeLevel.band_id,
+          created_at: now,
+          updated_at: now,
+        },
+        { onConflict: 'user_id' },
+      )
+
+      await adminClient.from('user_roles').upsert(
+        {
+          user_id: studentUserId,
+          role: 'student',
+          granted_by_user_id: parentUserId,
+          granted_at: now,
+        },
+        { onConflict: 'user_id,role' },
+      )
+
+      await adminClient.from('parent_student_links').upsert(
+        {
+          parent_user_id: parentUserId,
+          student_user_id: studentUserId,
+          relationship: 'guardian',
+          is_primary_guardian: true,
+          can_view_billing: true,
+          can_view_progress: true,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        { onConflict: 'parent_user_id,student_user_id' },
+      )
+    }
+
+    for (const existingEmail of params.parentExistingChildEmails) {
+      if (!existingEmail) continue
+      const { data: existingProfile } = await adminClient
+        .from('profiles')
+        .select('id')
+        .eq('email', existingEmail)
+        .maybeSingle()
+
+      if (!existingProfile || existingProfile.id === parentUserId) continue
+
+      const { data: studentProfile } = await adminClient
+        .from('student_profiles')
+        .select('user_id')
+        .eq('user_id', existingProfile.id)
+        .maybeSingle()
+
+      if (!studentProfile) continue
+
+      await adminClient.from('parent_student_links').upsert(
+        {
+          parent_user_id: parentUserId,
+          student_user_id: existingProfile.id,
+          relationship: 'guardian',
+          is_primary_guardian: true,
+          can_view_billing: true,
+          can_view_progress: true,
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        },
+        { onConflict: 'parent_user_id,student_user_id' },
+      )
+    }
+  } catch (wardErr) {
+    console.warn('[PARENT SIGNUP WARD PROVISIONING WARNING]', wardErr)
+  }
+}
+
 function generateGuaranteedUniqueCode(fullName: string, role = 'student'): string {
   const prefix = role === 'admin' ? 'ADM' : role === 'parent' ? 'PAR' : role === 'tutor' ? 'TUT' : 'EDV';
   const namePart = (fullName || 'USER')
@@ -204,6 +347,16 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       })
 
       if (!adminCreateErr && adminUserData?.user) {
+        if (role === 'parent') {
+          await provisionParentWardsAtSignup({
+            adminClient,
+            parentUserId: adminUserData.user.id,
+            parentChildren,
+            parentExistingChildEmails,
+            fallbackChildName: childName ? childName.trim() : null,
+            fallbackChildGrade: Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,
+          })
+        }
         await supabase.auth.signInWithPassword({ email, password })
         await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
         return {
@@ -217,7 +370,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       }
     }
 
-    const { error } = await supabase.auth.signUp({
+    const { data: signUpData, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -229,6 +382,16 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       if (error.message.toLowerCase().includes('error sending confirmation email') || error.message.toLowerCase().includes('confirmation email')) {
         const signInRes = await supabase.auth.signInWithPassword({ email, password })
         if (!signInRes.error) {
+          if (role === 'parent' && adminClient && signInRes.data?.user) {
+            await provisionParentWardsAtSignup({
+              adminClient,
+              parentUserId: signInRes.data.user.id,
+              parentChildren,
+              parentExistingChildEmails,
+              fallbackChildName: childName ? childName.trim() : null,
+              fallbackChildGrade: Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,
+            })
+          }
           await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
           return {
             pendingVerification: true,
@@ -241,6 +404,17 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
         }
       }
       return { error: error.message }
+    }
+
+    if (role === 'parent' && adminClient && signUpData?.user) {
+      await provisionParentWardsAtSignup({
+        adminClient,
+        parentUserId: signUpData.user.id,
+        parentChildren,
+        parentExistingChildEmails,
+        fallbackChildName: childName ? childName.trim() : null,
+        fallbackChildGrade: Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,
+      })
     }
 
     await supabase.auth.signInWithPassword({ email, password })

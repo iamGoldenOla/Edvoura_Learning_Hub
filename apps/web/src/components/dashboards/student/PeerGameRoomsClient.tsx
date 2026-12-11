@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -90,6 +90,14 @@ function createRoomCode(ks: string) {
   return `EDV-${ks}-${token}`;
 }
 
+interface ActivePeerRoom {
+  id: string;
+  room_code: string;
+  game_id: string;
+  key_stage: string;
+  host_name: string;
+}
+
 export function PeerGameRoomsClient({
   studentName,
   gradeDisplayName,
@@ -108,12 +116,55 @@ export function PeerGameRoomsClient({
   const [selectedGameId, setSelectedGameId] = useState<string>('millionaire');
   const [roomCode, setRoomCode] = useState<string>(() => createRoomCode(ksInfo.keyStage));
   const [copied, setCopied] = useState(false);
+  const [publishingRoom, setPublishingRoom] = useState(false);
+  const [publishedNote, setPublishedNote] = useState<string | null>(null);
+  const [activeRooms, setActiveRooms] = useState<ActivePeerRoom[]>([]);
 
   const [joinInput, setJoinInput] = useState('');
   const [joinGameId, setJoinGameId] = useState<string>('millionaire');
   const [joinError, setJoinError] = useState<string | null>(null);
 
+  const loadOpenRooms = async () => {
+    try {
+      const res = await fetch('/api/student/games/rooms');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.rooms)) {
+        setActiveRooms(data.rooms);
+      }
+    } catch {
+      // Ignore offline/fallback
+    }
+  };
+
+  useEffect(() => {
+    void loadOpenRooms();
+  }, []);
+
   const selectedGame = PEER_GAMES.find((g) => g.id === selectedGameId) ?? PEER_GAMES[0];
+
+  const handlePublishRoom = async () => {
+    setPublishingRoom(true);
+    setPublishedNote(null);
+    try {
+      const res = await fetch('/api/student/games/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameId: selectedGame.id, roomCode }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.room) {
+        setPublishedNote(`Published live to ${ksInfo.keyStage} lobby!`);
+        await loadOpenRooms();
+      } else {
+        setPublishedNote('Share your challenge link directly with classmates.');
+      }
+    } catch {
+      setPublishedNote('Share your challenge link directly with classmates.');
+    } finally {
+      setPublishingRoom(false);
+    }
+  };
 
   const buildInviteUrl = () => {
     const path = `/dash/student/games/${selectedGame.id}?challenge=${encodeURIComponent(roomCode)}&ks=${ksInfo.keyStage}`;
@@ -291,20 +342,66 @@ export function PeerGameRoomsClient({
             <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"
+                onClick={handlePublishRoom}
+                disabled={publishingRoom}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-[2.5px] border-dark bg-emerald-300 px-4 py-3 text-xs font-black uppercase tracking-wider text-dark shadow-[3px_3px_0px_#060E1C] hover:bg-emerald-400 cursor-pointer disabled:opacity-60"
+              >
+                <Users className="w-4 h-4" />
+                {publishingRoom ? 'Listing...' : `Post to ${ksInfo.keyStage} Lobby`}
+              </button>
+              <button
+                type="button"
                 onClick={handleCopyInvite}
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-[2.5px] border-dark bg-white px-4 py-3 text-xs font-black uppercase tracking-wider text-dark shadow-[3px_3px_0px_#060E1C] hover:bg-slate-50 cursor-pointer"
               >
                 {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Invite Link Copied!' : 'Copy Friend Invite Link'}
+                {copied ? 'Copied!' : 'Copy Invite Link'}
               </button>
               <Link
                 href={`/dash/student/games/${selectedGame.id}?challenge=${encodeURIComponent(roomCode)}&ks=${ksInfo.keyStage}`}
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-[2.5px] border-dark bg-[#F5C518] px-4 py-3 text-xs font-black uppercase tracking-wider text-dark shadow-[3px_3px_0px_#060E1C] hover:bg-yellow-300"
               >
-                <Gamepad2 className="w-4 h-4" /> Enter {selectedGame.title.split(' ')[0]} Room
+                <Gamepad2 className="w-4 h-4" /> Enter Room
               </Link>
             </div>
+            {publishedNote && (
+              <p className="text-[11px] font-bold text-emerald-900">{publishedNote}</p>
+            )}
           </div>
+
+          {activeRooms.length > 0 && (
+            <div className="rounded-2xl border-[2.5px] border-dark bg-sky-50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-dark">
+                  Open {ksInfo.keyStage} Classmate Rooms ({activeRooms.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void loadOpenRooms()}
+                  className="text-[10px] font-black uppercase text-indigo-700 underline cursor-pointer"
+                >
+                  Refresh
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {activeRooms.map((room) => (
+                  <Link
+                    key={room.id}
+                    href={`/dash/student/games/${room.game_id}?challenge=${encodeURIComponent(room.room_code)}&ks=${room.key_stage}`}
+                    className="rounded-xl border-2 border-dark bg-white p-3 hover:bg-yellow/25 transition-colors flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-dark truncate">{room.room_code}</p>
+                      <p className="text-[10px] font-bold text-dark/65 truncate">
+                        Host: {room.host_name} · {room.game_id}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 shrink-0 text-dark" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Right: Join a Friend's Room */}

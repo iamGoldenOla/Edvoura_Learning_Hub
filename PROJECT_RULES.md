@@ -60,10 +60,10 @@ This file defines the non-negotiable engineering, architecture, schema, security
 
 ## Billing Rules
 
-- Stripe is the only billing source of truth for payment execution.
-- Local billing tables mirror Stripe state for product logic, entitlements, and reporting.
+- Paystack is the standardized billing source of truth for payment execution (per `ARCHITECTURE_DECISIONS.md` ADR-009).
+- Local billing tables mirror verified Paystack state for product logic, entitlements, and reporting.
 - Never trust the client to confirm payment success.
-- Subscription and invoice changes from Stripe must flow through verified webhooks.
+- Subscription and invoice updates must flow through signature-verified Paystack webhooks.
 
 ## Notification Rules
 

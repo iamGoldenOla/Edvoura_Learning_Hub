@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { createClient } from '@/utils/supabase/server';
 import { sendDirectEmail } from '@/lib/sendEmail';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // Quick heuristic check to filter automated spam submissions
 function isBotSubmission(fullName: string, message: string, honeypot?: string): boolean {
@@ -66,6 +76,12 @@ export async function POST(req: NextRequest) {
       console.error('[LEAD INSERT DB ERROR]', dbError);
     }
 
+    const safeName = escapeHtml(cleanName);
+    const safeEmail = escapeHtml(cleanEmail);
+    const safeSubject = escapeHtml(cleanSubject);
+    const safeMessage = escapeHtml(cleanMessage);
+    const safePhone = cleanPhone ? escapeHtml(cleanPhone) : null;
+
     // 2. Dispatch Confirmation Email to the Client / Parent
     const clientEmailHtml = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 3px solid #060E1C; border-radius: 16px; overflow: hidden; background-color: #FFFFFF;">
@@ -74,14 +90,14 @@ export async function POST(req: NextRequest) {
           <p style="margin: 4px 0 0; color: #060E1C; font-size: 13px; font-weight: 700;">Global 1-on-1 Online Tutoring & Academic Mastery</p>
         </div>
         <div style="padding: 32px 24px; color: #060E1C;">
-          <h2 style="font-size: 20px; font-weight: 800; margin-top: 0;">Hello ${cleanName},</h2>
+          <h2 style="font-size: 20px; font-weight: 800; margin-top: 0;">Hello ${safeName},</h2>
           <p style="font-size: 15px; line-height: 1.6; color: #334155;">
-            Thank you for reaching out to <strong>Edvoura Learning Hub</strong>. We have received your inquiry regarding <strong>"${cleanSubject}"</strong>.
+            Thank you for reaching out to <strong>Edvoura Learning Hub</strong>. We have received your inquiry regarding <strong>"${safeSubject}"</strong>.
           </p>
           <div style="background-color: #F8FAFC; border: 2px solid #E2E8F0; border-radius: 12px; padding: 18px; margin: 20px 0;">
             <p style="margin: 0 0 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: #64748B;">Your Inquiry Details:</p>
-            <p style="margin: 0 0 6px; font-size: 14px;"><strong>Subject:</strong> ${cleanSubject}</p>
-            ${cleanMessage ? `<p style="margin: 0; font-size: 14px; color: #475569;">"${cleanMessage}"</p>` : ''}
+            <p style="margin: 0 0 6px; font-size: 14px;"><strong>Subject:</strong> ${safeSubject}</p>
+            ${safeMessage ? `<p style="margin: 0; font-size: 14px; color: #475569;">"${safeMessage}"</p>` : ''}
           </div>
           <p style="font-size: 15px; line-height: 1.6; color: #334155;">
             An academic advisor has been assigned to your request and will reach out to schedule your <strong>Free 1-on-1 Trial Session</strong> with a certified curriculum educator.
@@ -119,11 +135,11 @@ export async function POST(req: NextRequest) {
         <p style="font-size: 15px; color: #334155;">A new prospective parent has submitted an inquiry through the website:</p>
         
         <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border: 2px solid #060E1C; border-radius: 8px;">
-          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Full Name:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${cleanName}</td></tr>
-          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Email Address:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;"><a href="mailto:${cleanEmail}">${cleanEmail}</a></td></tr>
-          ${cleanPhone ? `<tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Phone:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${cleanPhone}</td></tr>` : ''}
-          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Subject / Topic:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${cleanSubject}</td></tr>
-          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Message:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${cleanMessage || 'N/A'}</td></tr>
+          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Full Name:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${safeName}</td></tr>
+          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Email Address:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;"><a href="mailto:${safeEmail}">${safeEmail}</a></td></tr>
+          ${safePhone ? `<tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Phone:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${safePhone}</td></tr>` : ''}
+          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Subject / Topic:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${safeSubject}</td></tr>
+          <tr><td style="padding: 10px; border-bottom: 1px solid #CBD5E1; font-weight: bold;">Message:</td><td style="padding: 10px; border-bottom: 1px solid #CBD5E1;">${safeMessage || 'N/A'}</td></tr>
           <tr><td style="padding: 10px; font-weight: bold;">Received At:</td><td style="padding: 10px;">${new Date().toUTCString()}</td></tr>
         </table>
 
@@ -154,8 +170,27 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
+    const { data: adminRoles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .in('role', ['admin', 'super_admin'])
+      .is('revoked_at', null);
+
+    if (!adminRoles || adminRoles.length === 0) {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+    }
     // 1. Fetch form inquiries
     const { data: formLeads = [] } = await supabaseAdmin
       .from('lead_captures')

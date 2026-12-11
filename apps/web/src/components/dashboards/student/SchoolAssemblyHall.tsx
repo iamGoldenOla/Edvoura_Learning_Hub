@@ -121,8 +121,10 @@ export function SchoolAssemblyHall({
   const storageKey = `edvoura_assembly_pledges_${userId}`;
 
   const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [syncedDb, setSyncedDb] = useState(false);
 
   useEffect(() => {
+    let active = true;
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
@@ -134,9 +136,27 @@ export function SchoolAssemblyHall({
     } catch {
       // Ignore unavailable storage
     }
+
+    fetch('/api/student/assembly/pledge')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload || payload.fallback) return;
+        if (Array.isArray(payload.completedIds)) {
+          setCompletedIds(payload.completedIds);
+          setSyncedDb(true);
+        }
+      })
+      .catch(() => {
+        // Keep local fallback
+      });
+
+    return () => {
+      active = false;
+    };
   }, [storageKey]);
 
   const togglePledge = (id: string) => {
+    const willActivate = !completedIds.includes(id);
     setCompletedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
       try {
@@ -146,6 +166,21 @@ export function SchoolAssemblyHall({
       }
       return next;
     });
+
+    fetch('/api/student/assembly/pledge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topicId: id, active: willActivate }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (payload && !payload.fallback) {
+          setSyncedDb(true);
+        }
+      })
+      .catch(() => {
+        // Fallback already updated locally
+      });
   };
 
   return (
@@ -202,7 +237,7 @@ export function SchoolAssemblyHall({
               Soft Skills, Values &amp; Morals Assembly
             </h2>
             <p className="text-xs font-bold text-dark/65 mt-0.5">
-              Commit to this week&apos;s character habits ({completedIds.length}/{ASSEMBLY_TOPICS.length} pledged on this device).
+              Commit to this week&apos;s character habits ({completedIds.length}/{ASSEMBLY_TOPICS.length} pledged{syncedDb ? ' · synced to your student record' : ''}).
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-dark bg-white px-3 py-1.5 text-xs font-black text-dark shadow-[3px_3px_0px_#060E1C]">
