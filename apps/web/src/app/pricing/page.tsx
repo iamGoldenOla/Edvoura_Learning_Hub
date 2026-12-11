@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import InteractivePricingCards from '@/components/pricing/InteractivePricingCards';
 import Footer from '@/components/marketing/Footer';
+import SchoolBuildingHero from '@/components/marketing/SchoolBuildingHero';
 import Link from 'next/link';
 import { CheckCircle2, Star, ChevronRight, HelpCircle, ArrowRight, ShieldCheck, Globe2 } from 'lucide-react';
 
@@ -52,20 +53,23 @@ export default function PricingPage() {
     <div className="min-h-screen bg-sand flex flex-col">
       <Navbar />
 
-      <main className="flex-1 py-16 md:py-24">
+      <SchoolBuildingHero
+        variant="admissions"
+        eyebrow="Transparent Global Pricing"
+        title="Invest in Every Learner’s Potential With Clear Tuition Plans."
+        description="World-class 1-on-1 tutoring across Cambridge, IB, US Common Core, WAEC, and Adult Continuing Education starting at $20/session."
+        actions={
+          <Link
+            href="/signup?role=parent"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[4px_4px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
+          >
+            Book Free Trial Session <ArrowRight className="w-4 h-4" />
+          </Link>
+        }
+      />
+
+      <main className="flex-1 py-14 md:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="inline-block px-4 py-1.5 bg-yellow border-2 border-navy rounded-full text-navy font-bold text-xs uppercase tracking-wider mb-4 shadow-[2px_2px_0px_#0A1628]">
-              Transparent Global Pricing
-            </span>
-            <h1 className="font-syne font-extrabold text-4xl sm:text-5xl text-navy mb-4 tracking-tight">
-              Invest in your child&apos;s future with elite 1-on-1 tutoring
-            </h1>
-            <p className="text-navy/70 text-lg sm:text-xl font-medium">
-              World-class educators for Cambridge, IB, US Common Core, and WAEC. Starting at $20/session.
-            </p>
-          </div>
 
           {/* Interactive Pricing Cards with Live Currency Converter */}
           <div className="mb-20">
