@@ -526,10 +526,10 @@ export default function SchoolSheets() {
         </div>
       )}
 
-      {/* 3D Projected Neo-Brutalist Building Nameplates */}
+      {/* Floating DOM WaypointPinsLayer disabled in favor of physical 3D rooftop signage mounted directly on each building */}
       <WaypointPinsLayer
         registerSetter={registerWaypointSetter}
-        visible={hasWebGL && uiVisible && !pureView && !focusedComplexId}
+        visible={false}
         welcomeCollapsed={welcomeCollapsed}
         onFocusComplex={focusAudienceComplex}
       />
