@@ -13,11 +13,7 @@ interface PageProps {
     lessonId?: string;
     studentId?: string;
     studentName?: string;
-  }> | {
-    lessonId?: string;
-    studentId?: string;
-    studentName?: string;
-  };
+  }>;
 }
 
 export default async function TutorClassroomPage(props: PageProps) {

@@ -10,10 +10,7 @@ interface PageProps {
   searchParams?: Promise<{
     lessonId?: string;
     studentId?: string;
-  }> | {
-    lessonId?: string;
-    studentId?: string;
-  };
+  }>;
 }
 
 export default async function StudentClassroomPage(props: PageProps) {
