@@ -810,12 +810,23 @@ async function getDirectBillingSummaryFromSupabase(
 
   let ownerIds = [sessionUser.id];
   if (roles.includes('student')) {
-    const { data: parentLinks } = await supabase
-      .from('parent_child_links')
-      .select('parent_user_id')
-      .eq('child_user_id', sessionUser.id);
-    if (parentLinks && parentLinks.length > 0) {
-      ownerIds = parentLinks.map((l) => l.parent_user_id);
+    const [{ data: studentLinks }, { data: legacyLinks }] = await Promise.all([
+      supabase
+        .from('parent_student_links')
+        .select('parent_user_id')
+        .eq('student_user_id', sessionUser.id)
+        .eq('is_active', true),
+      supabase
+        .from('parent_child_links')
+        .select('parent_user_id')
+        .eq('child_user_id', sessionUser.id),
+    ]);
+    const mergedParents = [
+      ...(studentLinks ?? []).map((l) => l.parent_user_id),
+      ...(legacyLinks ?? []).map((l) => l.parent_user_id),
+    ].filter(Boolean);
+    if (mergedParents.length > 0) {
+      ownerIds = [...new Set(mergedParents)];
     }
   }
 
@@ -1170,12 +1181,36 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
 
     const parentName = profile?.full_name ?? fallback.parentName;
 
-    const { data: linksData = [] } = await supabase
-      .from('parent_child_links')
-      .select('child_user_id, relationship')
-      .eq('parent_user_id', userId);
+    const [{ data: studentLinksData = [] }, { data: legacyLinksData = [] }] = await Promise.all([
+      supabase
+        .from('parent_student_links')
+        .select('student_user_id, relationship')
+        .eq('parent_user_id', userId)
+        .eq('is_active', true),
+      supabase
+        .from('parent_child_links')
+        .select('child_user_id, relationship')
+        .eq('parent_user_id', userId),
+    ]);
 
-    const normalizedLinks = linksData ?? [];
+    const linkByChildId = new Map<string, { child_user_id: string; relationship: string }>();
+    for (const row of legacyLinksData ?? []) {
+      if (row.child_user_id) {
+        linkByChildId.set(row.child_user_id, {
+          child_user_id: row.child_user_id,
+          relationship: row.relationship ?? 'guardian',
+        });
+      }
+    }
+    for (const row of studentLinksData ?? []) {
+      if (row.student_user_id) {
+        linkByChildId.set(row.student_user_id, {
+          child_user_id: row.student_user_id,
+          relationship: row.relationship ?? 'guardian',
+        });
+      }
+    }
+    const normalizedLinks = [...linkByChildId.values()];
 
     if (normalizedLinks.length === 0) {
       return { parentName, children: [] };

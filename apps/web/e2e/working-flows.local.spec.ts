@@ -259,8 +259,8 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
 
     expect(parentRoles?.some((r) => r.role === 'parent')).toBeTruthy();
     expect(parentProfile?.user_id).toBe(parentUser!.id);
-    // Lock in current behaviour: signup metadata parent_children does not auto-create parent_student_links
-    expect(linksAfterSignup?.length ?? 0).toBe(0);
+    // Phase F1: signup auto-provisions parent_student_links for wards supplied during registration
+    expect(linksAfterSignup?.length ?? 0).toBe(1);
 
     // Add a new ward on /dash/parent/children
     await page.goto('/dash/parent/children');
@@ -278,11 +278,11 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
       .from('parent_student_links')
       .select('student_user_id, is_active')
       .eq('parent_user_id', parentUser!.id);
-    expect(linksAfterAdd?.length).toBe(2);
+    expect(linksAfterAdd?.length).toBe(3);
 
-    // Lock in current parent_child_links vs parent_student_links discrepancy on /dash/parent
+    // Verify /dash/parent renders linked wards immediately via parent_student_links
     await page.goto('/dash/parent');
-    await expect(page.getByText(/No children linked yet/i)).toBeVisible();
+    await expect(page.getByText(/Signup Meta Child/i)).toBeVisible();
 
     await context.close();
   });
@@ -308,7 +308,30 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
       .select('user_id, approval_status')
       .eq('user_id', tutorUser!.id)
       .single();
-    expect(tutorProfile?.approval_status).toBe('approved');
+    // Phase F1: new self-signup tutors start 'pending' until admin approval
+    expect(tutorProfile?.approval_status).toBe('pending');
+    await expect(tutorPage.getByText(/Your tutor profile is awaiting admin approval/i)).toBeVisible();
+
+    // Pending tutors cannot create assignments via RPC until approved
+    const pendingClient = createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: true },
+    });
+    await pendingClient.auth.signInWithPassword({ email: tutorEmail, password: TEST_PASS });
+    const blockedAssign = await pendingClient.rpc('create_tutor_assignment', {
+      assignment_title: 'Blocked Pending Test',
+      subject_name: 'Mathematics',
+      grade_level_code: 'grade_7',
+    });
+    expect(blockedAssign.error).toBeTruthy();
+    expect(blockedAssign.error!.message).toContain('Tutor approval required');
+
+    // Approve tutor for downstream assignment/grading tests & verify hold banner clears
+    await supabaseAdmin
+      .from('tutor_profiles')
+      .update({ approval_status: 'approved' })
+      .eq('user_id', tutorUser!.id);
+    await tutorPage.reload();
+    await expect(tutorPage.getByText(/Your tutor profile is awaiting admin approval/i)).toHaveCount(0);
 
     // Verify tutor can also log back in via /login with TUT code
     const tutorReloginCtx = await browser.newContext();
@@ -894,5 +917,95 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
     await expect(gradeSelect).toHaveValue('grade_7');
 
     await tutorCtx.close();
+  });
+
+  test('11. Contact inquiry persists to lead_captures and /api/inquiries enforces admin auth', async ({ browser, request }) => {
+    const unauthGet = await request.get('/api/inquiries');
+    expect(unauthGet.status()).toBe(401);
+
+    const inquiryEmail = `synth.lead.${RUN_ID}@example.com`;
+    const postRes = await request.post('/api/inquiries', {
+      data: {
+        fullName: 'Synthetic Inquiry Parent',
+        email: inquiryEmail,
+        phone: '+2348000000001',
+        country: 'Nigeria',
+        subject: 'Grade 5 Assessment Inquiry',
+        message: 'Looking for both 1-on-1 and Group Assembly classes.',
+      },
+    });
+    expect(postRes.status()).toBe(200);
+    const postJson = await postRes.json();
+    expect(postJson.success).toBeTruthy();
+
+    const { data: leadRow } = await supabaseAdmin
+      .from('lead_captures')
+      .select('id, email, subject_topic')
+      .eq('email', inquiryEmail)
+      .single();
+    expect(leadRow?.subject_topic).toBe('Grade 5 Assessment Inquiry');
+
+    // Non-admin student session receives 403 on GET /api/inquiries
+    if (studentCode) {
+      const studentCtx = await browser.newContext();
+      const studentPage = await studentCtx.newPage();
+      await studentPage.goto('/login');
+      await studentPage.locator('input[name="email"]').fill(existingChildEmail);
+      await studentPage.locator('input[name="uniqueCode"]').fill(studentCode);
+      await studentPage.locator('input[name="password"]').fill(TEST_PASS);
+      await studentPage.getByRole('button', { name: /sign in/i }).click();
+      await studentPage.waitForURL('**/dash/student**');
+
+      const studentGetRes = await studentPage.request.get('/api/inquiries');
+      expect(studentGetRes.status()).toBe(403);
+      await studentCtx.close();
+    }
+  });
+
+  test('12. Student signup class_format persists and School Assembly + Key-Stage Peer Rooms enforce safety boundaries', async ({ browser }) => {
+    const fmtStudentEmail = `synth.group.student.${RUN_ID}@edvoura.test`;
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+
+    await page.goto('/signup?role=student&grade=5');
+    await page.getByRole('button', { name: /^Student/i }).click();
+    await page.getByRole('button', { name: /continue/i }).click();
+    await page.getByPlaceholder('Enter your full name').fill('Synthetic Group Learner');
+    await page.getByPlaceholder('you@example.com').fill(fmtStudentEmail);
+    await page.getByPlaceholder('Minimum 6 characters').fill(TEST_PASS);
+    await page.getByPlaceholder('Re-enter your password').fill(TEST_PASS);
+    await page.getByRole('button', { name: /continue/i }).click();
+
+    await expect(page.locator('select[name="grade"]')).toHaveValue('5');
+    await page.getByRole('button', { name: /Group Classes/i }).click();
+    await page.getByRole('button', { name: /save and go to dashboard/i }).click();
+
+    await expect(page.getByText('Your Security Access Code')).toBeVisible({ timeout: 60_000 });
+    const fmtCode = (await page.locator('p.font-mono').first().innerText()).trim();
+    await page.locator('input[placeholder^="Paste or type:"]').fill(fmtCode);
+    await page.getByRole('button', { name: /verify code & enter dashboard/i }).click();
+    await page.waitForURL('**/dash/student**');
+
+    await expect(page.getByText(/Format:\s*Group Classes/i)).toBeVisible();
+
+    // School Assembly weekly pledge persistence across reload
+    await page.goto('/dash/student/assembly');
+    await expect(page.getByText(/Enrollment Mode:\s*Group Classes/i)).toBeVisible();
+    await page.getByRole('button', { name: /Commit to This Value/i }).first().click();
+    await page.waitForTimeout(600);
+    await page.reload();
+    await expect(page.getByText(/Pledged for This Week/i).first()).toBeVisible();
+
+    // Key-Stage Peer Game Rooms: create KS2 room & block cross-KS (KS4) code
+    await page.goto('/dash/student/games/rooms');
+    await expect(page.getByText(/Peer Game Rooms \(KS2\)/i)).toBeVisible();
+    await page.getByRole('button', { name: /Post to KS2 Lobby/i }).click();
+    await expect(page.getByText(/Open KS2 Classmate Rooms/i)).toBeVisible();
+
+    await page.getByPlaceholder(/e\.g\. EDV-KS2-/i).fill('EDV-KS4-CROSS');
+    await page.getByRole('button', { name: /Validate Key Stage & Join Room/i }).click();
+    await expect(page.getByText(/Safety Lock: That invite is locked to KS4/i)).toBeVisible();
+
+    await ctx.close();
   });
 });
