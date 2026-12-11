@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Syne, DM_Sans, Geist_Mono } from "next/font/google";
+import { Syne, DM_Sans, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import FloatingQuickChat from "@/components/marketing/FloatingQuickChat";
 import { OfflineStatusIndicator } from "@/components/offline/OfflineStatusIndicator";
@@ -15,7 +15,13 @@ const syne = Syne({
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  variable: "--font-editorial",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -232,7 +238,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${syne.variable} ${dmSans.variable} ${geistMono.variable} h-full`}
+      className={`${syne.variable} ${dmSans.variable} ${newsreader.variable} ${geistMono.variable} h-full`}
       data-scroll-behavior="smooth"
     >
       <head>

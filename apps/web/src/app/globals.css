@@ -32,6 +32,7 @@
 
   /* Fonts */
   --font-heading: var(--font-syne);
+  --font-editorial: var(--font-editorial);
   --font-body: var(--font-dm-sans);
   --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-geist-mono);
