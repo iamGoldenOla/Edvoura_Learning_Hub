@@ -38,13 +38,13 @@ const VARIANT_CONFIG: Record<BuildingHeroVariant, BuildingVisualConfig> = {
     metricBadge: 'Live Diagnostic + 3D Studios',
   },
   admissions: {
-    placard: 'MAIN GATE & HERITAGE HALL',
+    placard: 'ADMISSIONS & TUITION INVESTMENT',
     subPlacard: 'FROM $20/SESSION · WORLDWIDE',
     accent: '#F5C518',
     roof: '#0F766E',
-    imageSrc: '/images/campus/campus-heritage-hall.jpg',
-    imageAlt: 'Twin-tower arched school Heritage Hall facade overlooking green athletics pitch under sunlit blue sky',
-    caption: 'Heritage Wing · Open Admissions & Scholarships',
+    imageSrc: '/images/campus/campus-pricing-investment.jpg',
+    imageAlt: '3D architectural miniature building on green lawn beside growing stacks of gold coins with green sprouts against a sunlit skyline',
+    caption: 'Investing in Long-Term Academic Growth',
     metricBadge: '1-on-1 & Group Tracks Included',
   },
   library: {
@@ -119,36 +119,54 @@ export default function SchoolBuildingHero({
             {actions && <div className="pt-1 flex flex-wrap items-center justify-center gap-3">{actions}</div>}
           </div>
 
-          <div className="relative rounded-[30px] border-[3px] border-[#0A1628] bg-white p-3 sm:p-4 shadow-[12px_12px_0_0_#0A1628]">
-            <div className="relative w-full h-64 sm:h-80 lg:h-[360px] rounded-[22px] overflow-hidden border-2 border-[#0A1628]/15">
-              <Image
-                src={cfg.imageSrc}
-                alt={cfg.imageAlt}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 1100px"
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/75 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative rounded-[30px] border-[3px] border-[#0A1628] bg-white p-4 sm:p-6 shadow-[12px_12px_0_0_#0A1628]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div className="md:col-span-5 relative aspect-square w-full max-w-[360px] mx-auto rounded-[22px] overflow-hidden border-2 border-[#0A1628] shadow-[6px_6px_0_0_#F5C518] bg-[#EEF6FD]">
+                <Image
+                  src={cfg.imageSrc}
+                  alt={cfg.imageAlt}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 360px"
+                  className="object-cover object-center"
+                />
+              </div>
+
+              <div className="md:col-span-7 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C518] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#0A1628] border border-[#0A1628]">
                     <Building2 className="w-3.5 h-3.5" />
                     {cfg.placard}
                   </span>
-                  <span className="rounded-full bg-[#0A1628]/90 px-3 py-1 text-[11px] font-bold text-white border border-white/25">
+                  <span className="rounded-full bg-[#0A1628] px-3 py-1 text-[11px] font-bold text-white">
                     {cfg.metricBadge}
                   </span>
                 </div>
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-black text-[#0A1628] border border-[#0A1628] hover:bg-[#F5C518] transition-colors"
+
+                <h2
+                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+                  className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-tight"
                 >
-                  Explore 3D Campus <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                  {cfg.caption}
+                </h2>
+                <p className="text-sm sm:text-base text-[#334155] leading-relaxed">
+                  Flexible family plans designed to compound confidence grade after grade — combining private 1-on-1 tutoring with School Assembly, Soft Skills, and Peer Challenge Games.
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span className="text-xs font-black uppercase tracking-wider text-[#0F766E]">
+                    {cfg.subPlacard}
+                  </span>
+                  <Link
+                    href="/"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0A1628] px-4 py-2 text-xs font-black text-[#F5C518] hover:bg-[#1B3461] transition-colors"
+                  >
+                    Explore 3D Campus <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+                {children && <div className="pt-2">{children}</div>}
               </div>
             </div>
-            {children && <div className="pt-4 px-2">{children}</div>}
           </div>
         </div>
       </section>
