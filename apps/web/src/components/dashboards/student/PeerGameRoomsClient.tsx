@@ -15,7 +15,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { getKeyStage } from '@/components/dashboards/student/KeyStagePeerChallengeModal';
+import { getKeyStage } from '@/lib/school/keyStage';
 import { getClassFormatMeta, type ClassFormatPreference } from '@/lib/school/classFormat';
 
 interface PeerGameItem {

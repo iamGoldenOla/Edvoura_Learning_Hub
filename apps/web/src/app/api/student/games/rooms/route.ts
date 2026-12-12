@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
-import { requireAppViewer } from '@/lib/app-context';
-import { getKeyStage } from '@/components/dashboards/student/KeyStagePeerChallengeModal';
+import { getAppViewer } from '@/lib/app-context';
+import { getKeyStage } from '@/lib/school/keyStage';
 
 const ALLOWED_GAME_IDS = new Set([
   'millionaire',
@@ -16,7 +16,10 @@ const ALLOWED_GAME_IDS = new Set([
 
 export async function GET() {
   try {
-    const viewer = await requireAppViewer();
+    const viewer = await getAppViewer();
+    if (!viewer) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
     if (viewer.currentUser.primaryRole !== 'student') {
       return NextResponse.json({ error: 'Student role required' }, { status: 403 });
     }
@@ -50,7 +53,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const viewer = await requireAppViewer();
+    const viewer = await getAppViewer();
+    if (!viewer) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
     if (viewer.currentUser.primaryRole !== 'student') {
       return NextResponse.json({ error: 'Student role required' }, { status: 403 });
     }
@@ -96,7 +102,10 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const viewer = await requireAppViewer();
+    const viewer = await getAppViewer();
+    if (!viewer) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
     if (viewer.currentUser.primaryRole !== 'student') {
       return NextResponse.json({ error: 'Student role required' }, { status: 403 });
     }

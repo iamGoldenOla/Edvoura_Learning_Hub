@@ -211,6 +211,25 @@ function generateGuaranteedUniqueCode(fullName: string, role = 'student'): strin
   return `${prefix}-${namePart}-${datePart}-${randEntropy}`;
 }
 
+function formatAuthError(err: { message?: string | null } | null | undefined, fallback: string): string {
+  const msg = (err?.message ?? '').trim();
+  if (!msg || msg === '{}' || msg === '[object Object]') {
+    return fallback;
+  }
+  return msg;
+}
+
+async function signInWithRetry(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  email: string,
+  password: string,
+) {
+  const first = await supabase.auth.signInWithPassword({ email, password })
+  if (!first.error) return first
+  await new Promise((r) => setTimeout(r, 350))
+  return supabase.auth.signInWithPassword({ email, password })
+}
+
 export async function signup(prevState: FormState, formData: FormData): Promise<FormState> {
   try {
     const supabase = await createClient()
@@ -357,7 +376,15 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
             fallbackChildGrade: Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,
           })
         }
-        await supabase.auth.signInWithPassword({ email, password })
+        const signInRes = await signInWithRetry(supabase, email, password)
+        if (signInRes.error) {
+          return {
+            error: formatAuthError(
+              signInRes.error,
+              'Your account was created, but automatic sign-in timed out. Please sign in with your security pass code.',
+            ),
+          }
+        }
         await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
         return {
           pendingVerification: true,
@@ -403,7 +430,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
           }
         }
       }
-      return { error: error.message }
+      return { error: formatAuthError(error, 'Authentication service is temporarily busy. Please try again.') }
     }
 
     if (role === 'parent' && adminClient && signUpData?.user) {
@@ -417,7 +444,15 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       })
     }
 
-    await supabase.auth.signInWithPassword({ email, password })
+    const signInRes = await signInWithRetry(supabase, email, password)
+    if (signInRes.error) {
+      return {
+        error: formatAuthError(
+          signInRes.error,
+          'Account created, please confirm your email or sign in again.',
+        ),
+      }
+    }
     await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
 
     return {
@@ -434,7 +469,10 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     }
     console.error('Signup action error:', err)
     return {
-      error: err?.message || 'Authentication service is currently unavailable. Please verify your Supabase environment variables on Vercel.',
+      error: formatAuthError(
+        err,
+        'Authentication service is currently unavailable. Please verify your Supabase environment variables on Vercel.',
+      ),
     }
   }
 }

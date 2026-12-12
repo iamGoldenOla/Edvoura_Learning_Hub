@@ -14,6 +14,14 @@ export type FormState = {
   redirectTo?: string;
 } | null;
 
+function formatLoginError(err: { message?: string | null } | null | undefined, fallback: string): string {
+  const msg = (err?.message ?? '').trim();
+  if (!msg || msg === '{}' || msg === '[object Object]') {
+    return fallback;
+  }
+  return msg;
+}
+
 export async function login(prevState: FormState, formData: FormData): Promise<FormState> {
   try {
     const supabase = await createClient()
@@ -81,7 +89,7 @@ export async function login(prevState: FormState, formData: FormData): Promise<F
     }
 
     if (error) {
-      return { error: error.message }
+      return { error: formatLoginError(error, 'Authentication service is temporarily busy. Please try again.') }
     }
 
     // Mandatory Security Verification Gate
@@ -129,7 +137,7 @@ export async function login(prevState: FormState, formData: FormData): Promise<F
     }
     console.error('Login action error:', err)
     return {
-      error: err?.message || 'Authentication service is currently unavailable.',
+      error: formatLoginError(err, 'Authentication service is currently unavailable.'),
     }
   }
 }

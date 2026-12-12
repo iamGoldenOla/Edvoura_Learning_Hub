@@ -4,12 +4,12 @@ import SchoolSheets from '@/components/school/SchoolSheets';
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F8FC] selection:bg-[#F5C518] selection:text-[#060E1C] font-body overflow-x-clip">
+    <div className="flex flex-col min-h-screen bg-transparent selection:bg-[#F5C518] selection:text-[#060E1C] font-body overflow-x-clip">
       <Navbar />
       <main className="flex-1">
         <SchoolSheets />
       </main>
-      <Footer />
+      <Footer transparentCampus />
     </div>
   );
 }

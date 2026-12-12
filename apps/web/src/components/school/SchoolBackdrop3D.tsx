@@ -146,6 +146,55 @@ function createPitchTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createBasketballCourtTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 288;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    // Rich terracotta-amber acrylic hardwood court
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, 0, 512, 288);
+    // Subtle wood plank striping
+    for (let y = 0; y < 288; y += 16) {
+      ctx.fillStyle = (y / 16) % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)';
+      ctx.fillRect(0, y, 512, 16);
+    }
+    // Painted navy keys (left & right)
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(14, 92, 92, 104);
+    ctx.fillRect(406, 92, 92, 104);
+    // Center court navy disc
+    ctx.beginPath();
+    ctx.arc(256, 144, 38, 0, Math.PI * 2);
+    ctx.fill();
+    // Crisp white court markings
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(14, 14, 484, 260);
+    ctx.beginPath();
+    ctx.moveTo(256, 14);
+    ctx.lineTo(256, 274);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(256, 144, 38, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(14, 92, 92, 104);
+    ctx.strokeRect(406, 92, 92, 104);
+    // Three-point arcs
+    ctx.beginPath();
+    ctx.arc(46, 144, 102, -Math.PI * 0.44, Math.PI * 0.44);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(466, 144, 102, Math.PI * 0.56, Math.PI * 1.44);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function createSignTexture(title: string, subtitle: string, bg: string, fg = '#FFFFFF', accent = '#F5C518'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 640;
@@ -1341,6 +1390,7 @@ export default function SchoolBackdrop3D({
           'library-centre',
           'science-lab',
           'sports-pitch',
+          'basketball-court',
           'telecom-tower',
           'gaming-arena',
           'vr-lab',
@@ -1492,52 +1542,59 @@ export default function SchoolBackdrop3D({
     }
     const soccerBall = makeMesh(
       sports,
-      new THREE.SphereGeometry(0.16, 10, 10),
+      new THREE.SphereGeometry(0.18, 12, 12),
       track(new THREE.MeshLambertMaterial({ color: '#f8fafc' })),
     );
-    soccerBall.position.set(0, 0.4, 0);
+    soccerBall.position.set(0, 0.42, 0);
     scene.add(sports);
 
     // West Sports Apron Swimming Pool (-16.5, 0, -40.5)
     makeMesh(scene, new THREE.BoxGeometry(5.2, 0.18, 3.4), warmStoneMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.16, -40.5);
     makeMesh(scene, new THREE.BoxGeometry(4.4, 0.2, 2.5), waterShaderMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.18, -40.5);
 
-    // Campus Basketball Court (East Athletic Apron: 16.5, 0, -39.5)
+    // Campus Basketball Court (East Athletic Apron: 17.2, 0, -40.0 — open-air hardcourt)
     const courtGroup = new THREE.Group();
-    courtGroup.position.set(16.5, 0, -39.5);
+    courtGroup.position.set(17.2, 0, -40.0);
     const courtPad = makeMesh(
       courtGroup,
-      new THREE.BoxGeometry(7.8, 0.16, 4.8),
+      new THREE.BoxGeometry(8.6, 0.24, 5.2),
       track(new THREE.MeshLambertMaterial({ color: '#1e3a8a' })),
-      { facilityId: 'basketball-court' },
+      { cast: false, facilityId: 'basketball-court' },
     );
-    courtPad.position.y = 0.14;
+    courtPad.position.y = 0.16;
     clickableMeshes.push(courtPad);
+    const courtTex = track(createBasketballCourtTexture());
     const courtSurface = makeMesh(
       courtGroup,
-      new THREE.BoxGeometry(7.0, 0.18, 4.0),
-      track(new THREE.MeshLambertMaterial({ color: '#ea580c' })),
-      { facilityId: 'basketball-court' },
+      new THREE.BoxGeometry(7.8, 0.24, 4.4),
+      track(new THREE.MeshLambertMaterial({ map: courtTex })),
+      { cast: false, facilityId: 'basketball-court' },
     );
-    courtSurface.position.y = 0.16;
+    courtSurface.position.y = 0.20;
     clickableMeshes.push(courtSurface);
-    makeMesh(courtGroup, new THREE.BoxGeometry(0.08, 0.19, 4.0), goalPostMat).position.set(0, 0.16, 0);
-    // Basketball Hoops & Backboards
+    // Basketball Hoops, Backboards, Rims & Nets
     const rimOrangeMat = track(new THREE.MeshLambertMaterial({ color: '#f97316' }));
-    for (const bx of [-3.35, 3.35]) {
+    const boardGlassMat = track(new THREE.MeshPhongMaterial({ color: '#e2e8f0', emissive: '#1e293b', emissiveIntensity: 0.12, shininess: 80 }));
+    const netMat = track(new THREE.MeshBasicMaterial({ color: '#f8fafc', wireframe: true }));
+    for (const bx of [-3.55, 3.55]) {
       const dir = bx < 0 ? 1 : -1;
-      makeMesh(courtGroup, new THREE.BoxGeometry(0.14, 1.9, 0.14), darkSteelMat).position.set(bx - dir * 0.25, 1.1, 0);
-      makeMesh(courtGroup, new THREE.BoxGeometry(0.1, 0.85, 1.3), goalPostMat, { facilityId: 'basketball-court' }).position.set(bx, 1.85, 0);
-      makeMesh(courtGroup, new THREE.TorusGeometry(0.2, 0.04, 8, 16), rimOrangeMat).position.set(bx + dir * 0.22, 1.62, 0);
-      courtGroup.children[courtGroup.children.length - 1].rotation.x = Math.PI / 2;
+      makeMesh(courtGroup, new THREE.BoxGeometry(0.16, 2.05, 0.16), darkSteelMat).position.set(bx - dir * 0.28, 1.15, 0);
+      makeMesh(courtGroup, new THREE.BoxGeometry(0.32, 0.12, 0.12), darkSteelMat).position.set(bx - dir * 0.12, 1.92, 0);
+      makeMesh(courtGroup, new THREE.BoxGeometry(0.1, 0.9, 1.35), boardGlassMat, { facilityId: 'basketball-court' }).position.set(bx, 1.98, 0);
+      makeMesh(courtGroup, new THREE.BoxGeometry(0.12, 0.36, 0.56), rimOrangeMat).position.set(bx + dir * 0.02, 1.88, 0);
+      const rim = makeMesh(courtGroup, new THREE.TorusGeometry(0.22, 0.045, 8, 16), rimOrangeMat);
+      rim.position.set(bx + dir * 0.26, 1.72, 0);
+      rim.rotation.x = Math.PI / 2;
+      const net = makeMesh(courtGroup, new THREE.CylinderGeometry(0.2, 0.12, 0.3, 10, 1, true), netMat, { cast: false });
+      net.position.set(bx + dir * 0.26, 1.56, 0);
     }
     const basketballMesh = makeMesh(
       courtGroup,
-      new THREE.SphereGeometry(0.16, 10, 10),
+      new THREE.SphereGeometry(0.18, 12, 12),
       rimOrangeMat,
     );
-    basketballMesh.position.set(0, 0.45, 0);
-    attachFacilityRooftopSign(courtGroup, 'basketball-court', 'BASKETBALL COURT', 'GAMES & PE', '#EA580C', 0, 2.45, -2.55, 3.4);
+    basketballMesh.position.set(0, 0.5, 0);
+    attachFacilityRooftopSign(courtGroup, 'basketball-court', 'BASKETBALL COURT', 'GAMES & PE', '#EA580C', 0, 2.75, -2.9, 3.6);
     scene.add(courtGroup);
 
     // 6. INSTANCED TREES, STREETLAMPS & BENCHES (Ultra-Low Draw Calls)
@@ -1740,21 +1797,26 @@ export default function SchoolBackdrop3D({
       }
     }
 
-    // Active Football Players (6), Track Runners (4), & Basketball Players (4)
-    const footballPlayers: Array<{ rig: HumanRig; baseX: number; baseZ: number; ampX: number; ampZ: number; phase: number }> = [];
-    for (let i = 0; i < 6; i++) {
-      const isTeamA = i < 3;
+    // Active Football Players (6) with Home Formations, Plus Track Runners (4) & Basketball Players (4)
+    const footballSlots: Array<[number, number, boolean]> = [
+      [-3.1, 0.0, true],   // 0: Gold Sweeper/Keeper
+      [-1.3, -1.2, true],  // 1: Gold Left Wing
+      [-1.1, 1.25, true],  // 2: Gold Right Striker
+      [3.1, 0.0, false],   // 3: Green Keeper
+      [1.3, 1.2, false],   // 4: Green Left Wing
+      [1.1, -1.25, false], // 5: Green Right Striker
+    ];
+    const footballPlayers: Array<{ rig: HumanRig; baseX: number; baseZ: number; teamA: boolean; phase: number }> = [];
+    for (let i = 0; i < footballSlots.length; i++) {
+      const [lx, lz, isTeamA] = footballSlots[i];
       const rig = createHuman(i, false, isTeamA ? '#F5C518' : '#15803D');
       rig.root.scale.setScalar(0.86);
-      const baseX = (isTeamA ? -2.0 : 2.0) + ((i % 3) - 1) * 0.7;
-      const baseZ = -38.5 + ((i % 3) - 1) * 1.4;
-      rig.root.position.set(baseX, 0.24, baseZ);
+      rig.root.position.set(lx, 0.25, -38.5 + lz);
       footballPlayers.push({
         rig,
-        baseX,
-        baseZ,
-        ampX: 1.15,
-        ampZ: 0.7,
+        baseX: lx,
+        baseZ: lz,
+        teamA: isTeamA,
         phase: i * 1.1,
       });
     }
@@ -1771,18 +1833,23 @@ export default function SchoolBackdrop3D({
       });
     }
 
-    const basketballPlayers: Array<{ rig: HumanRig; baseX: number; baseZ: number; phase: number }> = [];
-    for (let i = 0; i < 4; i++) {
-      const isTeamA = i < 2;
+    const basketballSlots: Array<[number, number, boolean]> = [
+      [-1.55, -0.85, true],  // 0: Orange Guard West
+      [-0.75, 0.95, true],   // 1: Orange Forward West
+      [1.55, 0.85, false],   // 2: Sky Guard East
+      [0.75, -0.95, false],  // 3: Sky Forward East
+    ];
+    const basketballPlayers: Array<{ rig: HumanRig; baseX: number; baseZ: number; teamA: boolean; phase: number }> = [];
+    for (let i = 0; i < basketballSlots.length; i++) {
+      const [bx, bz, isTeamA] = basketballSlots[i];
       const rig = createHuman(i + 4, false, isTeamA ? '#EA580C' : '#0EA5E9');
       rig.root.scale.setScalar(0.86);
-      const baseX = 16.5 + (isTeamA ? -1.4 : 1.4);
-      const baseZ = -39.5 + (i % 2 === 0 ? -1.0 : 1.0);
-      rig.root.position.set(baseX, 0.24, baseZ);
+      rig.root.position.set(17.2 + bx, 0.33, -40.0 + bz);
       basketballPlayers.push({
         rig,
-        baseX,
-        baseZ,
+        baseX: bx,
+        baseZ: bz,
+        teamA: isTeamA,
         phase: i * 1.45,
       });
     }
@@ -2309,21 +2376,103 @@ export default function SchoolBackdrop3D({
           }
         }
 
-        // Football Players & Bouncing Soccer Ball
-        soccerBall.position.set(Math.sin(elapsed * 1.4) * 3.1, 0.36 + Math.abs(Math.sin(elapsed * 3.1)) * 0.22, Math.cos(elapsed * 0.9) * 1.4);
-        for (const fp of footballPlayers) {
-          const nx = fp.baseX + Math.sin(elapsed * 1.3 + fp.phase) * fp.ampX;
-          const nz = fp.baseZ + Math.cos(elapsed * 1.1 + fp.phase) * fp.ampZ;
-          const dx = Math.cos(elapsed * 1.3 + fp.phase) * fp.ampX;
-          const dz = -Math.sin(elapsed * 1.1 + fp.phase) * fp.ampZ;
-          fp.rig.root.position.set(nx, 0.24, nz);
-          fp.rig.root.rotation.y = Math.atan2(dx, dz);
+        // Live Football Match: Players Dribble, Wind-Up, Kick & Pass the Ball Across the Pitch
+        const passCycle = [0, 1, 2, 4, 3, 5, 2, 1];
+        const passDur = 1.65;
+        const passFloat = elapsed / passDur;
+        const passIdx = Math.floor(passFloat) % passCycle.length;
+        const passT = passFloat - Math.floor(passFloat);
+        const passerIdx = passCycle[passIdx];
+        const recvIdx = passCycle[(passIdx + 1) % passCycle.length];
+
+        // Dynamic player positions on local pitch coords so passes move across realistic zones
+        const fpLocalPos = footballPlayers.map((fp, idx) => {
+          const driftX = Math.sin(elapsed * 0.95 + fp.phase) * 0.65;
+          const driftZ = Math.cos(elapsed * 0.85 + fp.phase) * 0.52;
+          return {
+            x: Math.max(-4.0, Math.min(4.0, fp.baseX + driftX)),
+            z: Math.max(-2.05, Math.min(2.05, fp.baseZ + driftZ)),
+            idx,
+          };
+        });
+
+        const passerPos = fpLocalPos[passerIdx];
+        const recvPos = fpLocalPos[recvIdx];
+        const toRecvX = recvPos.x - passerPos.x;
+        const toRecvZ = recvPos.z - passerPos.z;
+        const passLen = Math.hypot(toRecvX, toRecvZ) || 1;
+        const dirX = toRecvX / passLen;
+        const dirZ = toRecvZ / passLen;
+
+        // Kick moment at passT = 0.22: ball stays at passer's kicking foot up to 0.22, then flies to receiver
+        const kickOriginX = passerPos.x + dirX * 0.34;
+        const kickOriginZ = passerPos.z + dirZ * 0.34;
+        const recvTargetX = recvPos.x - dirX * 0.28;
+        const recvTargetZ = recvPos.z - dirZ * 0.28;
+        const flightU = Math.max(0, Math.min(1, (passT - 0.22) / 0.72));
+        const smoothFlight = flightU * flightU * (3 - 2 * flightU);
+        const ballLocalX =
+          passT < 0.22
+            ? passerPos.x + dirX * (0.24 + (passT / 0.22) * 0.12)
+            : kickOriginX + (recvTargetX - kickOriginX) * smoothFlight;
+        const ballLocalZ =
+          passT < 0.22
+            ? passerPos.z + dirZ * (0.24 + (passT / 0.22) * 0.12)
+            : kickOriginZ + (recvTargetZ - kickOriginZ) * smoothFlight;
+        const arcLift = passT >= 0.22 && passT <= 0.94 ? Math.sin(flightU * Math.PI) * 0.58 : 0;
+        const footBounce = passT < 0.22 ? Math.abs(Math.sin(passT * Math.PI * 3)) * 0.06 : 0;
+        soccerBall.position.set(ballLocalX, 0.42 + arcLift + footBounce, ballLocalZ);
+        soccerBall.rotation.x += 0.18;
+        soccerBall.rotation.z -= 0.14;
+
+        for (let i = 0; i < footballPlayers.length; i++) {
+          const fp = footballPlayers[i];
+          const pos = fpLocalPos[i];
+          // Nearest challenger slightly closes down the active ball
+          const isPasser = i === passerIdx;
+          const isReceiver = i === recvIdx;
+          let targetX = pos.x;
+          let targetZ = pos.z;
+          if (!isPasser && !isReceiver && (i === (passerIdx + 3) % 6 || i === (recvIdx + 3) % 6)) {
+            targetX = pos.x + (ballLocalX - pos.x) * 0.28;
+            targetZ = pos.z + (ballLocalZ - pos.z) * 0.28;
+          }
+          // Pairwise soft separation so players never clip through one another
+          for (let j = 0; j < footballPlayers.length; j++) {
+            if (j === i) continue;
+            const other = fpLocalPos[j];
+            const sx = targetX - other.x;
+            const sz = targetZ - other.z;
+            const d = Math.hypot(sx, sz);
+            if (d > 0.001 && d < 0.72) {
+              targetX += (sx / d) * (0.72 - d) * 0.6;
+              targetZ += (sz / d) * (0.72 - d) * 0.6;
+            }
+          }
+          fp.rig.root.position.set(targetX, 0.25, -38.5 + targetZ);
+          // Face the pass target when kicking, otherwise face the ball!
+          const lookDx = isPasser ? toRecvX : ballLocalX - targetX;
+          const lookDz = isPasser ? toRecvZ : ballLocalZ - targetZ;
+          fp.rig.root.rotation.y = Math.atan2(lookDx, lookDz);
+
           if (!skipLimb) {
-            const sw = Math.sin(elapsed * 6.5 + fp.phase) * 0.55;
-            fp.rig.leftLeg.rotation.x = sw;
-            fp.rig.rightLeg.rotation.x = -sw;
-            fp.rig.leftArm.rotation.x = -sw * 0.75;
-            fp.rig.rightArm.rotation.x = sw * 0.75;
+            if (isPasser && passT < 0.36) {
+              // Dedicated wind-up -> crisp forward kick strike
+              const kickAngle =
+                passT < 0.14
+                  ? -0.75 * (passT / 0.14)
+                  : -0.75 + 1.65 * Math.min(1, (passT - 0.14) / 0.14);
+              fp.rig.rightLeg.rotation.x = -kickAngle;
+              fp.rig.leftLeg.rotation.x = 0.22;
+              fp.rig.leftArm.rotation.x = -0.45;
+              fp.rig.rightArm.rotation.x = 0.45;
+            } else {
+              const sw = Math.sin(elapsed * 6.8 + fp.phase) * 0.56;
+              fp.rig.leftLeg.rotation.x = sw;
+              fp.rig.rightLeg.rotation.x = -sw;
+              fp.rig.leftArm.rotation.x = -sw * 0.75;
+              fp.rig.rightArm.rotation.x = sw * 0.75;
+            }
           }
         }
 
@@ -2347,21 +2496,59 @@ export default function SchoolBackdrop3D({
           }
         }
 
-        // Basketball Players & Bouncing Ball
-        basketballMesh.position.set(Math.sin(elapsed * 1.5) * 2.1, 0.4 + Math.abs(Math.sin(elapsed * 4.5)) * 0.65, Math.cos(elapsed * 1.2) * 1.1);
-        for (const bp of basketballPlayers) {
-          const nx = bp.baseX + Math.sin(elapsed * 1.4 + bp.phase) * 0.8;
-          const nz = bp.baseZ + Math.cos(elapsed * 1.2 + bp.phase) * 0.65;
-          const dx = Math.cos(elapsed * 1.4 + bp.phase);
-          const dz = -Math.sin(elapsed * 1.2 + bp.phase);
-          bp.rig.root.position.set(nx, 0.24, nz);
-          bp.rig.root.rotation.y = Math.atan2(dx, dz);
+        // Basketball Match: Active Dribbling, Passing & Parabolic Hoop Shots
+        const bbDur = 2.4;
+        const bbFloat = elapsed / bbDur;
+        const bbPlay = Math.floor(bbFloat) % 4; // 0->1 dribble/pass West, 1->East hoop shot, 2->3 pass East, 3->West hoop shot
+        const bbT = bbFloat - Math.floor(bbFloat);
+        const bbLocalPos = basketballPlayers.map((bp) => ({
+          x: bp.baseX + Math.sin(elapsed * 1.1 + bp.phase) * 0.65,
+          z: bp.baseZ + Math.cos(elapsed * 1.0 + bp.phase) * 0.55,
+        }));
+
+        const handlerIdx = bbPlay;
+        const handlerPos = bbLocalPos[handlerIdx];
+        const hoopTargetX = handlerIdx < 2 ? 3.29 : -3.29;
+        let bbBallX = handlerPos.x;
+        let bbBallY = 0.55;
+        let bbBallZ = handlerPos.z;
+
+        if (bbT < 0.45) {
+          // Player dribbles toward shooting arc
+          const drib = Math.abs(Math.sin(elapsed * 7.5));
+          bbBallX = handlerPos.x + (hoopTargetX > 0 ? 0.32 : -0.32);
+          bbBallZ = handlerPos.z + 0.16;
+          bbBallY = 0.48 + drib * 0.48;
+        } else if (bbT < 0.85) {
+          // High-arc jump shot toward rim (x = +-3.29, y = 1.72, z = 0)
+          const shotU = (bbT - 0.45) / 0.4;
+          bbBallX = handlerPos.x + (hoopTargetX - handlerPos.x) * shotU;
+          bbBallZ = handlerPos.z * (1 - shotU);
+          bbBallY = 1.15 * (1 - shotU) + 1.82 * shotU + Math.sin(shotU * Math.PI) * 1.35;
+        } else {
+          // Crisp swish drop through the rim and rebound bounce
+          const rebU = (bbT - 0.85) / 0.15;
+          const nextHandler = bbLocalPos[(handlerIdx + 1) % 4];
+          bbBallX = hoopTargetX + (nextHandler.x - hoopTargetX) * rebU * 0.65;
+          bbBallZ = nextHandler.z * rebU * 0.65;
+          bbBallY = 1.65 * (1 - rebU) + 0.48 * rebU;
+        }
+        basketballMesh.position.set(bbBallX, bbBallY, bbBallZ);
+
+        for (let i = 0; i < basketballPlayers.length; i++) {
+          const bp = basketballPlayers[i];
+          const p = bbLocalPos[i];
+          bp.rig.root.position.set(17.2 + p.x, 0.33, -40.0 + p.z);
+          const aimX = i === handlerIdx && bbT >= 0.4 ? hoopTargetX - p.x : bbBallX - p.x;
+          const aimZ = i === handlerIdx && bbT >= 0.4 ? -p.z : bbBallZ - p.z;
+          bp.rig.root.rotation.y = Math.atan2(aimX, aimZ);
           if (!skipLimb) {
-            const sw = Math.sin(elapsed * 5.8 + bp.phase) * 0.5;
+            const isShooting = i === handlerIdx && bbT >= 0.42 && bbT <= 0.65;
+            const sw = Math.sin(elapsed * 5.8 + bp.phase) * 0.48;
             bp.rig.leftLeg.rotation.x = sw;
             bp.rig.rightLeg.rotation.x = -sw;
-            bp.rig.leftArm.rotation.x = -0.5 + sw * 0.4;
-            bp.rig.rightArm.rotation.x = -0.5 - sw * 0.4;
+            bp.rig.leftArm.rotation.x = isShooting ? -2.35 : -0.45 + sw * 0.4;
+            bp.rig.rightArm.rotation.x = isShooting ? -2.45 : -0.45 - sw * 0.4;
           }
         }
 

@@ -19,7 +19,7 @@ import {
   Video,
 } from 'lucide-react';
 import type { StudentDashboardData } from '@/lib/app-context';
-import { getKeyStage } from '@/components/dashboards/student/KeyStagePeerChallengeModal';
+import { getKeyStage } from '@/lib/school/keyStage';
 import { getClassFormatMeta, type ClassFormatPreference } from '@/lib/school/classFormat';
 
 interface AssemblyTopic {

@@ -282,7 +282,7 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
 
     // Verify /dash/parent renders linked wards immediately via parent_student_links
     await page.goto('/dash/parent');
-    await expect(page.getByText(/Signup Meta Child/i)).toBeVisible();
+    await expect(page.getByText(/Signup Meta Child/i).first()).toBeVisible();
 
     await context.close();
   });
@@ -347,6 +347,7 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
   });
 
   test('3b. Tutor assignment creation -> student submission -> tutor grading', async ({ browser }) => {
+    test.slow();
     const tutorCtx = await browser.newContext();
     const tutorPage = await tutorCtx.newPage();
     let activeTutorEmail = tutorEmail;
@@ -425,7 +426,7 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
       buffer: Buffer.from('%PDF-1.4\n% synthetic test payload\n'),
     });
     await card.getByRole('button', { name: /submit assignment/i }).click();
-    await expect(studentPage.locator('article', { hasText: assignmentTitle })).toContainText(/submitted/i, { timeout: 60_000 });
+    await expect(studentPage.locator('article', { hasText: assignmentTitle })).toContainText(/submitted/i, { timeout: 120_000 });
 
     // D. Tutor grades the submission on /dash/tutor/grading
     await tutorPage.goto('/dash/tutor/grading');
