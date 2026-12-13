@@ -1009,4 +1009,128 @@ test.describe('Edvoura baseline working flows against local Docker Supabase', ()
 
     await ctx.close();
   });
+
+  test('13. Track 2 E2E: No standalone sports pages, two-student Realtime peer room sync, and tutor Assembly -> student hall', async ({ browser, request }) => {
+    test.setTimeout(480_000);
+    // 1. Verify Football Pitch and Basketball Court do NOT have separate /campus/* pages
+    const pitchPageRes = await request.get('/campus/sports-pitch');
+    expect(pitchPageRes.status()).toBe(404);
+    const courtPageRes = await request.get('/campus/basketball-court');
+    expect(courtPageRes.status()).toBe(404);
+
+    // Verify homepage shows them as live campus attractions without /campus/sports-* links
+    const homeCtx = await browser.newContext();
+    const homePage = await homeCtx.newPage();
+    await homePage.goto('/');
+    await expect(homePage.locator('a[href="/campus/sports-pitch"], a[href="/campus/basketball-court"]')).toHaveCount(0);
+    await expect(homePage.getByRole('button', { name: /Football Pitch & Athletics Track/i })).toBeAttached();
+    await expect(homePage.getByRole('button', { name: /Campus Basketball Court/i })).toBeAttached();
+    await homeCtx.close();
+
+    // 2. Two signed-in Grade 5 (KS2) students syncing live in the same Peer Game Room
+    const peerAEmail = `synth.peer.a.${RUN_ID}@edvoura.test`;
+    const peerBEmail = `synth.peer.b.${RUN_ID}@edvoura.test`;
+    const assemblyTutorEmail = `synth.assembly.tutor.${RUN_ID}@edvoura.test`;
+
+    const ctxA = await browser.newContext();
+    const pageA = await ctxA.newPage();
+    await signupViaUi(pageA, {
+      role: 'Student',
+      fullName: 'SynthPeerA Learner',
+      email: peerAEmail,
+      password: TEST_PASS,
+      studentGrade: '5',
+    });
+    await pageA.waitForURL('**/dash/student**');
+
+    const ctxB = await browser.newContext();
+    const pageB = await ctxB.newPage();
+    await signupViaUi(pageB, {
+      role: 'Student',
+      fullName: 'SynthPeerB Learner',
+      email: peerBEmail,
+      password: TEST_PASS,
+      studentGrade: '5',
+    });
+    await pageB.waitForURL('**/dash/student**');
+
+    await pageA.goto('/dash/student/games/rooms');
+    await pageA.getByRole('button', { name: /Post to KS2 Lobby/i }).click();
+    await expect(pageA.getByText(/Published live to KS2 lobby/i)).toBeVisible();
+    await pageA.getByRole('link', { name: /Enter Room/i }).click();
+    await pageA.waitForURL('**/dash/student/games/millionaire?challenge=**');
+
+    const sharedChallengeUrl = pageA.url();
+    const challengeCode = new URL(sharedChallengeUrl).searchParams.get('challenge');
+    expect(challengeCode).toBeTruthy();
+
+    // Second Grade 5 student sees A's open KS2 room in the lobby and joins it
+    await pageB.goto('/dash/student/games/rooms');
+    await expect(pageB.getByText(challengeCode!)).toBeVisible({ timeout: 15_000 });
+    await pageB.getByRole('link', { name: new RegExp(`Enter room ${challengeCode}`, 'i') }).click();
+    await pageB.waitForURL(`**/dash/student/games/millionaire?challenge=${challengeCode}**`);
+
+    await expect(pageA.getByText(`Live Room ${challengeCode}`)).toBeVisible();
+    await expect(pageB.getByText(`Live Room ${challengeCode}`)).toBeVisible();
+    await expect(pageA.getByText(/SynthPeerA/)).toBeVisible({ timeout: 15_000 });
+    await expect(pageB.getByText(/SynthPeerB/)).toBeVisible({ timeout: 15_000 });
+
+    // Host Student A closes the room from the lobby and confirms persistence
+    await pageA.goto('/dash/student/games/rooms');
+    await expect(pageA.getByText(challengeCode!)).toBeVisible();
+    await pageA.getByRole('button', { name: new RegExp(`Close room ${challengeCode}`, 'i') }).click();
+    await expect(pageA.getByText(challengeCode!)).toHaveCount(0);
+
+    // 3. Tutor schedules a "School Assembly & Values" slot -> Student sees it in /dash/student/assembly
+    const tutorCtx = await browser.newContext();
+    const tutorPage = await tutorCtx.newPage();
+    await signupViaUi(tutorPage, {
+      role: 'Tutor',
+      fullName: 'Tutor Assembly Lead',
+      email: assemblyTutorEmail,
+      password: TEST_PASS,
+    });
+    await tutorPage.waitForURL('**/dash/tutor**');
+
+    const tutorUser = await findAuthUserByEmail(assemblyTutorEmail);
+    expect(tutorUser).toBeTruthy();
+    await supabaseAdmin
+      .from('tutor_profiles')
+      .update({ approval_status: 'approved' })
+      .eq('user_id', tutorUser!.id);
+
+    await tutorPage.goto('/dash/tutor/schedule');
+    await tutorPage.getByRole('button', { name: /School Assembly & Values/i }).click();
+
+    const { data: grade5Row } = await supabaseAdmin
+      .from('grade_levels')
+      .select('id')
+      .eq('code', 'grade_5')
+      .single();
+    expect(grade5Row?.id).toBeTruthy();
+    await tutorPage.locator('select[name="gradeLevelId"]').selectOption(grade5Row!.id);
+
+    const uniqueAssemblyTopic = `Integrity Check ${RUN_ID.slice(-4)}`;
+    await tutorPage.locator('input[name="title"]').fill(uniqueAssemblyTopic);
+
+    const start = new Date(Date.now() + 2 * 3600 * 1000);
+    const end = new Date(Date.now() + 3 * 3600 * 1000);
+    const toLocalDt = (d: Date) => {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    await tutorPage.locator('input[name="scheduledStartAt"]').fill(toLocalDt(start));
+    await tutorPage.locator('input[name="scheduledEndAt"]').fill(toLocalDt(end));
+    await tutorPage.getByRole('button', { name: /Publish to Dashboard/i }).click();
+    await tutorPage.waitForURL('**/dash/tutor/schedule?created=1**');
+
+    // Verify Student A (Grade 5) sees the Assembly slot + tutor attribution inside School Assembly Hall
+    await pageA.goto('/dash/student/assembly');
+    await expect(pageA.getByText(`School Assembly: ${uniqueAssemblyTopic}`)).toBeVisible({ timeout: 15_000 });
+    await expect(pageA.getByText(/Hosted by Tutor Assembly Lead/i).first()).toBeVisible();
+
+    await tutorCtx.close();
+    await ctxB.close();
+    await ctxA.close();
+  });
 });

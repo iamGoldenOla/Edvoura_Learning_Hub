@@ -113,14 +113,10 @@ function parseGradeFromHash(hash: string): GradeBuilding | null {
   return SCHOOL_GRADES.find((g) => g.gradeNumber === num) ?? null;
 }
 
-function Eyebrow({ label, dark = false }: { label: string; dark?: boolean }) {
+function Eyebrow({ label }: { label: string }) {
   return (
-    <div
-      className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-[0.1em] mb-3 ${
-        dark ? 'bg-[#F5C518]/18 text-[#F5C518]' : 'bg-[#F5C518]/25 text-[#0A1628]'
-      }`}
-    >
-      <span className="w-1.5 h-1.5 rounded-full bg-[#F5C518]" />
+    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-heading font-black uppercase tracking-[0.12em] mb-3 backdrop-blur-md bg-[#F5C518]/18 border border-[#F5C518]/45 text-[#F5C518] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#F5C518] shadow-[0_0_8px_#F5C518]" />
       {label}
     </div>
   );
@@ -539,7 +535,7 @@ export default function SchoolSheets() {
 
       {/* Subtle Campus Atmosphere, Auto-Tour & Pure View Controls (Top-Right) */}
       <div className={`fixed top-[80px] right-4 z-40 flex items-center gap-1.5 transition-opacity duration-300 ${curtainOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-        <div className="flex flex-wrap items-center justify-end gap-1 p-1 rounded-full bg-[#F8F6F1]/96 border border-[#0A1628]/15 shadow-lg">
+        <div className="campus-glass-card flex flex-wrap items-center justify-end gap-1.5 p-1.5 rounded-full">
           {!isInspecting && hasWebGL && (
             <>
               <button
@@ -549,10 +545,10 @@ export default function SchoolSheets() {
                   setAutoTour((t) => !t);
                 }}
                 aria-label={autoTour ? 'Pause automatic campus tour' : 'Play automatic campus tour'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
                   autoTour
-                    ? 'bg-[#0A1628] text-[#F5C518]'
-                    : 'text-[#0A1628] hover:bg-white'
+                    ? 'campus-btn-3d-gold'
+                    : 'campus-btn-3d'
                 }`}
               >
                 {autoTour ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -562,10 +558,10 @@ export default function SchoolSheets() {
                 type="button"
                 onClick={() => setPureView((v) => !v)}
                 aria-label={pureView ? 'Show info cards' : 'Hide info cards for pure campus view'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
                   pureView
-                    ? 'bg-[#F5C518] text-[#0A1628]'
-                    : 'text-[#0A1628] hover:bg-white'
+                    ? 'campus-btn-3d-gold'
+                    : 'campus-btn-3d'
                 }`}
               >
                 {pureView ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -577,7 +573,7 @@ export default function SchoolSheets() {
             type="button"
             onClick={() => setForceDusk((d) => (d === true ? false : true))}
             aria-label="Toggle Morning or Golden Dusk lighting"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold text-[#0A1628] hover:bg-white transition-colors cursor-pointer"
+            className="campus-btn-3d inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer"
           >
             {forceDusk === true ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{forceDusk === true ? 'Morning Light' : 'Golden Dusk'}</span>
@@ -593,7 +589,7 @@ export default function SchoolSheets() {
               }}
               title="Return to full campus overview"
               aria-label="Return to campus overview"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#0A1628] text-[#F5C518] text-[11px] font-extrabold hover:bg-[#1B3461] transition-colors cursor-pointer"
+              className="campus-btn-3d-gold inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span className="hidden sm:inline">Campus Overview</span>
@@ -606,25 +602,25 @@ export default function SchoolSheets() {
       <div
         role="region"
         aria-label="Campus audience switcher"
-        className={`fixed bottom-3 left-3 right-[188px] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 z-40 lg:w-auto lg:max-w-[760px] flex flex-col items-start lg:items-center gap-2 transition-all duration-300 ${
+        className={`fixed bottom-3 left-3 right-[188px] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 z-40 lg:w-auto lg:max-w-[780px] flex flex-col items-start lg:items-center gap-2 transition-all duration-300 ${
           uiVisible && !pureView && !hideDotsNearFooter
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
         {focusedComplex && (
-          <div className="w-full max-w-[740px] rounded-2xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] px-4 py-2.5 shadow-[4px_4px_0_0_#0A1628] flex flex-wrap items-center justify-between gap-3">
+          <div className="campus-glass-card w-full max-w-[740px] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span
-                  className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white"
+                  className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white border border-white/25"
                   style={{ backgroundColor: focusedComplex.accentColor }}
                 >
                   {focusedComplex.wingBadge}
                 </span>
-                <span className="text-[11px] font-extrabold text-[#B45309]">From $20/session</span>
+                <span className="text-[11px] font-extrabold text-[#F5C518]">From $20/session</span>
               </div>
-              <strong className="block text-sm font-extrabold text-[#0A1628] truncate mt-0.5">
+              <strong className="campus-title-3d block text-sm font-extrabold text-white truncate mt-0.5">
                 {focusedComplex.name}
               </strong>
             </div>
@@ -632,14 +628,14 @@ export default function SchoolSheets() {
               <button
                 type="button"
                 onClick={() => openComplexTour(focusedComplex.id)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5C518] text-[#0A1628] text-xs font-black uppercase tracking-wider border-2 border-[#0A1628] hover:bg-[#FFD84D] cursor-pointer"
+                className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-heading font-black uppercase tracking-wider cursor-pointer"
               >
                 Enter 360° Classroom
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <Link
                 href="/signup?role=parent"
-                className="hidden sm:inline-flex items-center px-3 py-2 rounded-xl bg-[#0A1628] text-white text-xs font-bold hover:bg-[#1B3461]"
+                className="campus-btn-3d hidden sm:inline-flex items-center px-3 py-2 rounded-xl text-xs font-heading font-bold"
               >
                 Parent Sign Up
               </Link>
@@ -647,7 +643,7 @@ export default function SchoolSheets() {
                 type="button"
                 onClick={() => setFocusedComplexId(null)}
                 aria-label="Reset camera to campus overview"
-                className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer"
+                className="campus-btn-3d w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -655,8 +651,8 @@ export default function SchoolSheets() {
           </div>
         )}
 
-        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-white/95 border border-[#0A1628]/15 shadow-xl max-w-full overflow-x-auto no-scrollbar">
-          <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-black uppercase tracking-wider text-[#475569] shrink-0">
+        <div className="campus-glass-card flex items-center gap-1.5 px-2.5 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar">
+          <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518] shrink-0">
             Tour Building:
           </span>
           {audienceItems.map((item) => {
@@ -666,10 +662,10 @@ export default function SchoolSheets() {
                 key={item.id}
                 type="button"
                 onClick={() => focusAudienceComplex(active ? null : item.id)}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                   active
-                    ? 'bg-[#0A1628] text-[#F5C518]'
-                    : 'bg-[#F8F6F1] text-[#0A1628] hover:bg-[#F5C518]/40'
+                    ? 'campus-btn-3d-gold'
+                    : 'text-white/90 hover:bg-white/15 hover:text-[#F5C518]'
                 }`}
               >
                 {item.label}
@@ -682,7 +678,7 @@ export default function SchoolSheets() {
       {/* Subtle Right-Edge 7-Chapter Vertical Progress Dots (Desktop) */}
       <nav
         aria-label="Campus story sections"
-        className={`fixed right-4 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5 px-2 py-2.5 rounded-full bg-[#F8F6F1]/95 border border-[#0A1628]/12 transition-opacity duration-200 ${
+        className={`campus-glass-card fixed right-4 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5 px-2 py-2.5 rounded-full transition-opacity duration-200 ${
           hideDotsNearFooter || !uiVisible || pureView ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
         }`}
       >
@@ -694,8 +690,8 @@ export default function SchoolSheets() {
             aria-label={chap.label}
             className={`block w-2.5 h-2.5 rounded-full transition-all ${
               activeChapter === idx
-                ? 'bg-[#0A1628] scale-125 ring-2 ring-[#F5C518]'
-                : 'bg-[#0A1628]/25 hover:bg-[#0A1628]/60'
+                ? 'bg-[#F5C518] scale-125 ring-2 ring-white/80 shadow-[0_0_10px_#F5C518]'
+                : 'bg-white/35 hover:bg-white/80'
             }`}
           />
         ))}
@@ -710,19 +706,19 @@ export default function SchoolSheets() {
         >
           {welcomeCollapsed && !focusedComplexId ? (
             <div
-              className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} flex flex-wrap items-center gap-2 transition-all duration-300`}
+              className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} flex flex-wrap items-center gap-2.5 transition-all duration-300`}
             >
               <button
                 type="button"
                 onClick={() => setWelcomeCollapsed(false)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/95 border border-[#0A1628]/15 text-[#0A1628] text-xs font-extrabold shadow-lg hover:bg-white cursor-pointer"
+                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-heading font-extrabold cursor-pointer"
               >
-                <span className="w-2 h-2 rounded-full bg-[#F5C518] ring-2 ring-[#0A1628]/20" />
+                <span className="w-2 h-2 rounded-full bg-[#F5C518] shadow-[0_0_8px_#F5C518]" />
                 Welcome · Explore Campus
               </button>
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0A1628] text-[#F5C518] text-xs font-extrabold shadow-lg hover:bg-[#1B3461]"
+                className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-heading font-black uppercase tracking-wider"
               >
                 {dashboardHref ? 'Resume Dashboard' : 'Sign Up Free'}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -730,7 +726,7 @@ export default function SchoolSheets() {
             </div>
           ) : (
             <div
-              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto' : 'pointer-events-none'} ${focusedComplexId ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300 w-full max-w-[350px] rounded-[22px] bg-white/96 border border-[#0A1628]/12 p-4 sm:p-5 shadow-[0_18px_44px_rgba(10,22,40,0.14)]`}
+              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto' : 'pointer-events-none'} ${focusedComplexId ? 'opacity-0' : 'opacity-100'} campus-glass-card transition-opacity duration-300 w-full max-w-[365px] rounded-[24px] p-5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <Eyebrow label="Online Learning · All Ages" />
@@ -739,31 +735,28 @@ export default function SchoolSheets() {
                   onClick={() => setWelcomeCollapsed(true)}
                   aria-label="Minimize welcome card to see more campus"
                   title="Minimize card"
-                  className="w-7 h-7 rounded-full bg-[#F8F6F1] border border-[#0A1628]/12 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer shrink-0"
+                  className="campus-btn-3d w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <h1
-                style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-                className="text-[1.35rem] sm:text-[1.75rem] font-bold tracking-tight text-[#0A1628] leading-[1.1]"
-              >
+              <h1 className="campus-title-3d text-[1.45rem] sm:text-[1.8rem] font-extrabold text-white leading-[1.1]">
                 Welcome to Edvoura Learning Hub.
               </h1>
-              <p className="mt-1 text-xs sm:text-[13px] font-semibold text-[#334155] leading-relaxed">
+              <p className="mt-1.5 text-xs sm:text-[13px] font-semibold text-white/85 leading-relaxed">
                 Where learners&apos; dreams come true — live 1-on-1 &amp; group classes from Grades 1–12 to exam mastery &amp; adult study.
               </p>
-              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <a
                   href="#discover"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-[11px] uppercase tracking-wider border-2 border-[#0A1628] shadow-[2px_2px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
+                  className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-heading font-black text-[11px] uppercase tracking-wider"
                 >
                   Explore Campus
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
                 <Link
                   href={dashboardHref ?? '/signup?role=parent'}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A1628] text-white font-bold text-[11px] hover:bg-[#1B3461] transition-colors"
+                  className="campus-btn-3d inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-heading font-bold text-[11px]"
                 >
                   {dashboardHref ? 'Resume My Dashboard' : 'Sign Up Free'}
                 </Link>
@@ -777,18 +770,15 @@ export default function SchoolSheets() {
           id="discover"
           className="min-h-[90vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[420px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[430px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="School Buildings & Programs" />
-            <h2
-              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
-            >
+            <h2 className="campus-title-3d text-2xl sm:text-3xl font-extrabold text-white leading-[1.12]">
               Distinct School Buildings &amp; 360° Classrooms.
             </h2>
-            <p className="mt-2 text-sm text-[#334155] font-medium">
+            <p className="mt-2 text-sm text-white/85 font-medium">
               Click any building below — or tap its landmark directly in the 3D community — to step inside our 360° interactive classroom tour.
             </p>
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-2.5">
               {CAMPUS_COMPLEXES.filter((c) =>
                 ['elementary-complex', 'junior-complex', 'senior-complex', 'igcse-prep', 'waec-prep', 'adult-education'].includes(c.id),
               ).map((complex) => (
@@ -796,16 +786,16 @@ export default function SchoolSheets() {
                   key={complex.id}
                   type="button"
                   onClick={() => openComplexTour(complex.id)}
-                  className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/10 hover:border-[#0A1628] hover:bg-white text-left transition-all cursor-pointer"
+                  className="campus-glass-tile w-full flex items-center justify-between gap-3 p-3 rounded-2xl text-left cursor-pointer"
                 >
                   <div>
-                    <strong className="block text-sm font-extrabold text-[#0A1628]">
+                    <strong className="block text-sm font-heading font-extrabold text-white">
                       {complex.name}
                     </strong>
-                    <span className="text-xs text-[#475569]">{complex.wingBadge}</span>
+                    <span className="text-xs text-white/70">{complex.wingBadge}</span>
                   </div>
                   <span
-                    className="shrink-0 px-3 py-1.5 rounded-xl text-white text-xs font-extrabold"
+                    className="shrink-0 px-3 py-1.5 rounded-xl text-white text-xs font-heading font-black border border-white/30 shadow-[0_3px_0_rgba(6,14,28,0.5)]"
                     style={{ backgroundColor: complex.accentColor }}
                   >
                     360° Tour
@@ -821,15 +811,15 @@ export default function SchoolSheets() {
           id="grades"
           className="min-h-[94vh] flex items-end lg:items-center py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[490px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[500px] rounded-[26px] p-5 sm:p-6`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <Eyebrow label="Grades 1–12 & Study Neighborhood" />
-              <div className="inline-flex rounded-full bg-[#F8F6F1] border border-[#0A1628]/15 p-0.5 mb-2">
+              <div className="inline-flex rounded-full bg-white/10 border border-white/25 backdrop-blur-sm p-1 mb-2 gap-1">
                 <button
                   type="button"
                   onClick={() => setGradeTab('grid')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
-                    gradeTab === 'grid' ? 'bg-[#0A1628] text-[#F5C518]' : 'text-[#0A1628]'
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-heading font-extrabold cursor-pointer transition-all ${
+                    gradeTab === 'grid' ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-[#F5C518]'
                   }`}
                 >
                   Grades 1–12
@@ -837,8 +827,8 @@ export default function SchoolSheets() {
                 <button
                   type="button"
                   onClick={() => setGradeTab('plots')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
-                    gradeTab === 'plots' ? 'bg-[#0A1628] text-[#F5C518]' : 'text-[#0A1628]'
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-heading font-extrabold cursor-pointer transition-all ${
+                    gradeTab === 'plots' ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-[#F5C518]'
                   }`}
                 >
                   Student Homes
@@ -846,8 +836,8 @@ export default function SchoolSheets() {
                 <button
                   type="button"
                   onClick={() => setGradeTab('directory')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
-                    gradeTab === 'directory' ? 'bg-[#0A1628] text-[#F5C518]' : 'text-[#0A1628]'
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-heading font-extrabold cursor-pointer transition-all ${
+                    gradeTab === 'directory' ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-[#F5C518]'
                   }`}
                 >
                   Search
@@ -855,15 +845,12 @@ export default function SchoolSheets() {
               </div>
             </div>
 
-            <h2
-              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
-            >
+            <h2 className="campus-title-3d text-2xl sm:text-3xl font-extrabold text-white leading-[1.12]">
               {gradeTab === 'plots'
                 ? 'Earn-as-You-Learn Student Study Neighborhood.'
                 : 'Every Class Inside Elementary, Junior & Senior Schools.'}
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-[#334155] font-medium">
+            <p className="mt-1.5 text-xs sm:text-sm text-white/85 font-medium">
               {gradeTab === 'plots'
                 ? 'Completing coursework and assignments grows your personal campus parcel from a planted garden into a full scholar residence. Private residences remain visible only to their owner.'
                 : 'Click any class below to enter its 360° classroom interior inside Elementary (1–6), Junior (7–9), or Senior High (10–12).'}
@@ -878,17 +865,22 @@ export default function SchoolSheets() {
                       key={grade.id}
                       type="button"
                       onClick={() => openGradeTour(grade.gradeNumber)}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-2.5 rounded-xl text-left cursor-pointer ${
                         isSel
-                          ? 'bg-[#0A1628] text-white border-[#0A1628] shadow-[2px_2px_0_0_#F5C518]'
-                          : 'bg-white/90 text-[#0A1628] border-[#0A1628]/14 hover:border-[#0A1628]'
+                          ? 'campus-btn-3d-gold'
+                          : 'campus-glass-tile'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-extrabold">Grade {grade.gradeNumber}</span>
-                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: grade.accentColor }} />
+                        <span className={`text-xs font-heading font-extrabold ${isSel ? 'text-[#0A1628]' : 'text-white'}`}>
+                          Grade {grade.gradeNumber}
+                        </span>
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60"
+                          style={{ backgroundColor: grade.accentColor }}
+                        />
                       </div>
-                      <span className={`block text-[11px] mt-0.5 ${isSel ? 'text-white/80' : 'text-[#475569]'}`}>
+                      <span className={`block text-[11px] mt-0.5 ${isSel ? 'text-[#0A1628]/80 font-bold' : 'text-white/75'}`}>
                         {grade.gemstoneName} · {grade.gradeNumber <= 6 ? 'Elementary' : grade.gradeNumber <= 9 ? 'Junior' : 'Senior'}
                       </span>
                     </button>
@@ -906,25 +898,23 @@ export default function SchoolSheets() {
                     <Link
                       key={plot.id}
                       href={`/campus/${plot.id}`}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        isSel
-                          ? 'bg-[#0A1628] text-white border-[#0A1628]'
-                          : 'bg-white/90 text-[#0A1628] border-[#0A1628]/14 hover:border-[#0A1628]'
+                      className={`p-2.5 rounded-xl text-left cursor-pointer ${
+                        isSel ? 'campus-btn-3d-gold' : 'campus-glass-tile'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold">
+                        <span className={`inline-flex items-center gap-1 text-xs font-heading font-extrabold ${isSel ? 'text-[#0A1628]' : 'text-white'}`}>
                           <Home className="w-3 h-3" />
                           {plot.label}
                         </span>
                         <span
-                          className="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white"
+                          className="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white border border-white/25"
                           style={{ backgroundColor: meta.badgeColor }}
                         >
                           {plot.isPrivate ? 'Private' : 'Open'}
                         </span>
                       </div>
-                      <span className={`block text-[10px] mt-0.5 truncate ${isSel ? 'text-white/80' : 'text-[#475569]'}`}>
+                      <span className={`block text-[10px] mt-0.5 truncate ${isSel ? 'text-[#0A1628]/80' : 'text-white/75'}`}>
                         {plot.stageName}
                       </span>
                     </Link>
@@ -934,7 +924,7 @@ export default function SchoolSheets() {
             )}
 
             {gradeTab === 'directory' && (
-              <div className="mt-4 max-h-[380px] overflow-y-auto pr-1">
+              <div className="mt-4 max-h-[380px] overflow-y-auto rounded-2xl bg-[#F8F6F1]/92 text-[#0A1628] p-3">
                 <CampusDirectory
                   selectedGradeId={selectedGrade?.id ?? null}
                   onSelectGrade={(grade) => router.push(`/campus/${grade.id}`)}
@@ -949,55 +939,73 @@ export default function SchoolSheets() {
           id="facilities"
           className="min-h-[92vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[460px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[470px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="Academic Halls & Student Life" />
-            <h2
-              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
-            >
+            <h2 className="campus-title-3d text-2xl sm:text-3xl font-extrabold text-white leading-[1.12]">
               Library Rotunda, Science Lab &amp; Campus Centers.
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-[#334155] font-medium">
-              Open the 360° interior tour of any academic hall below or navigate directly to its specialist portal.
+            <p className="mt-2 text-xs sm:text-sm text-white/85 font-medium">
+              Open the 360° interior tour of any academic hall below or zoom straight onto the live Football Pitch and Basketball Court on campus.
             </p>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {CAMPUS_COMPLEXES.filter((c) => ['admin-hall', 'library-centre', 'science-lab', 'staff-quarters'].includes(c.id)).map((complex) => (
                 <button
                   key={complex.id}
                   type="button"
                   onClick={() => openComplexTour(complex.id)}
-                  className="p-2.5 rounded-xl bg-white/95 border border-[#0A1628]/15 hover:border-[#0A1628] text-left transition-all cursor-pointer"
+                  className="campus-glass-tile p-3 rounded-xl text-left cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#0A1628] truncate">{complex.shortLabel}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-[#0A1628] text-[#F5C518]">
+                    <span className="text-xs font-heading font-extrabold text-white truncate">{complex.shortLabel}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-[#F5C518] text-[#0A1628]">
                       360°
                     </span>
                   </div>
-                  <span className="block text-[11px] text-[#475569] mt-0.5 truncate">{complex.wingBadge}</span>
+                  <span className="block text-[11px] text-white/75 mt-0.5 truncate">{complex.wingBadge}</span>
                 </button>
               ))}
-              {CAMPUS_FACILITIES.filter((f) => ['sports-pitch', 'basketball-court', 'gaming-arena', 'vr-lab'].includes(f.id)).map((fac) => (
-                <Link
-                  key={fac.id}
-                  href={`/campus/${fac.id}`}
-                  className="p-2.5 rounded-xl bg-white/95 border border-[#0A1628]/12 hover:border-[#0A1628] text-left transition-all cursor-pointer block"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#0A1628] truncate">{fac.name}</span>
-                    <span
-                      className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
-                        fac.status === 'operational'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
+              {CAMPUS_FACILITIES.filter((f) => ['sports-pitch', 'basketball-court', 'gaming-arena', 'vr-lab'].includes(f.id)).map((fac) => {
+                const isLiveCampusSports = fac.id === 'sports-pitch' || fac.id === 'basketball-court';
+                if (isLiveCampusSports) {
+                  return (
+                    <button
+                      key={fac.id}
+                      type="button"
+                      onClick={() => focusAudienceComplex(fac.id)}
+                      className="campus-glass-tile p-3 rounded-xl text-left cursor-pointer block"
                     >
-                      {fac.status === 'operational' ? 'Open' : 'Soon'}
-                    </span>
-                  </div>
-                  <span className="block text-[11px] text-[#475569] mt-0.5 truncate">{fac.description}</span>
-                </Link>
-              ))}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-heading font-extrabold text-white truncate">{fac.name}</span>
+                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-emerald-400/25 border border-emerald-300/50 text-emerald-200">
+                          Live Here
+                        </span>
+                      </div>
+                      <span className="block text-[11px] text-white/75 mt-0.5 truncate">{fac.description}</span>
+                    </button>
+                  );
+                }
+                return (
+                  <Link
+                    key={fac.id}
+                    href={`/campus/${fac.id}`}
+                    className="campus-glass-tile p-3 rounded-xl text-left cursor-pointer block"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-heading font-extrabold text-white truncate">{fac.name}</span>
+                      <span
+                        className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                          fac.status === 'operational'
+                            ? 'bg-emerald-400/25 border border-emerald-300/50 text-emerald-200'
+                            : 'bg-amber-400/25 border border-amber-300/50 text-amber-200'
+                        }`}
+                      >
+                        {fac.status === 'operational' ? 'Open' : 'Soon'}
+                      </span>
+                    </div>
+                    <span className="block text-[11px] text-white/75 mt-0.5 truncate">{fac.description}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1007,49 +1015,46 @@ export default function SchoolSheets() {
           id="community"
           className="min-h-[90vh] flex items-end lg:items-center py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[420px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[430px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="Staff Quarters & Teaching Faculty" />
-            <h2
-              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
-            >
+            <h2 className="campus-title-3d text-2xl sm:text-3xl font-extrabold text-white leading-[1.12]">
               Meet Our Teaching Faculty &amp; Tutors.
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-[#334155] font-medium">
+            <p className="mt-2 text-xs sm:text-sm text-white/85 font-medium">
               Every classroom inside Elementary, Junior, Senior High, Exam Prep, and Adult Education is led by dedicated academic instruction.
             </p>
             <div className="mt-4 space-y-2.5">
               {CAMPUS_FACULTY.map((tutor) => (
                 <div
                   key={tutor.id}
-                  className="p-3.5 rounded-2xl bg-white/95 border border-[#0A1628]/12 flex items-start gap-3"
+                  className="campus-glass-tile p-3.5 rounded-2xl flex items-start gap-3"
                 >
-                  <span className="w-9 h-9 rounded-xl bg-[#0A1628] text-[#F5C518] flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-9 h-9 rounded-xl bg-[#F5C518]/20 border border-[#F5C518]/50 text-[#F5C518] flex items-center justify-center shrink-0 mt-0.5">
                     <GraduationCap className="w-4 h-4" />
                   </span>
                   <div>
-                    <strong className="block text-sm font-extrabold text-[#0A1628]">{tutor.name}</strong>
-                    <span className="block text-[11px] font-bold text-[#7E22CE]">{tutor.title} · {tutor.department}</span>
-                    <p className="text-xs text-[#334155] mt-1">{tutor.subjects.join(' · ')}</p>
+                    <strong className="block text-sm font-heading font-extrabold text-white">{tutor.name}</strong>
+                    <span className="block text-[11px] font-bold text-[#F5C518]">{tutor.title} · {tutor.department}</span>
+                    <p className="text-xs text-white/80 mt-1">{tutor.subjects.join(' · ')}</p>
                   </div>
                 </div>
               ))}
-              <div className="p-3 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/12 flex items-center justify-between gap-3">
+              <div className="campus-glass-tile p-3.5 rounded-2xl flex items-center justify-between gap-3">
                 <div>
-                  <strong className="block text-xs font-extrabold text-[#0A1628]">Tour Staff Quarters (360°)</strong>
-                  <span className="block text-[11px] text-[#475569]">View teaching roster &amp; faculty spaces</span>
+                  <strong className="block text-xs font-heading font-extrabold text-white">Tour Staff Quarters (360°)</strong>
+                  <span className="block text-[11px] text-white/75">View teaching roster &amp; faculty spaces</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => openComplexTour('staff-quarters')}
-                  className="shrink-0 px-3 py-1.5 rounded-xl bg-[#0A1628] text-[#F5C518] text-xs font-extrabold cursor-pointer hover:bg-[#1B3461]"
+                  className="campus-btn-3d-gold shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-heading font-black cursor-pointer"
                 >
                   Enter 360°
                 </button>
               </div>
               <Link
                 href="/contact"
-                className="block p-3 rounded-2xl border border-dashed border-[#0A1628]/25 text-xs font-bold text-[#0A1628] hover:bg-[#F8F6F1] transition-colors"
+                className="campus-btn-3d block p-3 rounded-2xl text-xs font-heading font-bold text-center"
               >
                 Passionate educator? Join our growing faculty →
               </Link>
@@ -1062,52 +1067,49 @@ export default function SchoolSheets() {
           id="services"
           className="min-h-[90vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[420px] rounded-[26px] bg-white/96 border border-[#0A1628]/12 p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,22,40,0.14)]`}>
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[430px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="Academic & Adult Programs" />
-            <h2
-              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-              className="text-2xl sm:text-3xl font-bold text-[#0A1628] leading-[1.12]"
-            >
+            <h2 className="campus-title-3d text-2xl sm:text-3xl font-extrabold text-white leading-[1.12]">
               1-on-1 Mastery, Small Cohorts &amp; Adult Learning.
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-[#334155] font-medium">
-              Sessions start at <strong className="text-[#0A1628]">$20/session</strong> — tailored
+            <p className="mt-2 text-xs sm:text-sm text-white/85 font-medium">
+              Sessions start at <strong className="text-[#F5C518]">$20/session</strong> — tailored
               live online tutorials for K–12 students, exam candidates, and adult learners.
             </p>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <Link href="/services" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
-                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
-                  <User className="w-3.5 h-3.5 text-[#B45309]" />
+              <Link href="/services" className="campus-glass-tile p-3 rounded-xl">
+                <div className="flex items-center gap-1.5 font-heading font-extrabold text-white">
+                  <User className="w-3.5 h-3.5 text-[#F5C518]" />
                   1-on-1 Tutoring
                 </div>
-                <span className="block text-[#475569] mt-1">Paced to your child · From $20/hr</span>
+                <span className="block text-white/75 mt-1">Paced to your child · From $20/hr</span>
               </Link>
-              <Link href="/roadmap" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
-                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
-                  <Users className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <Link href="/roadmap" className="campus-glass-tile p-3 rounded-xl">
+                <div className="flex items-center gap-1.5 font-heading font-extrabold text-white">
+                  <Users className="w-3.5 h-3.5 text-sky-300" />
                   Curriculum Matrix™
                 </div>
-                <span className="block text-[#475569] mt-1">1,860+ K-12 learning pathways</span>
+                <span className="block text-white/75 mt-1">1,860+ K-12 learning pathways</span>
               </Link>
-              <Link href="/math-studio" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
-                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
-                  <Sparkles className="w-3.5 h-3.5 text-[#7E22CE]" />
+              <Link href="/math-studio" className="campus-glass-tile p-3 rounded-xl">
+                <div className="flex items-center gap-1.5 font-heading font-extrabold text-white">
+                  <Sparkles className="w-3.5 h-3.5 text-purple-300" />
                   MathMotion Studio™
                 </div>
-                <span className="block text-[#475569] mt-1">Interactive visual math proofs</span>
+                <span className="block text-white/75 mt-1">Interactive visual math proofs</span>
               </Link>
-              <Link href="/anatomy-lab" className="p-3 rounded-xl bg-white border border-[#0A1628]/12 hover:border-[#0A1628]">
-                <div className="flex items-center gap-1.5 font-extrabold text-[#0A1628]">
-                  <BookOpen className="w-3.5 h-3.5 text-[#0E7490]" />
+              <Link href="/anatomy-lab" className="campus-glass-tile p-3 rounded-xl">
+                <div className="flex items-center gap-1.5 font-heading font-extrabold text-white">
+                  <BookOpen className="w-3.5 h-3.5 text-emerald-300" />
                   STEM MechLab™ &amp; LexiCore™
                 </div>
-                <span className="block text-[#475569] mt-1">3D science &amp; 7,298 illustrated words</span>
+                <span className="block text-white/75 mt-1">3D science &amp; 7,298 illustrated words</span>
               </Link>
             </div>
             <div className="mt-4">
               <Link
                 href="/services"
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0A1628] underline decoration-2 underline-offset-4 hover:text-[#1D4ED8]"
+                className="campus-btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-heading font-bold"
               >
                 Explore all tutoring services
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1121,14 +1123,11 @@ export default function SchoolSheets() {
           id="join"
           className="min-h-[94vh] flex items-end lg:items-center py-14 pb-20 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
         >
-          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-[480px] rounded-[28px] bg-[#0A1628]/97 border-2 border-[#F5C518] text-white p-6 sm:p-7 shadow-[8px_8px_0_0_#F5C518]`}>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F5C518] text-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+          <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[490px] rounded-[28px] p-6 sm:p-7 border-[#F5C518]/50`}>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full backdrop-blur-md bg-[#F5C518]/20 border border-[#F5C518]/50 text-[#F5C518] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
               Arrived at the Edvoura Gates · Golden Hour
             </div>
-            <h2
-              style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-              className="text-2xl sm:text-4xl font-bold text-white leading-[1.1]"
-            >
+            <h2 className="campus-title-3d text-2xl sm:text-4xl font-extrabold text-white leading-[1.1]">
               Walk Through the Gates. Step Inside Your Account.
             </h2>
             <p className="mt-2.5 text-sm text-white/85 leading-relaxed">
@@ -1139,32 +1138,32 @@ export default function SchoolSheets() {
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#060E1C] hover:bg-[#FFD84D] transition-colors"
+                className="campus-btn-3d-gold inline-flex items-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
               >
                 Start Sign Up
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/signup?role=parent"
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs hover:bg-[#F5C518] transition-colors"
+                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs"
               >
                 Parent Enrol
               </Link>
               <Link
                 href="/dash/student/games"
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-[#F5C518]/50 text-[#F5C518] font-bold text-xs hover:bg-[#F5C518] hover:text-[#0A1628] transition-colors"
+                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs text-[#F5C518]"
               >
                 Student Games
               </Link>
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-white/30 text-white font-bold text-xs hover:border-white transition-colors"
+                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs"
               >
                 Pricing ($20/session)
               </Link>
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-white/30 text-white font-bold text-xs hover:border-white transition-colors"
+                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs"
               >
                 Sign In
               </Link>
@@ -1239,22 +1238,19 @@ export default function SchoolSheets() {
           aria-modal="true"
         >
           <div
-            className="pointer-events-auto w-full max-w-[390px] rounded-3xl bg-[#F8F6F1] border-2 border-[#0A1628] p-6 shadow-[8px_8px_0_0_#0A1628]"
+            className="campus-glass-card pointer-events-auto w-full max-w-[390px] rounded-3xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
                 <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white border border-white/30"
                   style={{ backgroundColor: selectedFacility.accentColor }}
                 >
                   <Building2 className="w-3 h-3" />
                   {selectedFacility.category}
                 </span>
-                <h3
-                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-                  className="text-2xl font-bold text-[#0A1628] mt-2"
-                >
+                <h3 className="campus-title-3d text-2xl font-extrabold text-white mt-2">
                   {selectedFacility.name}
                 </h3>
               </div>
@@ -1262,17 +1258,17 @@ export default function SchoolSheets() {
                 type="button"
                 onClick={() => setSelectedFacility(null)}
                 aria-label="Close facility details"
-                className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer"
+                className="campus-btn-3d w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-sm text-[#334155] leading-relaxed mb-4">{selectedFacility.description}</p>
+            <p className="text-sm text-white/85 leading-relaxed mb-4">{selectedFacility.description}</p>
             <div className="flex flex-col gap-2.5">
               {selectedFacility.route && selectedFacility.status === 'operational' && (
                 <Link
                   href={selectedFacility.route}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628]"
+                  className="campus-btn-3d-gold w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
                 >
                   {selectedFacility.route === '/dash/student/games'
                     ? 'Open Student Games Arena'
@@ -1280,23 +1276,25 @@ export default function SchoolSheets() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               )}
-              <Link
-                href={`/campus/${selectedFacility.id}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] hover:bg-[#F5C518] transition-colors"
-              >
-                Open {selectedFacility.shortLabel} Page
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              {selectedFacility.id !== 'sports-pitch' && selectedFacility.id !== 'basketball-court' && (
+                <Link
+                  href={`/campus/${selectedFacility.id}`}
+                  className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
+                >
+                  Open {selectedFacility.shortLabel} Page
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
               <Link
                 href="/signup?role=parent"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0A1628] text-white font-extrabold text-xs hover:bg-[#1B3461] transition-colors"
+                className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-heading font-extrabold text-xs"
               >
                 Parent Sign Up (Creates Student Dashboard)
               </Link>
               <button
                 type="button"
                 onClick={() => setSelectedFacility(null)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] cursor-pointer"
+                className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-heading font-extrabold text-xs cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Return to Campus Tour
@@ -1314,22 +1312,19 @@ export default function SchoolSheets() {
           aria-modal="true"
         >
           <div
-            className="pointer-events-auto w-full max-w-[390px] rounded-3xl bg-[#F8F6F1] border-2 border-[#0A1628] p-6 shadow-[8px_8px_0_0_#0A1628]"
+            className="campus-glass-card pointer-events-auto w-full max-w-[390px] rounded-3xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
                 <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white border border-white/30"
                   style={{ backgroundColor: PLOT_STAGE_META[selectedPlot.stage].badgeColor }}
                 >
                   <Home className="w-3 h-3" />
                   {selectedPlot.district}
                 </span>
-                <h3
-                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-                  className="text-2xl font-bold text-[#0A1628] mt-2"
-                >
+                <h3 className="campus-title-3d text-2xl font-extrabold text-white mt-2">
                   {selectedPlot.label} — {selectedPlot.stageName}
                 </h3>
               </div>
@@ -1337,23 +1332,23 @@ export default function SchoolSheets() {
                 type="button"
                 onClick={() => setSelectedPlot(null)}
                 aria-label="Close parcel details"
-                className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer"
+                className="campus-btn-3d w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-sm text-[#334155] leading-relaxed mb-3">
+            <p className="text-sm text-white/85 leading-relaxed mb-3">
               {PLOT_STAGE_META[selectedPlot.stage].summary}
             </p>
-            <div className="rounded-xl bg-white border border-[#0A1628]/12 p-3 text-xs space-y-1.5 mb-4">
+            <div className="campus-glass-tile rounded-xl p-3 text-xs space-y-1.5 mb-4">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#475569]">Coursework Milestone</span>
-                <span className="font-extrabold text-[#0A1628]">{selectedPlot.assignmentsRequired} Assignments</span>
+                <span className="font-bold text-white/75">Coursework Milestone</span>
+                <span className="font-extrabold text-[#F5C518]">{selectedPlot.assignmentsRequired} Assignments</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#475569]">Access</span>
-                <span className="inline-flex items-center gap-1 font-extrabold text-[#0A1628]">
-                  {selectedPlot.isPrivate && <Lock className="w-3 h-3 text-amber-600" />}
+                <span className="font-bold text-white/75">Access</span>
+                <span className="inline-flex items-center gap-1 font-extrabold text-white">
+                  {selectedPlot.isPrivate && <Lock className="w-3 h-3 text-[#F5C518]" />}
                   {selectedPlot.isPrivate ? 'Private Student Space' : 'Open Student Showcase'}
                 </span>
               </div>
@@ -1361,7 +1356,7 @@ export default function SchoolSheets() {
             <div className="flex flex-col gap-2.5">
               <Link
                 href="/dash/student/garden"
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[3px_3px_0_0_#0A1628]"
+                className="campus-btn-3d-gold w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
               >
                 Open Student Garden &amp; Home
                 <ArrowRight className="w-4 h-4" />
@@ -1369,7 +1364,7 @@ export default function SchoolSheets() {
               <button
                 type="button"
                 onClick={() => setSelectedPlot(null)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] cursor-pointer"
+                className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-heading font-extrabold text-xs cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Return to Campus Tour

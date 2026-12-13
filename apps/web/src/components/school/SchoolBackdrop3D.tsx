@@ -2278,6 +2278,14 @@ export default function SchoolBackdrop3D({
         tmpLook.set(focusX, 2.4, focusZ);
         const sideSign = focusX >= 0 ? -1 : 1;
         tmpPos.set(focusX + sideSign * 9.5, 10.5, focusZ + 17.5);
+      } else if (selFac?.id === 'sports-pitch' && angleMode === 'story') {
+        desiredFov = 42 + baseMobileBoost;
+        tmpLook.set(2.5, 1.2, -39.0);
+        tmpPos.set(-1.5, 10.2, -25.5);
+      } else if (selFac?.id === 'basketball-court' && angleMode === 'story') {
+        desiredFov = 42 + baseMobileBoost;
+        tmpLook.set(17.2, 1.2, -40.0);
+        tmpPos.set(26.5, 9.2, -34.0);
       } else if (targetKey && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
         // Shift lookAt slightly right so the zoomed building sits unobstructed left of the side card

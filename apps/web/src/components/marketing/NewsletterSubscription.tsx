@@ -146,7 +146,7 @@ export default function NewsletterSubscription({
         <div className="max-w-xl">
           <div className="flex items-center gap-2 mb-1.5">
             <span className="w-2 h-2 rounded-full bg-yellow animate-ping" />
-            <h4 className="font-heading font-black text-base sm:text-lg text-white tracking-tight uppercase">
+            <h4 className="campus-title-3d font-heading font-black text-base sm:text-lg text-white tracking-tight uppercase">
               Join the Edvoura Dispatch
             </h4>
           </div>
@@ -190,7 +190,7 @@ export default function NewsletterSubscription({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="rounded-xl border-2 border-navy bg-yellow text-navy px-5 py-2.5 font-heading font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#000] hover:bg-yellow-light hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+                  className="campus-btn-3d-gold rounded-xl px-5 py-2.5 font-heading font-black text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
                 >
                   {loading ? (
                     <>

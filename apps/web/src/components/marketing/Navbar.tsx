@@ -119,13 +119,19 @@ export default function Navbar() {
     window.location.href = '/';
   };
 
+  const isHomeCampus = pathname === '/';
+
   return (
     <>
       <nav
         className={`fixed left-0 right-0 top-0 z-50 transition-all duration-300 border-b ${
-          scrolled
-            ? 'border-yellow/15 bg-dark/96 shadow-xl backdrop-blur-xl'
-            : 'border-white/10 bg-navy/88 backdrop-blur-xl'
+          isHomeCampus
+            ? scrolled
+              ? 'border-white/20 bg-[#0A1628]/44 shadow-[0_10px_32px_rgba(6,14,28,0.28),inset_0_-1px_0_rgba(255,255,255,0.18)] backdrop-blur-md'
+              : 'border-white/20 bg-[#0A1628]/24 shadow-[0_8px_28px_rgba(6,14,28,0.18),inset_0_-1px_0_rgba(255,255,255,0.22)] backdrop-blur-md'
+            : scrolled
+              ? 'border-yellow/15 bg-dark/96 shadow-xl backdrop-blur-xl'
+              : 'border-white/10 bg-navy/88 backdrop-blur-xl'
         }`}
       >
         <div className="marketing-container flex h-16 items-center justify-between gap-3 sm:h-[72px]">
@@ -143,7 +149,7 @@ export default function Navbar() {
 
             <div className="flex min-w-0 flex-col justify-center">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="premium-shimmer-text font-heading text-[clamp(0.96rem,6.8vw,1.55rem)] font-black leading-none tracking-[-0.045em] uppercase text-white lg:text-[1.8rem] xl:text-[2rem]">
+                <span className="campus-title-3d premium-shimmer-text font-heading text-[clamp(0.96rem,6.8vw,1.55rem)] font-black leading-none tracking-[-0.045em] uppercase text-white lg:text-[1.8rem] xl:text-[2rem]">
                   EDVOURA
                 </span>
                 <div className="hidden h-[2px] w-6 bg-yellow/50 lg:block xl:w-8" />
@@ -320,10 +326,12 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={() => setSignInOpen((open) => !open)}
-                      className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-2 text-[10px] font-black uppercase tracking-widest transition-all xl:px-3 ${
-                        signInOpen
-                          ? 'border-yellow bg-white/5 text-yellow'
-                          : 'border-transparent bg-transparent text-white hover:text-yellow'
+                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[10px] font-heading font-black uppercase tracking-widest transition-all xl:px-3.5 cursor-pointer ${
+                        isHomeCampus
+                          ? `campus-btn-3d ${signInOpen ? 'border-yellow text-yellow' : ''}`
+                          : signInOpen
+                            ? 'border-2 border-yellow bg-white/5 text-yellow'
+                            : 'border-2 border-transparent bg-transparent text-white hover:text-yellow'
                       }`}
                     >
                       Sign In
@@ -375,7 +383,11 @@ export default function Navbar() {
 
                   <Link
                     href="/signup"
-                    className="whitespace-nowrap rounded-lg bg-yellow px-4 py-2.5 text-[10px] font-heading font-black uppercase tracking-[0.16em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-5 xl:py-3"
+                    className={
+                      isHomeCampus
+                        ? 'campus-btn-3d-gold whitespace-nowrap rounded-xl px-4 py-2.5 text-[10px] font-heading font-black uppercase tracking-[0.16em] xl:px-5 xl:py-2.5'
+                        : 'whitespace-nowrap rounded-lg bg-yellow px-4 py-2.5 text-[10px] font-heading font-black uppercase tracking-[0.16em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-5 xl:py-3'
+                    }
                   >
                     Get Started
                   </Link>

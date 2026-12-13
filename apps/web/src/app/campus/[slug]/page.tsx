@@ -29,11 +29,13 @@ import {
   getGradeDestinationRoute,
 } from '@/lib/school/grades';
 
+const NON_PAGE_CAMPUS_SPORTS_IDS = new Set(['sports-pitch', 'basketball-court']);
+
 export function generateStaticParams() {
   const slugs = new Set<string>([
     ...CAMPUS_COMPLEXES.map((c) => c.id),
     ...SCHOOL_GRADES.map((g) => g.id),
-    ...CAMPUS_FACILITIES.map((f) => f.id),
+    ...CAMPUS_FACILITIES.filter((f) => !NON_PAGE_CAMPUS_SPORTS_IDS.has(f.id)).map((f) => f.id),
     ...STUDENT_LAND_PLOTS.map((p) => p.id),
   ]);
   return Array.from(slugs).map((slug) => ({ slug }));
@@ -98,7 +100,10 @@ export default async function CampusBuildingPage({
 
   const complex = CAMPUS_COMPLEXES.find((c) => c.id === slug);
   const grade = SCHOOL_GRADES.find((g) => g.id === slug);
-  const facility = !complex ? CAMPUS_FACILITIES.find((f) => f.id === slug) : undefined;
+  const facility =
+    !complex && !NON_PAGE_CAMPUS_SPORTS_IDS.has(slug)
+      ? CAMPUS_FACILITIES.find((f) => f.id === slug)
+      : undefined;
   const plot = STUDENT_LAND_PLOTS.find((p) => p.id === slug);
 
   if (!complex && !grade && !facility && !plot) {
