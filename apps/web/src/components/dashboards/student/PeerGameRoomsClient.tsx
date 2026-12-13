@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  X,
 } from 'lucide-react';
 import { getKeyStage } from '@/lib/school/keyStage';
 import { getClassFormatMeta, type ClassFormatPreference } from '@/lib/school/classFormat';
@@ -163,6 +164,23 @@ export function PeerGameRoomsClient({
       setPublishedNote('Share your challenge link directly with classmates.');
     } finally {
       setPublishingRoom(false);
+    }
+  };
+
+  const handleCloseRoom = async (e: React.MouseEvent, roomId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const res = await fetch('/api/student/games/rooms', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId }),
+      });
+      if (res.ok) {
+        setActiveRooms((prev) => prev.filter((r) => r.id !== roomId));
+      }
+    } catch {
+      // Ignore network errors
     }
   };
 
@@ -385,19 +403,36 @@ export function PeerGameRoomsClient({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {activeRooms.map((room) => (
-                  <Link
+                  <div
                     key={room.id}
-                    href={`/dash/student/games/${room.game_id}?challenge=${encodeURIComponent(room.room_code)}&ks=${room.key_stage}`}
-                    className="rounded-xl border-2 border-dark bg-white p-3 hover:bg-yellow/25 transition-colors flex items-center justify-between gap-2"
+                    className="rounded-xl border-2 border-dark bg-white hover:bg-yellow/25 transition-colors flex items-center justify-between gap-2 pr-2"
                   >
-                    <div className="min-w-0">
+                    <Link
+                      href={`/dash/student/games/${room.game_id}?challenge=${encodeURIComponent(room.room_code)}&ks=${room.key_stage}`}
+                      className="min-w-0 flex-1 p-3"
+                    >
                       <p className="text-xs font-black text-dark truncate">{room.room_code}</p>
                       <p className="text-[10px] font-bold text-dark/65 truncate">
                         Host: {room.host_name} · {room.game_id}
                       </p>
-                    </div>
-                    <ArrowRight className="w-4 h-4 shrink-0 text-dark" />
-                  </Link>
+                    </Link>
+                    <Link
+                      href={`/dash/student/games/${room.game_id}?challenge=${encodeURIComponent(room.room_code)}&ks=${room.key_stage}`}
+                      aria-label={`Enter room ${room.room_code}`}
+                      className="p-1.5 text-dark hover:text-indigo-700"
+                    >
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={(e) => void handleCloseRoom(e, room.id)}
+                      title="Close room (if you are the host)"
+                      aria-label={`Close room ${room.room_code}`}
+                      className="p-1.5 rounded-lg border border-dark/20 text-dark/60 hover:bg-rose-100 hover:text-rose-700 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>

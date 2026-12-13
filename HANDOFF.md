@@ -123,3 +123,21 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
     - Fixed real production bug exposed by Test 12: extracted `KeyStage` / `getKeyStage()` from `'use client'` `KeyStagePeerChallengeModal.tsx` into server-safe `apps/web/src/lib/school/keyStage.ts` (previously `POST / GET /api/student/games/rooms` threw a server client-reference error and returned HTTP `401`) and switched `rooms/route.ts` to `getAppViewer()`.
     - Hardened `signup/actions.ts` (`signInWithRetry()` + clean fallback for empty/`{}` GoTrue messages) and `login/actions.ts`.
     - Verified local Docker E2E suite on `edvoura_local`: `task-15502` passed 12/13 (`1, 2, 3a, 4–12`, with `3b` interrupted at `studentPage.reload()` by Windows sleep `ERR_NETWORK_IO_SUSPENDED`), followed by `task-15526` passing 3/3 (`1, 3a, 3b` with `E2E_1_3AB_EXIT=0`). Live production `https://www.edvouralearninghub.com` previously passed read-only checks (`200`/`401`/`307`, `0` console/404 errors).
+
+---
+
+## 8. Phase F2 — Track 2 (`main`)
+
+- **Pillar 1 — Live Supabase Realtime Peer Game Sync:**
+  - Created `apps/web/src/components/games/PeerRoomLiveBar.tsx` (Supabase Realtime Presence + `score_update` broadcast channel `edvoura-peer-room:<roomCode>`, live sorted peer scoreboard, copy-invite shortcut, automatically activates only when `?challenge=` is present).
+  - Wired `<PeerRoomLiveBar />` into `apps/web/src/components/games/GameLayout.tsx` (powers `millionaire`, `current-affairs`, `word-play`) and standalone `apps/web/src/app/dash/student/games/do-you-know/page.tsx`.
+  - Added `Close` room action (`PATCH /api/student/games/rooms`) inside `apps/web/src/components/dashboards/student/PeerGameRoomsClient.tsx`.
+- **Pillar 2 — Tutor-Scheduled School Assembly & Group Feed:**
+  - Added a 3-mode session selector (`1-on-1 Coaching`, `Group Cohort`, `School Assembly & Values`) in `apps/web/src/components/tutor/TutorScheduleSlotForm.tsx` and server normalization (`School Assembly:` title prefix normalization + group target enforcement + `revalidatePath('/dash/student/assembly')`) in `apps/web/src/app/dash/tutor/schedule/actions.ts`.
+  - Enriched `upcomingLessons` with `tutorName` in `apps/web/src/lib/app-context.ts` and updated `apps/web/src/components/dashboards/student/SchoolAssemblyHall.tsx` to prioritize Assembly & Values sessions with host tutor attribution.
+- **Pillar 3 — Paystack Billing Standardization & Audit (`ADR-009`):**
+  - Replaced unauthenticated mock external gateway URLs (`Flutterwave`, `Stripe`, `Paddle`, `Razorpay`) in `apps/web/src/app/api/checkout/router/route.ts` with authenticated `getUser()` (`401` fail-closed) Paystack-only checkout routing.
+  - Upgraded `apps/web/src/app/api/billing/checkout/route.ts` from `getSession()` to `getUser()`, validating `planId` (`400`), Paystack secret (`503`), and `authorization_url`.
+  - Upgraded `apps/web/src/app/api/billing/webhook/paystack/route.ts` to use service-role `@supabase/supabase-js` client (`500` fail-closed when unconfigured) with null guards on `customer_code` and `reference`.
+- **Verification:** `npx tsc --noEmit` (`TSC_EXIT=0`) and `node node_modules/next/dist/bin/next build --webpack` (`BUILD_EXIT=0`, 224 routes) both passed cleanly prior to pushing to `origin/main`.
+

@@ -335,31 +335,52 @@ export function SchoolAssemblyHall({
         <section className="rounded-[24px] border-[3px] border-dark bg-white p-6 shadow-[6px_6px_0px_#060E1C] space-y-4">
           <h2 className="text-xl font-heading font-black text-dark uppercase tracking-tight flex items-center gap-2">
             <Calendar className="w-5 h-5 text-emerald-700" />
-            Scheduled Group Sessions
+            Scheduled Assembly &amp; Group Sessions
           </h2>
 
           {upcomingLessons.length > 0 ? (
             <div className="space-y-3">
-              {upcomingLessons.slice(0, 4).map((lesson) => (
-                <div
-                  key={lesson.id}
-                  className="rounded-xl border-2 border-dark bg-off-white p-3.5 space-y-1.5"
-                >
-                  <p className="text-xs font-black text-dark">{lesson.title}</p>
-                  <p className="text-[11px] font-bold text-dark/65">
-                    {lesson.subjectName} · {lesson.classTitle}
-                  </p>
-                  <p className="text-[10px] font-black uppercase text-indigo-700">
-                    {new Date(lesson.scheduledStartAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-                  </p>
-                  <Link
-                    href={lesson.joinUrl ? `/dash/student/live/classroom?lessonId=${lesson.id}` : '/dash/student/live'}
-                    className="inline-flex items-center gap-1 text-[11px] font-black text-dark underline pt-1"
-                  >
-                    Open Google Meet / Live Class →
-                  </Link>
-                </div>
-              ))}
+              {[...upcomingLessons]
+                .sort((a, b) => {
+                  const aIsAssembly = /assembly|values|moral|soft skill/i.test(a.title);
+                  const bIsAssembly = /assembly|values|moral|soft skill/i.test(b.title);
+                  if (aIsAssembly !== bIsAssembly) return aIsAssembly ? -1 : 1;
+                  return new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime();
+                })
+                .slice(0, 4)
+                .map((lesson) => {
+                  const isAssembly = /assembly|values|moral|soft skill/i.test(lesson.title);
+                  return (
+                    <div
+                      key={lesson.id}
+                      className={`rounded-xl border-2 border-dark p-3.5 space-y-1.5 ${
+                        isAssembly ? 'bg-amber-50' : 'bg-off-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-black text-dark">{lesson.title}</p>
+                        {isAssembly && (
+                          <span className="shrink-0 rounded-full border border-dark bg-[#F5C518] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-dark">
+                            Assembly &amp; Values
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-bold text-dark/65">
+                        {lesson.subjectName} · {lesson.classTitle}
+                        {lesson.tutorName ? ` · Hosted by ${lesson.tutorName}` : ''}
+                      </p>
+                      <p className="text-[10px] font-black uppercase text-indigo-700">
+                        {new Date(lesson.scheduledStartAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                      </p>
+                      <Link
+                        href={lesson.joinUrl ? `/dash/student/live/classroom?lessonId=${lesson.id}` : '/dash/student/live'}
+                        className="inline-flex items-center gap-1 text-[11px] font-black text-dark underline pt-1"
+                      >
+                        Open Google Meet / Live Class →
+                      </Link>
+                    </div>
+                  );
+                })}
             </div>
           ) : (
             <div className="rounded-2xl border-2 border-dashed border-dark/25 bg-off-white p-5 text-center space-y-2.5">

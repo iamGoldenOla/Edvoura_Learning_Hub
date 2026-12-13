@@ -15,10 +15,18 @@ export async function createTutorLiveSlot(formData: FormData) {
     redirect('/login');
   }
 
+  const sessionFormat = String(formData.get('sessionFormat') ?? 'group').trim();
   const subjectId = String(formData.get('subjectId') ?? '').trim();
   const gradeLevelId = String(formData.get('gradeLevelId') ?? '').trim();
-  const studentId = String(formData.get('studentId') ?? '').trim();
-  const title = String(formData.get('title') ?? '').trim();
+  const rawStudentId = String(formData.get('studentId') ?? '').trim();
+  const studentId = sessionFormat === 'assembly' || sessionFormat === 'group' ? '' : rawStudentId;
+  const rawTitle = String(formData.get('title') ?? '').trim();
+  const title =
+    sessionFormat === 'assembly' && !/assembly|values|moral|soft skill/i.test(rawTitle)
+      ? rawTitle
+        ? `School Assembly: ${rawTitle}`
+        : 'School Assembly & Values Session'
+      : rawTitle;
   const scheduledStartAt = String(formData.get('scheduledStartAt') ?? '').trim();
   const scheduledEndAt = String(formData.get('scheduledEndAt') ?? '').trim();
   const joinUrl = String(formData.get('joinUrl') ?? '').trim();
@@ -221,6 +229,7 @@ export async function createTutorLiveSlot(formData: FormData) {
   revalidatePath('/dash/tutor');
   revalidatePath('/dash/student');
   revalidatePath('/dash/student/live');
+  revalidatePath('/dash/student/assembly');
   redirect('/dash/tutor/schedule?created=1');
 }
 

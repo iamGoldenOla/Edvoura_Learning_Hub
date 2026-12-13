@@ -3,6 +3,7 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trophy, Clock, Star } from 'lucide-react';
+import PeerRoomLiveBar from '@/components/games/PeerRoomLiveBar';
 
 interface GameLayoutProps {
   title: string;
@@ -128,6 +129,11 @@ export default function GameLayout({ title, icon, children, score, showTimer = f
             </div>
           )}
         </div>
+      </div>
+
+      {/* Live Peer Challenge Room Sync (only renders when ?challenge= is active) */}
+      <div className="mb-4 max-w-5xl mx-auto">
+        <PeerRoomLiveBar score={score ?? 0} compact={fullscreen} />
       </div>
 
       {/* Game Content */}

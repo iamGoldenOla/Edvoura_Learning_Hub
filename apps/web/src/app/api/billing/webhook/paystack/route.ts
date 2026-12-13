@@ -1,4 +1,4 @@
-import { createClient } from '@/utils/supabase/server';
+import { createClient as createAdminSupabaseClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 
@@ -29,8 +29,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
 
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('Paystack billing webhook rejected: Supabase admin credentials are not configured');
+      return NextResponse.json({ error: 'Server storage not configured' }, { status: 500 });
+    }
+
     const event = JSON.parse(body);
-    const supabase = await createClient();
+    const supabase = createAdminSupabaseClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    });
 
     switch (event.event) {
       case 'subscription.create':
@@ -53,30 +65,42 @@ export async function POST(request: Request) {
 }
 
 async function handleSubscriptionUpdate(supabase: any, data: any, status: string) {
+  const customerCode = data?.customer?.customer_code;
+  if (!customerCode) {
+    console.warn('Paystack subscription webhook skipped: missing customer_code');
+    return;
+  }
+
   const { error } = await supabase
     .schema('billing')
     .from('subscriptions')
     .update({
       status,
-      paystack_subscription_code: data.subscription_code,
+      paystack_subscription_code: data?.subscription_code ?? null,
       updated_at: new Date().toISOString(),
     })
-    .eq('paystack_customer_code', data.customer.customer_code);
+    .eq('paystack_customer_code', customerCode);
 
   if (error) console.error('Error updating subscription:', error);
 }
 
 async function handleChargeSuccess(supabase: any, data: any) {
+  const reference = data?.reference;
+  if (!reference) {
+    console.warn('Paystack charge webhook skipped: missing reference');
+    return;
+  }
+
   // Logic to record invoice payment
   const { error } = await supabase
     .schema('billing')
     .from('invoices')
     .update({
       status: 'paid',
-      amount_paid_minor: data.amount,
+      amount_paid_minor: data?.amount ?? null,
       updated_at: new Date().toISOString(),
     })
-    .eq('paystack_reference', data.reference);
+    .eq('paystack_reference', reference);
 
   if (error) console.error('Error recording payment:', error);
 }

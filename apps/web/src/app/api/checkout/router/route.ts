@@ -1,72 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/utils/supabase/server';
 
-interface CheckoutRouteConfig {
-  gateway: 'Flutterwave' | 'Stripe' | 'Paddle' | 'Razorpay';
-  currency: string;
-  merchantRole: string;
-  notes: string;
-}
-
-const REGIONAL_PAYMENT_MAP: Record<string, CheckoutRouteConfig> = {
-  NG: {
-    gateway: 'Flutterwave',
-    currency: 'NGN',
-    merchantRole: 'Direct Local Processor',
-    notes: 'Optimized for Nigerian Naira cards, USSD, and bank transfers.',
-  },
-  IN: {
-    gateway: 'Razorpay',
-    currency: 'INR',
-    merchantRole: 'Direct Indian Processor',
-    notes: 'Optimized for Indian Rupee UPI, NetBanking, and RuPay cards.',
-  },
-  US: {
-    gateway: 'Stripe',
-    currency: 'USD',
-    merchantRole: 'Global Cards & Subscriptions',
-    notes: 'Optimized for US Dollar cards, Apple Pay, and Google Pay.',
-  },
-  UK: {
-    gateway: 'Paddle',
-    currency: 'GBP',
-    merchantRole: 'Merchant of Record (Global Tax Compliance)',
-    notes: 'Handles UK & EU VAT compliance and recurring GBP subscriptions automatically.',
-  },
-  EU: {
-    gateway: 'Paddle',
-    currency: 'EUR',
-    merchantRole: 'Merchant of Record (Global Tax Compliance)',
-    notes: 'Handles EU VAT compliance across Eurozone member states.',
-  },
-  GLOBAL: {
-    gateway: 'Paddle',
-    currency: 'USD',
-    merchantRole: 'Merchant of Record',
-    notes: 'Default international gateway with global sales tax compliance.',
-  },
+const CURRENCY_BY_REGION: Record<string, string> = {
+  NG: 'NGN',
+  UK: 'GBP',
+  GB: 'GBP',
+  EU: 'EUR',
+  US: 'USD',
+  GLOBAL: 'USD',
 };
 
+/**
+ * Standardized on Paystack per ADR-009 (no unauthenticated mock external gateway URLs).
+ */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { curriculum_region = 'NG', planId = 'pro_monthly', studentId = 'guest_student' } = body;
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-    const uppercaseRegion = String(curriculum_region).toUpperCase();
-    const routeConfig = REGIONAL_PAYMENT_MAP[uppercaseRegion] || REGIONAL_PAYMENT_MAP.GLOBAL;
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
 
-    const mockCheckoutUrl = `https://checkout.${routeConfig.gateway.toLowerCase()}.com/pay?plan=${planId}&region=${uppercaseRegion}&currency=${routeConfig.currency}&student=${encodeURIComponent(studentId)}`;
+    const body = await req.json().catch(() => ({}));
+    const rawRegion = String(body?.curriculum_region ?? 'NG').trim().toUpperCase();
+    const planId = typeof body?.planId === 'string' && body.planId.trim() ? body.planId.trim() : null;
+    const currency = CURRENCY_BY_REGION[rawRegion] ?? CURRENCY_BY_REGION.GLOBAL;
 
     return NextResponse.json({
       success: true,
-      region: uppercaseRegion,
-      gateway: routeConfig.gateway,
-      currency: routeConfig.currency,
-      merchantRole: routeConfig.merchantRole,
-      checkoutUrl: mockCheckoutUrl,
-      notes: routeConfig.notes,
+      region: rawRegion,
+      gateway: 'Paystack',
+      currency,
+      merchantRole: 'Edvoura Unified Paystack Checkout (ADR-009)',
+      billingUrl: '/dash/parent/billing',
+      checkoutEndpoint: '/api/billing/checkout',
+      planId,
+      notes: 'Paystack handles Nigerian and international cards seamlessly via /api/billing/checkout.',
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('[PAYMENT ROUTER API ERROR]', err);
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Internal server error' },
+      { status: 500 },
+    );
   }
 }

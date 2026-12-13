@@ -75,6 +75,7 @@ export type StudentDashboardData = {
     title: string;
     subjectName: string;
     classTitle: string;
+    tutorName?: string | null;
     scheduledStartAt: string;
     scheduledEndAt: string;
     joinUrl: string | null;
@@ -702,6 +703,10 @@ async function getDirectStudentDashboardFromSupabase(
           liveLesson?.subject_name ??
           (relatedClass ? subjectById.get(relatedClass.subject_id) ?? 'General Studies' : 'General Studies'),
         classTitle: liveLesson?.class_title ?? relatedClass?.title ?? 'Untitled class',
+        tutorName:
+          relatedClass?.primary_tutor_user_id != null
+            ? tutorById.get(relatedClass.primary_tutor_user_id) ?? null
+            : null,
         scheduledStartAt: lesson.scheduled_start_at,
         scheduledEndAt: lesson.scheduled_end_at,
         joinUrl: liveLesson?.join_url ?? null,

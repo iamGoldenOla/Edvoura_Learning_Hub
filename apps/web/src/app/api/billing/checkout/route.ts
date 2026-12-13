@@ -5,14 +5,24 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-    if (!session) {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { planId } = await request.json();
+    const body = await request.json().catch(() => null);
+    const planId = typeof body?.planId === 'string' ? body.planId.trim() : '';
+    if (!planId) {
+      return NextResponse.json({ error: 'planId is required' }, { status: 400 });
+    }
+
+    const paystackSecret = process.env.PAYSTACK_LIVE_SECRET_KEY_EDVOURA || process.env.PAYSTACK_SECRET_KEY || '';
+    if (!paystackSecret) {
+      return NextResponse.json({ error: 'Paystack checkout is not configured on this server' }, { status: 503 });
+    }
 
     // 1. Fetch Plan details from DB
     const { data: plan, error: planError } = await supabase
@@ -27,7 +37,6 @@ export async function POST(request: Request) {
     }
 
     // 2. Initialize Paystack Transaction
-    const paystackSecret = process.env.PAYSTACK_LIVE_SECRET_KEY_EDVOURA || process.env.PAYSTACK_SECRET_KEY || '';
     const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
@@ -35,12 +44,12 @@ export async function POST(request: Request) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: session.user.email,
+        email: user.email,
         amount: plan.amount_minor,
         plan: plan.paystack_plan_code,
         callback_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://www.edvouralearninghub.com'}/dash/parent/billing/success`,
         metadata: {
-          userId: session.user.id,
+          userId: user.id,
           planId: plan.id,
         },
       }),
@@ -48,16 +57,16 @@ export async function POST(request: Request) {
 
     const paystackData = await paystackRes.json();
 
-    if (!paystackData.status) {
-      throw new Error(paystackData.message);
+    if (!paystackData?.status || !paystackData?.data?.authorization_url) {
+      throw new Error(paystackData?.message || 'Unable to initialize Paystack checkout');
     }
 
-    // 3. Create a pending invoice/subscription in our DB
-    // (Optional: Wait for webhook for final confirmation)
-
     return NextResponse.json({ authorization_url: paystackData.data.authorization_url });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Checkout Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Checkout failed' },
+      { status: 500 },
+    );
   }
 }

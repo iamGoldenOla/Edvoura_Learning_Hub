@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useBand } from '@/components/dashboards/BandContext';
 import { Button } from '@/components/ui/button';
+import PeerRoomLiveBar from '@/components/games/PeerRoomLiveBar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, ArrowRight, Trophy, Flag, AlertCircle } from 'lucide-react';
 import { toast } from '@/lib/toast';
@@ -133,6 +134,7 @@ export default function DoYouKnowGame() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-24">
+      <PeerRoomLiveBar score={score} />
       {/* Header Stats */}
       <div className="flex justify-between items-center bg-white border-4 border-black p-4 rounded-2xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
         <div className="text-2xl font-black uppercase flex items-center gap-2">

@@ -36,6 +36,7 @@ export default function TutorScheduleSlotForm({
   action,
 }: TutorScheduleSlotFormProps) {
   const [students, setStudents] = useState<StudentOption[]>(studentOptions);
+  const [sessionFormat, setSessionFormat] = useState<'one_on_one' | 'group' | 'assembly'>('group');
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [selectedGradeLevelId, setSelectedGradeLevelId] = useState<string>(gradeLevels[0]?.id || '');
   const [title, setTitle] = useState<string>('');
@@ -43,9 +44,22 @@ export default function TutorScheduleSlotForm({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [justAddedNotice, setJustAddedNotice] = useState<string | null>(null);
 
+  const handleFormatChange = (nextFormat: 'one_on_one' | 'group' | 'assembly') => {
+    setSessionFormat(nextFormat);
+    if (nextFormat !== 'one_on_one') {
+      setSelectedStudentId('');
+    }
+    if (nextFormat === 'assembly' && (!title || title.startsWith('1-on-1 Lesson with'))) {
+      setTitle('School Assembly & Values: ');
+    }
+  };
+
   const handleStudentChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const studentId = e.target.value;
     setSelectedStudentId(studentId);
+    if (studentId) {
+      setSessionFormat('one_on_one');
+    }
 
     if (!studentId) {
       return;
@@ -92,6 +106,46 @@ export default function TutorScheduleSlotForm({
   return (
     <>
       <form action={action} className="mt-6 space-y-6">
+        <input type="hidden" name="sessionFormat" value={sessionFormat} />
+
+        {/* Session Format Mode Selector */}
+        <div className="space-y-2">
+          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-dark/60 block">
+            Session Format & Student Feed
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {(
+              [
+                { id: 'one_on_one', label: '1-on-1 Coaching', desc: 'Private pupil slot + Meet link' },
+                { id: 'group', label: 'Group Cohort', desc: 'Shared lesson for whole grade' },
+                { id: 'assembly', label: 'School Assembly & Values', desc: 'Highlights inside Assembly Hall' },
+              ] as const
+            ).map((opt) => {
+              const active = sessionFormat === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleFormatChange(opt.id)}
+                  className={`rounded-xl border-2 p-3 text-left transition-all cursor-pointer ${
+                    active
+                      ? 'border-dark bg-yellow shadow-[3px_3px_0px_#060E1C]'
+                      : 'border-dark/25 bg-off-white hover:border-dark hover:bg-white'
+                  }`}
+                >
+                  <p className="text-xs font-black text-dark">{opt.label}</p>
+                  <p className="text-[10px] font-bold text-dark/65 mt-0.5">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+          {sessionFormat === 'assembly' && (
+            <p className="text-[11px] font-bold text-indigo-900 bg-indigo-50 border border-indigo-300 rounded-lg p-2">
+              Assembly mode enabled: students in the selected Grade Level will see this session highlighted in their School Assembly &amp; Values Hall with your tutor attribution.
+            </p>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <label htmlFor="subjectId" className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-dark/60">
@@ -152,9 +206,10 @@ export default function TutorScheduleSlotForm({
           <select
             id="studentId"
             name="studentId"
-            value={selectedStudentId}
+            value={sessionFormat === 'one_on_one' ? selectedStudentId : ''}
             onChange={handleStudentChange}
-            className="w-full h-12 rounded-xl border-[2px] sm:border-[3px] border-dark bg-off-white px-3 sm:px-4 text-sm font-bold text-dark outline-none transition-all focus:border-yellow focus:bg-white"
+            disabled={sessionFormat === 'assembly'}
+            className="w-full h-12 rounded-xl border-[2px] sm:border-[3px] border-dark bg-off-white px-3 sm:px-4 text-sm font-bold text-dark outline-none transition-all focus:border-yellow focus:bg-white disabled:opacity-50"
           >
             <option value="">Group Session (All students in selected Grade Level)</option>
             {(students || []).map((item) => (
