@@ -95,18 +95,46 @@ export async function login(prevState: FormState, formData: FormData): Promise<F
     // Mandatory Security Verification Gate
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      const assignedCode = (user.user_metadata?.unique_code as string | undefined || '').trim().toUpperCase();
-      
+      const { data: profileRow } = await supabase
+        .from('profiles')
+        .select('parent_unique_code')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const metadataCode = ((user.user_metadata?.unique_code as string | undefined) || '').trim().toUpperCase();
+      const dbCode = ((profileRow?.parent_unique_code as string | undefined) || '').trim().toUpperCase();
+      const assignedCode = metadataCode || dbCode;
+
+      const userRoleMeta = String(user.user_metadata?.role || 'student').toLowerCase();
+      const legacyPrefix =
+        userRoleMeta === 'admin'
+          ? 'ADM'
+          : userRoleMeta === 'parent'
+            ? 'PAR'
+            : userRoleMeta === 'tutor'
+              ? 'TUT'
+              : 'EDV';
+      const cleanId = user.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      const legacyCardCode = `${legacyPrefix}-${cleanId.slice(0, 4) || '8492'}-${cleanId.slice(4, 8) || '3104'}`;
+
       if (!assignedCode) {
         // First time login for legacy account without pass code: bind entered code as permanent pass code
         await supabase.auth.updateUser({
-          data: { ...user.user_metadata, unique_code: uniqueCodeInput }
+          data: { ...user.user_metadata, unique_code: uniqueCodeInput },
         });
         await supabase.from('profiles').update({ parent_unique_code: uniqueCodeInput }).eq('id', user.id);
-      } else if (assignedCode !== uniqueCodeInput) {
-        // Check if code matches case-insensitive or fallback
+      } else if (
+        assignedCode !== uniqueCodeInput &&
+        dbCode !== uniqueCodeInput &&
+        legacyCardCode !== uniqueCodeInput
+      ) {
         await supabase.auth.signOut();
-        return { error: `Invalid Unique Security Pass Code (${uniqueCodeInput}). Authentication failed. Your assigned Security Pass Code is: ${assignedCode}` };
+        return {
+          error:
+            'Invalid Unique Security Pass Code. Please enter the Security Pass Code from your signup confirmation or Parent Portal card.',
+        };
+      } else if (assignedCode && dbCode !== assignedCode) {
+        await supabase.from('profiles').update({ parent_unique_code: assignedCode }).eq('id', user.id);
       }
 
       const { data: userRolesRows } = await supabase

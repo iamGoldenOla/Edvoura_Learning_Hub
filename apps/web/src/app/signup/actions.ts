@@ -95,14 +95,18 @@ async function provisionParentWardsAtSignup(params: {
       const childEmail =
         child.email ||
         `child-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@edvoura.internal`
+      const childUniqueCode = generateGuaranteedUniqueCode(child.fullName, 'student')
+      const childTempPassword = `Edv@${Math.random().toString(36).slice(2, 10)}9!`
 
       const { data: newChildUser, error: childErr } =
         await adminClient.auth.admin.createUser({
           email: childEmail,
+          password: childTempPassword,
           email_confirm: true,
           user_metadata: {
             full_name: child.fullName,
             role: 'student',
+            unique_code: childUniqueCode,
             grade_level_code: gradeCode,
             selected_grade: child.grade ?? 3,
           },
@@ -121,6 +125,10 @@ async function provisionParentWardsAtSignup(params: {
         },
         { onConflict: 'id' },
       )
+      await adminClient
+        .from('profiles')
+        .update({ parent_unique_code: childUniqueCode })
+        .eq('id', studentUserId)
 
       await adminClient.from('student_profiles').upsert(
         {
@@ -235,9 +243,9 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     const supabase = await createClient()
 
     const email = ((formData.get('email') as string | null) ?? '').trim().toLowerCase()
-    const password = formData.get('password') as string
-    const fullName = formData.get('fullName') as string
-    const role = formData.get('role') as string
+    const password = (formData.get('password') as string | null) ?? ''
+    const fullName = ((formData.get('fullName') as string | null) ?? '').trim()
+    const role = ((formData.get('role') as string | null) ?? '').trim().toLowerCase()
     const learnerBand = formData.get('learnerBand') as string
     const selectedGrade = formData.get('selectedGrade') as string
     const classFormat = normalizeClassFormat(formData.get('classFormat'))
@@ -251,8 +259,16 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     const tutorSubjects = formData.get('tutorSubjects') as string | null
     const redirectTo = formData.get('redirectTo') as string | null
 
+    if (!fullName) {
+      return { error: 'Full name is required' }
+    }
+
     if (!email || !password) {
       return { error: 'Email and password are required' }
+    }
+
+    if (password.length < 6) {
+      return { error: 'Password must be at least 6 characters long' }
     }
 
     if (!role) {
@@ -365,7 +381,34 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
         user_metadata: userMetadata,
       })
 
-      if (!adminCreateErr && adminUserData?.user) {
+      if (adminCreateErr) {
+        const msg = (adminCreateErr.message || '').toLowerCase()
+        if (msg.includes('already') || msg.includes('registered') || msg.includes('exists')) {
+          return { error: 'An account with this email already exists. Please sign in or reset your password.' }
+        }
+        return {
+          error: formatAuthError(
+            adminCreateErr,
+            'Could not create your account right now. Please verify your email address and try again.',
+          ),
+        }
+      }
+
+      if (adminUserData?.user) {
+        await adminClient.from('profiles').upsert(
+          {
+            id: adminUserData.user.id,
+            email,
+            full_name: fullName,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'id' },
+        )
+        await adminClient
+          .from('profiles')
+          .update({ parent_unique_code: uniqueCode })
+          .eq('id', adminUserData.user.id)
+
         if (role === 'parent') {
           await provisionParentWardsAtSignup({
             adminClient,
@@ -442,6 +485,18 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
         fallbackChildName: childName ? childName.trim() : null,
         fallbackChildGrade: Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,
       })
+    }
+
+    if (signUpData?.user && !signUpData.session) {
+      await sendParentSignupWelcomeEmailNonBlocking({ role, email, fullName, uniqueCode })
+      return {
+        pendingVerification: true,
+        fullName,
+        email,
+        role,
+        uniqueCode,
+        redirectTo: '/login',
+      }
     }
 
     const signInRes = await signInWithRetry(supabase, email, password)

@@ -16,14 +16,17 @@ export function SecurityPassCard({
   email,
   userId,
   role = 'student',
+  canonicalUniqueCode,
 }: {
   fullName: string;
   email: string;
   userId: string;
   role?: string;
+  canonicalUniqueCode?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
-  const accessKey = generateUniqueAccessKey(userId, role);
+  const cleanCanonical = (canonicalUniqueCode || '').trim().toUpperCase();
+  const accessKey = cleanCanonical || generateUniqueAccessKey(userId, role);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(accessKey);

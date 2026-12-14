@@ -25,6 +25,9 @@ export default async function ParentDashboardPage() {
 
   return (
     <ParentDashboardClient
+      parentUserId={viewer.currentUser.userId}
+      parentEmail={viewer.currentUser.email}
+      parentUniqueCode={parentData.parentUniqueCode ?? null}
       parentName={parentData.parentName}
       linkedChildren={parentData.children}
       billingSummary={billingSummary}

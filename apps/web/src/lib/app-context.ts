@@ -1,3 +1,4 @@
+import { createClient as createAdminSupabaseClient } from '@supabase/supabase-js';
 import type { AppRole, CurrentUser, GradeBandCode } from '@edvoura/contracts';
 import { redirect } from 'next/navigation';
 
@@ -42,6 +43,7 @@ export type StudentDashboardData = {
     userId: string;
     fullName: string | null;
     email: string;
+    uniqueCode?: string | null;
     avatarPath: string | null;
     dateOfBirth?: string | null;
     gradeLevelCode: string;
@@ -308,8 +310,11 @@ async function buildDirectCurrentUser(
 async function getDirectStudentDashboardFromSupabase(
   supabase: SupabaseServerClient,
   sessionUser: SessionUserLike,
+  options?: { skipSyncMembership?: boolean },
 ): Promise<StudentDashboardData> {
-  await syncCurrentUserMembership(supabase);
+  if (!options?.skipSyncMembership) {
+    await syncCurrentUserMembership(supabase);
+  }
 
   const [{ data: profile }, { data: studentProfile }] = await Promise.all([
     supabase.from('profiles').select('id, email, full_name, avatar_path, date_of_birth').eq('id', sessionUser.id).single(),
@@ -319,6 +324,11 @@ async function getDirectStudentDashboardFromSupabase(
       .eq('user_id', sessionUser.id)
       .maybeSingle(),
   ]);
+  const { data: optionalCodeRow } = await supabase
+    .from('profiles')
+    .select('parent_unique_code')
+    .eq('id', sessionUser.id)
+    .maybeSingle();
 
   if (!studentProfile) {
     return buildFallbackStudentDashboard(sessionUser);
@@ -647,6 +657,11 @@ async function getDirectStudentDashboardFromSupabase(
       userId: sessionUser.id,
       fullName: profile?.full_name ?? null,
       email: profile?.email ?? sessionUser.email ?? 'student@edvouralearninghub.com',
+      uniqueCode:
+        (optionalCodeRow as { parent_unique_code?: string | null } | null)?.parent_unique_code ??
+        (typeof sessionUser.user_metadata?.unique_code === 'string'
+          ? sessionUser.user_metadata.unique_code
+          : null),
       avatarPath: profile?.avatar_path ?? null,
       dateOfBirth: profile?.date_of_birth ?? (sessionUser.user_metadata as any)?.date_of_birth ?? null,
       gradeLevelCode: gradeLevel?.code ?? 'grade_7',
@@ -1150,6 +1165,8 @@ export async function getTutorDashboardData(): Promise<TutorDashboardData> {
 export type ParentChild = {
   userId: string;
   fullName: string | null;
+  email: string | null;
+  uniqueCode: string | null;
   relationship: string;
   gradeLevelCode: string;
   gradeLevelName: string;
@@ -1160,6 +1177,7 @@ export type ParentChild = {
 
 export type ParentDashboardData = {
   parentName: string;
+  parentUniqueCode: string | null;
   children: ParentChild[];
 };
 
@@ -1170,21 +1188,39 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
   } = await supabase.auth.getSession();
 
   const userId = session?.user?.id;
+  const metadataCode =
+    typeof session?.user?.user_metadata?.unique_code === 'string'
+      ? session.user.user_metadata.unique_code.trim().toUpperCase()
+      : null;
+
   const fallback: ParentDashboardData = {
-    parentName: session?.user?.user_metadata?.full_name as string ?? 'Parent',
+    parentName: (session?.user?.user_metadata?.full_name as string) ?? 'Parent',
+    parentUniqueCode: metadataCode,
     children: [],
   };
 
   if (!userId) return fallback;
 
   try {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', userId)
-      .single();
+    const [{ data: profile }, { data: optionalParentCode }] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', userId)
+        .single(),
+      supabase
+        .from('profiles')
+        .select('parent_unique_code')
+        .eq('id', userId)
+        .maybeSingle(),
+    ]);
 
     const parentName = profile?.full_name ?? fallback.parentName;
+    const dbParentCode = (optionalParentCode as { parent_unique_code?: string | null } | null)?.parent_unique_code;
+    const parentUniqueCode =
+      (typeof dbParentCode === 'string' && dbParentCode.trim()
+        ? dbParentCode.trim().toUpperCase()
+        : null) ?? metadataCode;
 
     const [{ data: studentLinksData = [] }, { data: legacyLinksData = [] }] = await Promise.all([
       supabase
@@ -1218,15 +1254,23 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
     const normalizedLinks = [...linkByChildId.values()];
 
     if (normalizedLinks.length === 0) {
-      return { parentName, children: [] };
+      return { parentName, parentUniqueCode, children: [] };
     }
 
     const childIds = normalizedLinks.map((l) => l.child_user_id);
 
-    const [{ data: childProfilesData = [] }, { data: studentProfilesData = [] }] = await Promise.all([
-      supabase.from('profiles').select('id, full_name').in('id', childIds),
+    const [{ data: childProfilesData = [] }, { data: optionalChildCodeRows = [] }, { data: studentProfilesData = [] }] = await Promise.all([
+      supabase.from('profiles').select('id, full_name, email').in('id', childIds),
+      supabase.from('profiles').select('id, parent_unique_code').in('id', childIds),
       supabase.from('student_profiles').select('user_id, grade_level_id, learner_band_id, school_name').in('user_id', childIds),
     ]);
+
+    const optionalChildCodeById = new Map(
+      ((optionalChildCodeRows ?? []) as Array<{ id: string; parent_unique_code?: string | null }>).map((r) => [
+        r.id,
+        r.parent_unique_code ?? null,
+      ]),
+    );
 
     const normalizedChildProfiles = childProfilesData ?? [];
     const normalizedStudentProfiles = studentProfilesData ?? [];
@@ -1260,6 +1304,8 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
       return {
         userId: childId,
         fullName: childProfile?.full_name ?? null,
+        email: childProfile?.email ?? null,
+        uniqueCode: optionalChildCodeById.get(childId) ?? null,
         relationship: relationshipByChildId.get(childId) ?? 'child',
         gradeLevelCode: gradeLevel?.code ?? 'pending',
         gradeLevelName: gradeLevel?.display_name ?? 'Grade pending',
@@ -1269,10 +1315,68 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
       };
     });
 
-    return { parentName, children };
+    return { parentName, parentUniqueCode, children };
   } catch {
     return fallback;
   }
+}
+
+export async function getVerifiedChildStudentDashboard(parentUserId: string, childStudentId: string) {
+  const supabase = await createClient();
+
+  const [{ data: studentLink }, { data: legacyLink }] = await Promise.all([
+    supabase
+      .from('parent_student_links')
+      .select('student_user_id')
+      .eq('parent_user_id', parentUserId)
+      .eq('student_user_id', childStudentId)
+      .eq('is_active', true)
+      .maybeSingle(),
+    supabase
+      .from('parent_child_links')
+      .select('child_user_id')
+      .eq('parent_user_id', parentUserId)
+      .eq('child_user_id', childStudentId)
+      .maybeSingle(),
+  ]);
+
+  if (!studentLink && !legacyLink) {
+    return null;
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const reader = (
+    supabaseUrl && serviceKey
+      ? createAdminSupabaseClient(supabaseUrl, serviceKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
+      : supabase
+  ) as unknown as SupabaseServerClient;
+
+  const { data: childProfile } = await reader
+    .from('profiles')
+    .select('id, email, full_name')
+    .eq('id', childStudentId)
+    .maybeSingle();
+
+  const pseudoUser: SessionUserLike = {
+    id: childStudentId,
+    email: childProfile?.email ?? null,
+    user_metadata: {
+      full_name: childProfile?.full_name ?? 'Student',
+    },
+  };
+
+  const [dashboard, billingSummary] = await Promise.all([
+    getDirectStudentDashboardFromSupabase(reader, pseudoUser, { skipSyncMembership: true }),
+    getDirectBillingSummaryFromSupabase(reader, pseudoUser),
+  ]);
+
+  return {
+    dashboard,
+    billingSummary,
+  };
 }
 
 /* ─────────────────────────────────────────────

@@ -931,6 +931,7 @@ export default function StudentBandClientWrapper({
             fullName={dashboard.profile.fullName || 'Student Explorer'}
             email={dashboard.profile.email}
             userId={dashboard.profile.userId}
+            canonicalUniqueCode={dashboard.profile.uniqueCode ?? null}
             role="student"
           />
 

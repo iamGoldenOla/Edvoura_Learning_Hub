@@ -30,6 +30,8 @@ import { getFeedRulesForRole } from '@/lib/dashboard/feedRules';
 type ParentChild = {
   userId: string;
   fullName: string | null;
+  email?: string | null;
+  uniqueCode?: string | null;
   relationship: string;
   gradeLevelCode: string;
   gradeLevelName: string;
@@ -95,12 +97,18 @@ type ParentInsight = {
 const formatPercent = (value: number | null) => (value != null ? `${Math.round(value)}%` : '--');
 
 export default function ParentDashboardClient({
+  parentUserId,
+  parentEmail,
+  parentUniqueCode,
   parentName,
   linkedChildren,
   billingSummary,
   childSummaries = [],
   feedCounts = {},
 }: {
+  parentUserId?: string;
+  parentEmail?: string;
+  parentUniqueCode?: string | null;
   parentName: string;
   linkedChildren: ParentChild[];
   billingSummary: BillingSummary | null;
@@ -165,6 +173,12 @@ export default function ParentDashboardClient({
                 href="/dash/parent/children"
                 className="w-full sm:w-auto bg-white border-[2px] sm:border-[3px] border-dark text-slate-950 font-black rounded-xl shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-6 py-3.5 h-auto text-center justify-center whitespace-normal break-words inline-flex items-center"
               >
+                + Add Another Child
+              </Link>
+              <Link
+                href="/dash/parent/children"
+                className="w-full sm:w-auto bg-white border-[2px] sm:border-[3px] border-dark text-slate-950 font-black rounded-xl shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-6 py-3.5 h-auto text-center justify-center whitespace-normal break-words inline-flex items-center"
+              >
                 Manage Children
               </Link>
             </div>
@@ -177,7 +191,7 @@ export default function ParentDashboardClient({
             Switch Child
           </span>
           {linkedChildren.length > 0 ? (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {linkedChildren.map((child) => (
                 <button
                   key={child.userId}
@@ -187,7 +201,7 @@ export default function ParentDashboardClient({
                     setInsightData(null);
                     setInsightError('');
                   }}
-                  className={`rounded-xl border-[2px] sm:border-[3px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-black transition-all hover:translate-x-[1px] hover:translate-y-[1px] break-words whitespace-normal text-left ${
+                  className={`rounded-xl border-[2px] sm:border-[3px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-black transition-all hover:translate-x-[1px] hover:translate-y-[1px] break-words whitespace-normal text-left cursor-pointer ${
                     activeChild?.userId === child.userId
                       ? 'border-dark bg-dark text-white shadow-[2px_2px_0px_#060E1C] sm:shadow-[3px_3px_0px_#060E1C] hover:shadow-none'
                       : 'border-dark bg-white text-dark shadow-[2px_2px_0px_#060E1C] sm:shadow-[3px_3px_0px_#060E1C] hover:shadow-none'
@@ -196,6 +210,15 @@ export default function ParentDashboardClient({
                   {child.fullName ?? 'Unnamed Child'} <span className="opacity-60 font-bold ml-1 break-words">({child.gradeLevelName})</span>
                 </button>
               ))}
+              {activeChild && (
+                <Link
+                  href={`/dash/parent/ward/${activeChild.userId}`}
+                  className="inline-flex items-center gap-2 rounded-xl border-[2px] sm:border-[3px] border-dark bg-yellow px-4 py-2 text-xs sm:text-sm font-black text-dark shadow-[3px_3px_0px_#060E1C] hover:bg-yellow-light transition-all"
+                >
+                  Switch to {activeChild.fullName ?? 'Child'}&apos;s Dashboard
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
             </div>
           ) : (
             <p className="text-xs font-bold text-dark/60">No children linked yet. Use Manage Children to add one.</p>
@@ -229,6 +252,32 @@ export default function ParentDashboardClient({
                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-dark/60">School</p>
                     <p className="mt-1 text-xl font-black text-dark truncate">{activeChild.schoolName ?? 'Not set'}</p>
                   </div>
+                  {(activeChild.email || activeChild.uniqueCode) && (
+                    <div className="sm:col-span-2 rounded-xl sm:rounded-2xl border-[2px] sm:border-[3px] border-dark bg-indigo-50 p-4 sm:p-5 shadow-[3px_3px_0px_#060E1C] flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-900">
+                          Child Direct Student Login Credentials
+                        </p>
+                        {activeChild.email && (
+                          <p className="text-xs font-bold text-dark truncate">
+                            Email: <span className="font-mono font-black">{activeChild.email}</span>
+                          </p>
+                        )}
+                        {activeChild.uniqueCode && (
+                          <p className="text-xs font-bold text-dark">
+                            Security Pass Code: <span className="font-mono font-black">{activeChild.uniqueCode}</span>
+                          </p>
+                        )}
+                      </div>
+                      <Link
+                        href={`/dash/parent/ward/${activeChild.userId}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-dark bg-yellow px-4 py-2 text-xs font-black text-dark shadow-[2px_2px_0px_#060E1C] hover:bg-yellow-light"
+                      >
+                        Open {activeChild.fullName ?? 'Child'}&apos;s Dashboard
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 {/* Weekly Progress Report Digest */}
@@ -544,8 +593,9 @@ export default function ParentDashboardClient({
 
       <SecurityPassCard
         fullName={parentName}
-        email="parent@edvoura.com"
-        userId="parent-user-default"
+        email={parentEmail ?? 'parent@edvoura.com'}
+        userId={parentUserId ?? 'parent-user-default'}
+        canonicalUniqueCode={parentUniqueCode}
         role="parent"
       />
 

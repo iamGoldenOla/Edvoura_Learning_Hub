@@ -683,7 +683,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/games',
     description: 'Full outdoor basketball hardcourt linked to competitive team quizzes and interactive student dashboard games.',
     accentColor: '#EA580C',
-    position: { x: 17.2, z: -40.0 },
+    position: { x: 15.6, z: -38.5 },
   },
   {
     id: 'coding-lab',

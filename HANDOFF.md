@@ -145,3 +145,22 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
   - Upgraded the homepage header (`Navbar.tsx` when `pathname === '/'`), all 7 Campus Story Cards, HUD controls, bottom Audience Switcher, Inspection Drawers (`SchoolSheets.tsx`), and Dispatch button (`NewsletterSubscription.tsx`) with unified frosted mirror-glass surfaces (`.campus-glass-card` / `.campus-glass-tile` matching the translucent `Footer`), geometric 3D-extruded display headings (`.campus-title-3d` using `--font-heading`), and translucent beveled 3D tactile buttons (`.campus-btn-3d` / `.campus-btn-3d-gold`) defined in `apps/web/src/app/globals.css`.
   - Added Test 13 (`apps/web/e2e/working-flows.local.spec.ts`); local Docker Desktop stopped after system reboot, so full `Test 13` re-run is pending Docker restart while `npx tsc --noEmit` (`TSC_EXIT=0`) and `node node_modules/next/dist/bin/next build --webpack` (`BUILD_EXIT=0`, 222 routes with `/campus/sports-pitch` & `/campus/basketball-court` removed) passed cleanly.
 
+---
+
+## 9. Phase A — Sports Visibility, Parent Signup/Pass Code Fix, Child Switcher & Additive Schema (`main`)
+
+- **Basketball Court Visibility on Default Scroll (`SchoolBackdrop3D.tsx`, `grades.ts`):**
+  - Repositioned the open-air Basketball Court (`(15.6, 0, -38.5)`) directly adjacent to the Football Pitch (`(0, 0, -38.5)`) across a paved walkway and updated Section D's `camSpline[3]` (`(5.2, 13.6, -24.5)` -> `(6.2, 1.2, -38.5)`, FOV `45`) so both courts and animated players appear side by side cleanly without Science Lab occluding the court.
+- **Parent Signup & Security Pass Code Bug Fixes:**
+  - `apps/web/src/components/ui/SecurityPassCard.tsx`: Accepts optional `canonicalUniqueCode` so Parent & Student dashboards display the canonical `PAR-...` / `EDV-...` code instead of computing a mismatching UUID-derived key.
+  - `apps/web/src/components/dashboards/ParentDashboardClient.tsx`, `apps/web/src/app/dash/parent/page.tsx`, & `apps/web/src/components/dashboards/StudentBandClientWrapper.tsx`: Replaced hardcoded `parent@edvoura.com` / `parent-user-default` props with actual viewer email, ID, and canonical `uniqueCode`.
+  - `apps/web/src/app/login/actions.ts`: Removed plaintext pass code leakage on failed login; validates entered code against `user_metadata.unique_code`, `profiles.parent_unique_code`, and legacy UUID pass format for backward compatibility.
+  - `apps/web/src/app/signup/actions.ts`, `apps/web/src/app/dash/parent/actions.ts`, & `apps/web/src/components/ui/UniqueCodeVerificationGate.tsx`: Validated `fullName` / password length, stopped silently swallowing `admin.createUser` errors, handled unconfirmed-email signup sessions cleanly, provisioned child pass codes + credentials cleanly at ward creation, and disabled browser autofill on `UniqueCodeVerificationGate`.
+  - `apps/web/src/app/api/parent/guardian-link/verify/route.ts`: Enforced parent session auth (`401`/`403`) and switched writes from stale `guardian_links` to `public.parent_student_links`.
+- **Parent -> Child Credentials & One-Click Dashboard Switcher:**
+  - Updated `apps/web/src/lib/app-context.ts` (`getParentDashboardData` + `getVerifiedChildStudentDashboard`) with zero-downtime optional queries for `parent_unique_code`, and added `apps/web/src/app/dash/parent/ward/[studentId]/page.tsx` so parents can click **"Switch to [Child]'s Dashboard"** (or open from active child credentials) with strict server-side guardian verification, alongside `+ Add Another Child`.
+- **Additive Phase A Database Migration (`supabase/migrations/20261213120000_phase_a_onboarding_and_learner_tracks.sql` + rollback):**
+  - Adds optional columns to `public.profiles` (`phone_number`, `preferred_locale`, `parent_unique_code`) and `public.student_profiles` (`learner_track`, `skill_points`, `daily_streak`, `last_active_on`, `avatar_config`, `audio_guidance_enabled`, `preferred_pin_login`), plus `public.adult_literacy_credentials`, `public.learning_pods`, and `public.pod_members` with RLS policies. Apply this SQL in Supabase SQL Editor when ready to unlock Phase B–D persistence.
+- **Verification:** `npx tsc --noEmit` (`TSC_EXIT=0`) and `node node_modules/next/dist/bin/next build --webpack` (`BUILD_EXIT=0`, 222 routes including `ƒ /dash/parent/ward/[studentId]`) passed cleanly prior to pushing to `origin/main`.
+
+

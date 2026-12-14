@@ -38,11 +38,21 @@ export async function addChildAction(payload: {
   const childEmail =
     payload.email?.trim() ||
     `child-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@edvoura.internal`;
+  const cleanFirst = (payload.fullName || 'USER').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'WARD';
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const childUniqueCode = `EDV-${cleanFirst}-${datePart}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const childTempPassword = `Edv@${Math.random().toString(36).slice(2, 10)}9!`;
 
   const { data: newUser, error: createError } =
     await supabaseAdmin.auth.admin.createUser({
       email: childEmail,
-      user_metadata: { full_name: payload.fullName },
+      password: childTempPassword,
+      user_metadata: {
+        full_name: payload.fullName,
+        role: 'student',
+        unique_code: childUniqueCode,
+        grade_level_code: payload.gradeLevelCode,
+      },
       email_confirm: true,
     });
 
@@ -52,6 +62,17 @@ export async function addChildAction(payload: {
 
   const studentUserId = newUser.user.id;
   const now = new Date().toISOString();
+
+  await supabaseAdmin.from('profiles').upsert({
+    id: studentUserId,
+    email: childEmail,
+    full_name: payload.fullName,
+    updated_at: now,
+  }, { onConflict: 'id' });
+  await supabaseAdmin
+    .from('profiles')
+    .update({ parent_unique_code: childUniqueCode })
+    .eq('id', studentUserId);
 
   // Create student profile
   await supabaseAdmin.from('student_profiles').upsert({

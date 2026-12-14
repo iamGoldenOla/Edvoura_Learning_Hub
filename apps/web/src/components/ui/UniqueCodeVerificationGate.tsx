@@ -91,7 +91,7 @@ You can use this code for quick verification and account recovery.
             Your Security Access Code
           </h2>
           <p className="text-xs font-semibold text-dark/60 mt-1">
-            Please copy or download your unique security code below. You must confirm this code to unlock dashboard access.
+            Please copy or download your unique security pass code below (this is your Security Pass Key, not an email OTP).
           </p>
         </div>
 
@@ -140,6 +140,9 @@ You can use this code for quick verification and account recovery.
             </label>
             <input
               type="text"
+              name="securityPassCodeInput"
+              autoComplete="off"
+              spellCheck={false}
               required
               value={inputCode}
               onChange={(e) => setInputCode(e.target.value)}
