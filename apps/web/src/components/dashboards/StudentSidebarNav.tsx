@@ -84,6 +84,7 @@ const KNOWN_STUDENT_ROUTES = new Set([
   '/dash/student/garden',
   '/dash/student/leaderboard',
   '/dash/student/library',
+  '/dash/student/literacy',
   '/dash/student/live',
   '/dash/student/live/classroom',
   '/dash/student/message',
@@ -301,7 +302,32 @@ function StudentSidebarNavContent({ initialBand }: { initialBand: LearnerBand })
   const pathname = usePathname();
   const activeBand = band || initialBand;
   const sections = LOCKED_NAV_BY_BAND[activeBand] ?? LOCKED_NAV_BY_BAND[initialBand] ?? LOCKED_NAV_BY_BAND['7-12'];
-  return <div>{renderSections(pathname, sections)}</div>;
+  return (
+    <div>
+      <div className="mb-3 px-4 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow/80">
+        <span>LEARN</span> · <span>DO</span> · <span>TRACK</span>
+      </div>
+      {renderSections(pathname, sections)}
+      <div className="mt-5 mx-2 rounded-2xl border-2 border-white/15 bg-white/5 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white/75">
+          <span>Campus Shortcut</span>
+          <span className="text-yellow">3D</span>
+        </div>
+        <Link
+          href="/dash/student/literacy"
+          className="block w-full rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors"
+        >
+          Literacy Studio (Audio) →
+        </Link>
+        <Link
+          href="/"
+          className="block w-full rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-bold text-white/90 transition-colors"
+        >
+          Replay Campus Tour
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 export default function StudentSidebarNav({ initialBand }: { initialBand: LearnerBand }) {

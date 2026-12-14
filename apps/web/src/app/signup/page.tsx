@@ -3,26 +3,67 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { signup } from './actions';
 import {
-  GraduationCap, Users, BookOpen, Settings,
+  GraduationCap, Users, BookOpen, Compass,
   ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff,
-  Video
+  Video, Volume2, Phone, Sparkles
 } from 'lucide-react';
 import { UniqueCodeVerificationGate } from '@/components/ui/UniqueCodeVerificationGate';
+import { speakGuidanceText } from '@/lib/voice/speak';
 import {
   CLASS_FORMAT_OPTIONS,
   normalizeClassFormat,
   type ClassFormatPreference,
 } from '@/lib/school/classFormat';
 
-const roles = [
-  { id: 'student', label: 'Student', desc: 'I want to learn and grow', icon: GraduationCap },
-  { id: 'parent', label: 'Parent', desc: 'I want to manage my child\'s learning', icon: Users },
-  { id: 'tutor', label: 'Tutor', desc: 'I want to teach and inspire', icon: BookOpen },
-  { id: 'admin', label: 'Admin', desc: 'Platform administration', icon: Settings, disabled: true },
+type TrackKey = 'parent_k12' | 'exam_prep' | 'adult_literacy' | 'adult_continuing' | 'tutor';
+
+const LEARNING_TRACKS = [
+  {
+    id: 'parent_k12' as TrackKey,
+    role: 'parent',
+    learnerTrack: 'k12_ward',
+    label: 'Parent Enrolling Child',
+    badge: 'Track A · Grades 1–12',
+    desc: 'Register your child and unlock their grade-specific 3D classroom & dashboard automatically.',
+    icon: Users,
+    audioText: 'Track A: Parent enrolling a child in Grades 1 to 12. Register once to unlock your child dashboard.',
+  },
+  {
+    id: 'exam_prep' as TrackKey,
+    role: 'student',
+    learnerTrack: 'exam_pod',
+    label: 'Student · Exam Prep & Pods',
+    badge: 'Track B · WAEC / IGCSE / JAMB',
+    desc: 'Join a 5–10 peer Exam Pod with timed CBT drills, AI tutoring, and Skill Point leagues.',
+    icon: GraduationCap,
+    audioText: 'Track B: Student exam preparation. Practise WAEC, NECO, JAMB, IGCSE, Cambridge, and TOEFL with your peer pod.',
+  },
+  {
+    id: 'adult_literacy' as TrackKey,
+    role: 'student',
+    learnerTrack: 'adult_literacy',
+    label: 'Adult Literacy Studio',
+    badge: 'Track C · Audio + 4-Digit PIN',
+    desc: 'Warm, voice-guided reading, phonics & everyday numbers. Phone number + 4-digit PIN only.',
+    icon: Volume2,
+    audioText: 'Track C: Adult Literacy Studio. No difficult password. Just enter your name, phone number, and any 4 secret numbers. Our voice tutor will guide every step.',
+  },
+  {
+    id: 'adult_continuing' as TrackKey,
+    role: 'student',
+    learnerTrack: 'adult_continuing',
+    label: 'Adult Continuing Study',
+    badge: 'Track D · Lifelong & Career',
+    desc: 'Flexible self-paced lessons, live cohorts, and practical mastery for working adults.',
+    icon: Compass,
+    audioText: 'Track D: Adult continuing education for career skills and lifelong learning.',
+  },
 ];
+
+const EXAM_TRACK_OPTIONS = ['WAEC', 'NECO', 'GCE', 'JAMB', 'IGCSE', 'Cambridge', 'TOEFL'];
 
 const studentGrades = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -39,17 +80,40 @@ const createEmptyParentChild = (): ParentChildDraft => ({
 });
 
 function SignupPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '';
   const initialRoleParam = searchParams.get('role') ?? '';
+  const initialTrackParam = searchParams.get('track') ?? '';
   const initialGradeParam = (searchParams.get('grade') ?? '').replace(/^grade_/i, '');
   const initialFormatParam = searchParams.get('format') ?? '';
   const validInitialRole = ['student', 'parent', 'tutor'].includes(initialRoleParam) ? initialRoleParam : '';
   const validInitialGrade = studentGrades.some((g) => String(g) === initialGradeParam) ? initialGradeParam : '';
 
+  const initialTrack: TrackKey | '' =
+    initialTrackParam === 'adult_literacy'
+      ? 'adult_literacy'
+      : initialTrackParam === 'adult_continuing'
+        ? 'adult_continuing'
+        : initialTrackParam === 'exam_prep' || validInitialRole === 'student'
+          ? 'exam_prep'
+          : validInitialRole === 'parent'
+            ? 'parent_k12'
+            : validInitialRole === 'tutor'
+              ? 'tutor'
+              : '';
+
   const [step, setStep] = useState(1);
+  const [selectedTrack, setSelectedTrack] = useState<TrackKey | ''>(initialTrack);
   const [selectedRole, setSelectedRole] = useState(validInitialRole);
   const [selectedGrade, setSelectedGrade] = useState(validInitialGrade);
+  const [examTrack, setExamTrack] = useState<string>('WAEC');
+  const [audioGuidance, setAudioGuidance] = useState<boolean>(initialTrack === 'adult_literacy');
+  const [literacyName, setLiteracyName] = useState('');
+  const [literacyPhone, setLiteracyPhone] = useState('');
+  const [literacyPin, setLiteracyPin] = useState('');
+  const [literacyError, setLiteracyError] = useState<string | null>(null);
+  const [isLiteracySubmitting, setIsLiteracySubmitting] = useState(false);
   const [classFormat, setClassFormat] = useState<ClassFormatPreference>(() =>
     initialFormatParam ? normalizeClassFormat(initialFormatParam) : 'both',
   );
@@ -65,8 +129,74 @@ function SignupPageContent() {
   const [tutorSubjects, setTutorSubjects] = useState<string>('Mathematics, English Studies');
   const [state, formAction, isPending] = useActionState(signup, null);
 
-  const canProceedStep1 = selectedRole !== '' && selectedRole !== 'admin';
+  const canProceedStep1 = selectedRole !== '' && selectedRole !== 'admin' && selectedTrack !== '';
   const canProceedStep2 = formData.fullName && formData.email && formData.password && formData.password === formData.confirmPassword && formData.password.length >= 6;
+
+  const activeLearnerTrack =
+    selectedTrack === 'exam_prep'
+      ? 'exam_pod'
+      : selectedTrack === 'adult_literacy'
+        ? 'adult_literacy'
+        : selectedTrack === 'adult_continuing'
+          ? 'adult_continuing'
+          : 'k12_ward';
+
+  const handleSelectTrack = (track: TrackKey) => {
+    setSelectedTrack(track);
+    setLiteracyError(null);
+    if (track === 'parent_k12') {
+      setSelectedRole('parent');
+      setAudioGuidance(false);
+    } else if (track === 'exam_prep') {
+      setSelectedRole('student');
+      setAudioGuidance(false);
+    } else if (track === 'adult_literacy') {
+      setSelectedRole('student');
+      setAudioGuidance(true);
+      speakGuidanceText('Adult Literacy Studio selected. Tap Continue, then enter your name, phone number, and any 4 secret numbers.');
+    } else if (track === 'adult_continuing') {
+      setSelectedRole('student');
+      if (!selectedGrade) setSelectedGrade('12');
+      setAudioGuidance(false);
+    } else if (track === 'tutor') {
+      setSelectedRole('tutor');
+      setAudioGuidance(false);
+    }
+  };
+
+  const handleLiteracySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLiteracyError(null);
+    setIsLiteracySubmitting(true);
+    try {
+      const res = await fetch('/api/auth/adult-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register',
+          fullName: literacyName,
+          phone: literacyPhone,
+          pin: literacyPin,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; redirectTo?: string };
+      if (!res.ok) {
+        const msg = data.error || 'Could not complete registration. Please check your phone and 4 numbers.';
+        setLiteracyError(msg);
+        speakGuidanceText(msg);
+        setIsLiteracySubmitting(false);
+        return;
+      }
+      speakGuidanceText(`Welcome ${literacyName}! Your reading studio is ready.`);
+      router.push(data.redirectTo || '/dash/student/literacy');
+      router.refresh();
+    } catch {
+      const msg = 'Internet connection issue. Please try again.';
+      setLiteracyError(msg);
+      speakGuidanceText(msg);
+      setIsLiteracySubmitting(false);
+    }
+  };
 
   const passwordStrength = () => {
     const p = formData.password;
@@ -181,35 +311,92 @@ function SignupPageContent() {
             </div>
           )}
 
-          {/* STEP 1: Choose Role */}
+          {/* STEP 1: Who is learning today? (4-Track Role-Based Entry) */}
           {step === 1 && (
             <div className="animate-fade-up">
-              <h1 className="font-heading font-extrabold text-navy text-2xl mb-2">Choose your role</h1>
-              <p className="text-grey text-sm mb-8">How will you be using Edvoura?</p>
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <h1 className="font-heading font-extrabold text-navy text-2xl">Who is learning today?</h1>
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakGuidanceText('Welcome to Edvoura. Choose Parent enrolling a child, Student Exam Prep, Adult Literacy with phone and four-digit PIN, or Adult Continuing Study.')
+                  }
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-navy/10 hover:bg-yellow/25 text-navy text-[11px] font-bold transition-colors"
+                  title="Read options aloud"
+                >
+                  <Volume2 className="w-3.5 h-3.5" /> Listen
+                </button>
+              </div>
+              <p className="text-grey text-sm mb-6">Pick the track built for your learning goals.</p>
 
-              <div className="grid grid-cols-2 gap-4 mb-8">
-                {roles.map((role) => (
-                  <button
-                    key={role.id}
-                    disabled={role.disabled}
-                    onClick={() => !role.disabled && setSelectedRole(role.id)}
-                    className={`p-5 rounded-2xl border-2 text-left transition-all duration-200 ${
-                      role.disabled
-                        ? 'opacity-40 cursor-not-allowed border-grey-light bg-off-white'
-                        : selectedRole === role.id
-                        ? 'border-yellow bg-yellow/5 shadow-md'
-                        : 'border-grey-light hover:border-navy-light bg-white'
-                    }`}
-                  >
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 ${
-                      selectedRole === role.id ? 'bg-yellow/15' : 'bg-off-white'
-                    }`}>
-                      <role.icon className={`w-5 h-5 ${selectedRole === role.id ? 'text-yellow' : 'text-navy'}`} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+                {LEARNING_TRACKS.map((track) => {
+                  const isSelected = selectedTrack === track.id;
+                  const isLiteracy = track.id === 'adult_literacy';
+                  return (
+                    <div
+                      key={track.id}
+                      className={`relative rounded-2xl border-2 transition-all duration-200 ${
+                        isSelected
+                          ? 'border-yellow bg-yellow/10 shadow-md'
+                          : isLiteracy
+                            ? 'border-emerald-300/80 bg-emerald-50/40 hover:border-emerald-500'
+                            : 'border-grey-light hover:border-navy-light bg-white'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectTrack(track.id)}
+                        className="w-full p-4 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                            isSelected ? 'bg-yellow text-navy' : isLiteracy ? 'bg-emerald-500 text-white' : 'bg-off-white text-navy'
+                          }`}>
+                            <track.icon className="w-5 h-5" />
+                          </div>
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-navy/5 text-navy">
+                            {track.badge}
+                          </span>
+                        </div>
+                        <p className="font-heading font-bold text-navy text-sm pr-6">{track.label}</p>
+                        <p className="text-grey text-xs mt-1 leading-snug">{track.desc}</p>
+                      </button>
+
+                      {isLiteracy && (
+                        <button
+                          type="button"
+                          aria-label="Hear Adult Literacy voice instructions"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            speakGuidanceText(track.audioText);
+                          }}
+                          className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy text-yellow text-[10px] font-bold shadow hover:scale-105 transition-transform"
+                        >
+                          <Volume2 className="w-3 h-3" /> Hear Audio
+                        </button>
+                      )}
                     </div>
-                    <p className="font-heading font-bold text-navy text-sm">{role.label}</p>
-                    <p className="text-grey text-xs mt-0.5">{role.desc}</p>
-                  </button>
-                ))}
+                  );
+                })}
+              </div>
+
+              <div className="mb-6 flex items-center justify-between rounded-xl border border-grey-light bg-off-white/70 px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <BookOpen className="w-4 h-4 text-navy" />
+                  <span className="text-xs font-semibold text-navy">Applying to teach on Edvoura?</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTrack('tutor')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                    selectedTrack === 'tutor'
+                      ? 'bg-navy text-yellow'
+                      : 'bg-white border border-grey-light text-navy hover:border-navy'
+                  }`}
+                >
+                  Tutor Onboarding →
+                </button>
               </div>
 
               <button
@@ -222,8 +409,95 @@ function SignupPageContent() {
             </div>
           )}
 
-          {/* STEP 2: Details */}
-          {step === 2 && (
+          {/* STEP 2A: Adult Literacy Low-Text Voice + PIN Onboarding */}
+          {step === 2 && selectedTrack === 'adult_literacy' && (
+            <div className="animate-fade-up">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="flex items-center gap-1.5 text-xs text-grey hover:text-navy font-medium mb-6 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back
+              </button>
+
+              <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 mb-6 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-heading font-extrabold text-emerald-950 text-base">Voice Tutor Ready</p>
+                  <p className="text-xs text-emerald-900 mt-0.5">No email or hard password needed. Just 3 simple boxes.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakGuidanceText('Box one: write your name. Box two: write your phone number. Box three: pick any 4 secret numbers you remember. Then press Start My Studio.')
+                  }
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy text-yellow text-xs font-extrabold shadow"
+                >
+                  <Volume2 className="w-4 h-4" /> Listen
+                </button>
+              </div>
+
+              {literacyError && (
+                <div className="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+                  {literacyError}
+                </div>
+              )}
+
+              <form onSubmit={handleLiteracySubmit} className="space-y-5">
+                <div>
+                  <label className="block text-sm font-extrabold text-navy mb-1.5">1. Your First Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={literacyName}
+                    onChange={(e) => setLiteracyName(e.target.value)}
+                    placeholder="e.g. Grace"
+                    className="w-full px-4 py-3.5 rounded-xl border-2 border-grey-light bg-off-white text-navy text-base font-bold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-extrabold text-navy mb-1.5 flex items-center gap-1.5">
+                    <Phone className="w-4 h-4 text-emerald-600" /> 2. Your Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={literacyPhone}
+                    onChange={(e) => setLiteracyPhone(e.target.value)}
+                    placeholder="e.g. 0803 123 4567"
+                    className="w-full px-4 py-3.5 rounded-xl border-2 border-grey-light bg-off-white text-navy text-base font-bold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-extrabold text-navy mb-1.5 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-500" /> 3. Pick Any 4-Number PIN
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    pattern="\d{4}"
+                    maxLength={4}
+                    required
+                    value={literacyPin}
+                    onChange={(e) => setLiteracyPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="e.g. 2580"
+                    className="w-full px-4 py-3.5 rounded-xl border-2 border-grey-light bg-off-white text-navy text-2xl font-black tracking-[0.5em] text-center focus:outline-none focus:border-emerald-500"
+                  />
+                  <p className="text-xs text-grey mt-1">Write these 4 numbers down — they unlock your reading lessons.</p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLiteracySubmitting}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-extrabold py-4 rounded-xl transition-colors text-base flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                >
+                  {isLiteracySubmitting ? 'Preparing Your Studio...' : 'Start My Reading Studio →'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* STEP 2: Standard Details */}
+          {step === 2 && selectedTrack !== 'adult_literacy' && (
             <div className="animate-fade-up">
               <button onClick={() => setStep(1)} className="flex items-center gap-1.5 text-xs text-grey hover:text-navy font-medium mb-6 transition-colors">
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
@@ -329,6 +603,9 @@ function SignupPageContent() {
                 <input type="hidden" name="email" value={formData.email} />
                 <input type="hidden" name="password" value={formData.password} />
                 <input type="hidden" name="learnerBand" value="" />
+                <input type="hidden" name="learnerTrack" value={activeLearnerTrack} />
+                <input type="hidden" name="examTrack" value={selectedTrack === 'exam_prep' ? examTrack : ''} />
+                <input type="hidden" name="audioGuidance" value={audioGuidance ? 'true' : 'false'} />
                 <input type="hidden" name="selectedGrade" value={selectedGrade} />
                 <input type="hidden" name="classFormat" value={classFormat} />
                 <input type="hidden" name="parentChildrenJson" value={JSON.stringify(parentChildren)} />
@@ -340,26 +617,53 @@ function SignupPageContent() {
                 <input type="hidden" name="tutorSubjects" value={tutorSubjects} />
                 <input type="hidden" name="redirectTo" value={next} />
 
-                {/* Student: Grade selector */}
+                {/* Student: Grade selector + Exam Prep Pod choice */}
                 {selectedRole === 'student' && (
-                  <div className="mb-8">
-                    <label className="block text-sm font-semibold text-navy mb-1.5">Student Grade</label>
-                    <select
-                      name="grade"
-                      value={selectedGrade}
-                      onChange={(event) => setSelectedGrade(event.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-grey-light bg-off-white text-navy text-sm focus:outline-none focus:border-yellow focus:ring-2 focus:ring-yellow/20"
-                    >
-                      <option value="">Select grade</option>
-                      {studentGrades.map((grade) => (
-                        <option key={grade} value={String(grade)}>
-                          Grade {grade}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-2 text-xs text-grey">
-                      Grades 1-3 = Explorer, 4-6 = Builder, 7-12 = Achiever.
-                    </p>
+                  <div className="mb-8 space-y-5">
+                    {selectedTrack === 'exam_prep' && (
+                      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4">
+                        <label className="block text-xs font-extrabold uppercase tracking-wider text-indigo-950 mb-2">
+                          Target Exam Pod (5–10 peers)
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {EXAM_TRACK_OPTIONS.map((exam) => (
+                            <button
+                              key={exam}
+                              type="button"
+                              onClick={() => setExamTrack(exam)}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all ${
+                                examTrack === exam
+                                  ? 'bg-navy text-yellow border-navy shadow-sm'
+                                  : 'bg-white text-navy border-grey-light hover:border-navy'
+                              }`}
+                            >
+                              {exam}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-sm font-semibold text-navy mb-1.5">
+                        {selectedTrack === 'adult_continuing' ? 'Learning Level Equivalent' : 'Student Grade'}
+                      </label>
+                      <select
+                        name="grade"
+                        value={selectedGrade}
+                        onChange={(event) => setSelectedGrade(event.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-grey-light bg-off-white text-navy text-sm focus:outline-none focus:border-yellow focus:ring-2 focus:ring-yellow/20"
+                      >
+                        <option value="">Select grade</option>
+                        {studentGrades.map((grade) => (
+                          <option key={grade} value={String(grade)}>
+                            Grade {grade}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-2 text-xs text-grey">
+                        Grades 1-3 = Explorer, 4-6 = Builder, 7-12 = Achiever.
+                      </p>
+                    </div>
                   </div>
                 )}
 

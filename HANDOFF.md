@@ -164,3 +164,24 @@ All security & bug-fix work sits on stacked branches off `main` (`ae8f649429a48f
 - **Verification:** `npx tsc --noEmit` (`TSC_EXIT=0`) and `node node_modules/next/dist/bin/next build --webpack` (`BUILD_EXIT=0`, 222 routes including `ƒ /dash/parent/ward/[studentId]`) passed cleanly prior to pushing to `origin/main`.
 
 
+
+---
+
+## 10. Phases B, C & D — Campus Visibility, 4-Track Onboarding, Webbo3 Student Hub & AI Group Tutor (`main`)
+
+- **Step 1 — Basketball Court & GPU Blur Trim (`SchoolBackdrop3D.tsx`, `grades.ts`, `globals.css`):**
+  - Moved the open-air painted **Campus Basketball Court** (`courtGroup`, players, and camera focus targets) to `(13.2, 0, -3.5)` in the open central-east campus quadrangle so it appears directly alongside the entrance/main avenues and Football Pitch.
+  - Trimmed nested `backdrop-filter` blur passes on `.campus-glass-tile`, `.campus-btn-3d`, and `.campus-btn-3d-gold` (`globals.css`) to keep WebGL scrolling responsive.
+- **Phase B — 4-Track Role-Based Entry & Adult Literacy Audio + 4-Digit PIN (`signup/page.tsx`, `signup/actions.ts`, `login/page.tsx`, `api/auth/adult-pin/route.ts`, `/dash/student/literacy`):**
+  - Replaced Step 1 of `/signup` with the 4-track `"Who is learning today?"` selector (while preserving accessible role labels & `"Tutor Onboarding"` link for existing E2E specs):
+    - **Track A (`Parent Enrolling Child`, K–12):** Preserves automatic ward provisioning + `Switch to [Child]'s Dashboard`.
+    - **Track B (`Student · Exam Prep & Pods`):** Supports WAEC, NECO, GCE, JAMB, IGCSE, Cambridge, TOEFL exam track selection and auto-assigns learners into 5–10 member cohorts via `lib/pods/autoAssign.ts`.
+    - **Track C (`Adult Literacy Studio`):** Features live Web Speech / `/api/tts` spoken guidance (`lib/voice/speak.ts`) and 3-field **Name + Phone + 4-Digit PIN** registration backed by `POST /api/auth/adult-pin` (`crypto.scryptSync` + `5`-attempt / `15m` lockout on `public.adult_literacy_credentials`) plus `"Phone + 4-Digit PIN"` login tab in `/login` and the oversized voice-guided **Adult Literacy Studio** (`/dash/student/literacy`).
+    - **Track D (`Adult Continuing Study`):** Flexible self-service student onboarding + continuing cohort assignment.
+- **Phase C & D1 — Webbo3-Inspired Dual-Mode Student Hub & Multiplayer 3D Avatars (`StudentBandClientWrapper.tsx`, `StudentSidebarNav.tsx`, `PodClassroom3D.tsx`, `NoticeBoardCarousel.tsx`, `ClassroomDoorReveal.tsx`, `ClassroomCinemaFrame.tsx`, `/api/student/pods`):**
+  - Preserves all existing Explorer (`1-3`), Mission (`4-6`), and Performance (`7-12`) panels underneath while adding the Webbo3-style arrival door reveal (`ClassroomDoorReveal`), top **Dual-Mode (`1-on-1 Personal | Pod & Assembly`)** switch bar, center interactive **3D/2D `PodClassroom3D`** (vanilla `three@0.187.0` + custom GLSL ambient floor shader + 3 live wall screens `NEXT STEP`, `POD PROGRESS`, `SUBMIT` + hanging `POD LEAGUE` banner + up to 8 live Realtime Presence/Broadcast student & tutor avatars with hand-raise/emotes/chat), and right warm corkboard **`NoticeBoardCarousel`** slider.
+  - Upgraded `/dash/student/live/classroom` with `ClassroomCinemaFrame` (`01 · Interactive Lesson` -> `02 · Comprehension Check`, live captions `CC`, notes scratchpad, reactions, SP counter, fullscreen/leave dock).
+- **Phase D2 — Dockerized Python FastAPI AI Group Tutor & Proxy (`services/ai-tutor/*`, `docker-compose.yml`, `/api/ai/group-tutor`):**
+  - Added containerized FastAPI service (`services/ai-tutor/main.py`, `Dockerfile`, `requirements.txt`, root `docker-compose.yml`) providing `/health`, `/group-tutor/turn`, `/group-tutor/quiz-grade`, and `/tts`.
+  - Next.js `POST /api/ai/group-tutor` requires authenticated session (`getAppViewer()`), forwards to `AI_TUTOR_SERVICE_URL` when configured, and falls back gracefully on Vercel serverless so synchronized group tutoring & +15 SP challenges work out of the box.
+- **Verification:** `python -m py_compile services/ai-tutor/main.py` (`PY_COMPILE_EXIT=0`), `npx tsc --noEmit` (`TSC_EXIT=0`), and `node node_modules/next/dist/bin/next build --webpack` (`BUILD_EXIT=0`, 225 routes generated cleanly).

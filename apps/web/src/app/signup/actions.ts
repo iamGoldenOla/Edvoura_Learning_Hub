@@ -6,6 +6,8 @@ import { createClient } from '@/utils/supabase/server'
 import { sendDirectEmail } from '@/lib/sendEmail'
 import { normalizeClassFormat } from '@/lib/school/classFormat'
 import { type FormState } from '../login/actions'
+import { assignLearnerToPod } from '@/lib/pods/autoAssign'
+import { getKeyStage } from '@/lib/school/keyStage'
 
 function escapeHtml(value: string): string {
   return value
@@ -257,6 +259,9 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     const tutorType = formData.get('tutorType') as string | null
     const tutorGrade = formData.get('tutorGrade') as string | null
     const tutorSubjects = formData.get('tutorSubjects') as string | null
+    const learnerTrackRaw = ((formData.get('learnerTrack') as string | null) ?? '').trim()
+    const examTrackRaw = ((formData.get('examTrack') as string | null) ?? '').trim()
+    const audioGuidance = formData.get('audioGuidance') === 'true'
     const redirectTo = formData.get('redirectTo') as string | null
 
     if (!fullName) {
@@ -347,12 +352,19 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       }
     }
 
+    const validLearnerTracks = new Set(['k12_ward', 'exam_pod', 'adult_literacy', 'adult_continuing'])
+    const normalizedLearnerTrack = validLearnerTracks.has(learnerTrackRaw) ? learnerTrackRaw : 'k12_ward'
+    const examTrack = normalizedLearnerTrack === 'exam_pod' && examTrackRaw ? examTrackRaw : null
+
     const uniqueCode = generateGuaranteedUniqueCode(fullName, role)
     const userMetadata = {
       full_name: fullName,
       role: role,
       unique_code: uniqueCode,
       learner_band: inferredLearnerBand,
+      learner_track: normalizedLearnerTrack,
+      exam_track: examTrack,
+      audio_guidance_enabled: audioGuidance,
       selected_grade: Number.isFinite(parsedGrade) ? parsedGrade : null,
       grade_level_code: gradeLevelCode,
       class_format: classFormat,
@@ -368,9 +380,16 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       tutor_subjects: role === 'tutor' ? tutorSubjects || 'Mathematics' : null,
     }
 
+    const defaultStudentRedirect =
+      normalizedLearnerTrack === 'adult_literacy'
+        ? '/dash/student/literacy'
+        : normalizedLearnerTrack === 'exam_pod'
+          ? '/dash/student/exams'
+          : '/dash/student'
+
     const targetRedirect = redirectTo && redirectTo.startsWith('/') 
       ? redirectTo 
-      : (role === 'parent' ? '/dash/parent' : role === 'tutor' ? '/dash/tutor' : '/dash/student')
+      : (role === 'parent' ? '/dash/parent' : role === 'tutor' ? '/dash/tutor' : defaultStudentRedirect)
 
     const adminClient = getAdminClient()
     if (adminClient) {
@@ -418,6 +437,54 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
             fallbackChildName: childName ? childName.trim() : null,
             fallbackChildGrade: Number.isFinite(parsedChildGrade) ? parsedChildGrade : null,
           })
+        } else if (role === 'student') {
+          try {
+            let gradeId: string | null = null
+            if (gradeLevelCode) {
+              const { data: gRow } = await adminClient
+                .from('grade_levels')
+                .select('id')
+                .ilike('code', gradeLevelCode.replace('grade_', 'G'))
+                .limit(1)
+                .maybeSingle()
+              gradeId = gRow?.id ?? null
+            }
+
+            await adminClient
+              .from('student_profiles')
+              .update({
+                learner_track: normalizedLearnerTrack,
+                audio_guidance_enabled: audioGuidance,
+                skill_points: 50,
+                daily_streak: 1,
+                last_active_on: new Date().toISOString().slice(0, 10),
+              })
+              .eq('user_id', adminUserData.user.id)
+
+            if (
+              normalizedLearnerTrack === 'exam_pod' ||
+              normalizedLearnerTrack === 'adult_continuing' ||
+              classFormat !== '1_on_1'
+            ) {
+              const podTrackType =
+                normalizedLearnerTrack === 'exam_pod'
+                  ? 'exam_pod'
+                  : normalizedLearnerTrack === 'adult_continuing'
+                    ? 'adult_continuing'
+                    : 'k12_group'
+              const keyStage = gradeLevelCode ? getKeyStage(gradeLevelCode).keyStage : null
+              await assignLearnerToPod({
+                userId: adminUserData.user.id,
+                fullName,
+                trackType: podTrackType,
+                keyStage,
+                examTrack,
+                gradeLevelId: gradeId,
+              })
+            }
+          } catch (trackErr) {
+            console.warn('[Signup] Learner track pod setup skipped safely:', trackErr)
+          }
         }
         const signInRes = await signInWithRetry(supabase, email, password)
         if (signInRes.error) {

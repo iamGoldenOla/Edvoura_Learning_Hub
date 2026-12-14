@@ -16,6 +16,9 @@ import { CelebrationBanner } from '@/components/ui/CelebrationBanner';
 import { StudentSkillHeatmap } from '@/components/dashboards/student/StudentSkillHeatmap';
 import { EdvouraOfflineBackpack } from '@/components/offline/EdvouraOfflineBackpack';
 import { PWAInstallConnector } from '@/components/pwa/PWAInstallConnector';
+import { ClassroomDoorReveal } from '@/components/dashboards/student/ClassroomDoorReveal';
+import { PodClassroom3D } from '@/components/dashboards/student/PodClassroom3D';
+import { NoticeBoardCarousel } from '@/components/dashboards/student/NoticeBoardCarousel';
 
 const bandCopy = {
   '1-3': {
@@ -131,8 +134,22 @@ export default function StudentBandClientWrapper({
 
   const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
   const [activePdfTitle, setActivePdfTitle] = useState<string>('');
+  const [learningMode, setLearningMode] = useState<'1on1' | 'pod'>(
+    classFormat === '1_on_1' ? '1on1' : 'pod'
+  );
+  const [liveSkillPoints, setLiveSkillPoints] = useState<number>(
+    dashboard.skillPoints ?? dashboard.stats.completedAssignments * 50 + 50
+  );
 
-  if (band === '1-3') {
+  const totalTasks = Math.max(1, dashboard.stats.pendingAssignments + dashboard.stats.completedAssignments);
+  const doneTasks = dashboard.stats.completedAssignments;
+  const podProgressPercent = Math.round((doneTasks / totalTasks) * 100);
+  const podId = dashboard.activePod?.id || `grade-${dashboard.profile.gradeLevelCode}`;
+  const podName = dashboard.activePod?.name || `${dashboard.profile.gradeLevelName} Pod`;
+  const firstName = dashboard.firstName || dashboard.profile.fullName?.split(' ')[0] || 'Scholar';
+
+  const renderBandDashboard = () => {
+    if (band === '1-3') {
     const stars = dashboard.stats.completedAssignments * 8 + dashboard.stats.activeClasses * 4;
     const streak = Math.max(1, dashboard.progress.length);
     const goalTarget = 3;
@@ -964,6 +981,118 @@ export default function StudentBandClientWrapper({
         pdfUrl={activePdfUrl}
         title={activePdfTitle}
       />
+    </div>
+  );
+  };
+
+  return (
+    <div className="space-y-6 w-full min-w-0">
+      <ClassroomDoorReveal
+        gradeLabel={dashboard.profile.gradeLevelName || 'Edvoura Grade Classroom'}
+      />
+
+      {/* Webbo3-Inspired Dual-Mode Student Bar */}
+      <section className="rounded-2xl border-[3px] border-dark bg-white px-4 py-3 shadow-[5px_5px_0px_#060E1C] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Switch dashboard mode"
+            className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200"
+          >
+            <button
+              type="button"
+              onClick={() => setLearningMode('1on1')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                learningMode === '1on1'
+                  ? 'bg-navy text-yellow shadow-sm'
+                  : 'text-slate-600 hover:text-navy'
+              }`}
+            >
+              1-on-1 Personal
+            </button>
+            <button
+              type="button"
+              onClick={() => setLearningMode('pod')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                learningMode === 'pod'
+                  ? 'bg-navy text-yellow shadow-sm'
+                  : 'text-slate-600 hover:text-navy'
+              }`}
+            >
+              Pod &amp; Assembly
+            </button>
+          </div>
+
+          <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-3 py-1 text-[11px] font-extrabold text-amber-950">
+            ⚡ {liveSkillPoints.toLocaleString()} SP · 🔥 {dashboard.dailyStreak ?? 1}d streak
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <Link href="/dash/student/planner" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+            Calendar
+          </Link>
+          <Link href="/dash/student/notes" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+            Notes
+          </Link>
+          <Link href="/dash/student/badges" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+            SP &amp; Badges
+          </Link>
+          <Link href="/dash/student/assembly" className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100">
+            Assembly Hall
+          </Link>
+          {dashboard.learnerTrack === 'adult_literacy' && (
+            <Link href="/dash/student/literacy" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">
+              Literacy Audio Studio →
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* Split Workspace: Center Interactive 3D/2D Pod Room + Right Corkboard Notice Board */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <div className="xl:col-span-8 min-w-0">
+          <PodClassroom3D
+            podId={podId}
+            podName={podName}
+            gradeLabel={`${dashboard.profile.gradeLevelName} · ${copy.label}`}
+            studentUserId={dashboard.profile.userId}
+            studentName={firstName}
+            progressPercent={podProgressPercent}
+            pendingTasks={dashboard.stats.pendingAssignments}
+            completedTasks={doneTasks}
+            skillPoints={liveSkillPoints}
+            mode={learningMode}
+            members={
+              (dashboard.podMembers ?? []).map((m) => ({
+                userId: m.userId,
+                fullName: m.fullName,
+                pointsContributed: m.pointsContributed,
+                shirtColor: m.avatarConfig?.shirtColor,
+                hairColor: m.avatarConfig?.hairColor,
+              }))
+            }
+            topLeaderboardPod={dashboard.podLeaderboard?.[0] ?? null}
+            onSkillPointsChange={setLiveSkillPoints}
+          />
+        </div>
+
+        <div className="xl:col-span-4 min-w-0">
+          <NoticeBoardCarousel
+            nextLessonTitle={nextLesson?.title || `${dashboard.profile.gradeLevelName} Live Studio`}
+            nextLessonSubject={nextLesson?.subjectName || 'Core Subjects & AI Lab'}
+            nextLessonTutor={nextLesson?.tutorName || 'Edvoura Faculty'}
+            nextLessonId={nextLesson?.id}
+            pendingTaskCount={dashboard.stats.pendingAssignments}
+            activePodName={podName}
+            skillPoints={liveSkillPoints}
+            podLeaderboard={dashboard.podLeaderboard ?? []}
+          />
+        </div>
+      </section>
+
+      {/* Preserved Full Band Workspace & All Learning Panels Underneath */}
+      {renderBandDashboard()}
     </div>
   );
 }

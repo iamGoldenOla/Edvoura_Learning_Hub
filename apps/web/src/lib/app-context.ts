@@ -133,6 +133,34 @@ export type StudentDashboardData = {
       downloadUrl: string | null;
     }>;
   }>;
+  firstName?: string | null;
+  displayName?: string | null;
+  learnerTrack?: 'k12_ward' | 'exam_pod' | 'adult_literacy' | 'adult_continuing';
+  skillPoints?: number;
+  dailyStreak?: number;
+  audioGuidanceEnabled?: boolean;
+  avatarConfig?: { shirtColor?: string; hairColor?: string; style?: string } | null;
+  activePod?: {
+    id: string;
+    name: string;
+    trackType: string;
+    keyStage: string | null;
+    examTrack: string | null;
+    memberCount: number;
+    maxMembers: number;
+  } | null;
+  podMembers?: Array<{
+    userId: string;
+    fullName: string;
+    pointsContributed: number;
+    avatarConfig?: { shirtColor?: string; hairColor?: string; style?: string } | null;
+  }>;
+  podLeaderboard?: Array<{
+    podId: string;
+    podName: string;
+    totalPoints: number;
+    memberCount: number;
+  }>;
 };
 
 type SessionUserLike = {
@@ -329,6 +357,99 @@ async function getDirectStudentDashboardFromSupabase(
     .select('parent_unique_code')
     .eq('id', sessionUser.id)
     .maybeSingle();
+
+  let optionalTrackRow: {
+    learner_track?: string | null;
+    skill_points?: number | null;
+    daily_streak?: number | null;
+    audio_guidance_enabled?: boolean | null;
+    avatar_config?: { shirtColor?: string; hairColor?: string; style?: string } | null;
+  } | null = null;
+  let activePod: StudentDashboardData['activePod'] = null;
+  let podMembers: NonNullable<StudentDashboardData['podMembers']> = [];
+  let podLeaderboard: NonNullable<StudentDashboardData['podLeaderboard']> = [];
+
+  try {
+    const { data: spExtras } = await supabase
+      .from('student_profiles')
+      .select('learner_track, skill_points, daily_streak, audio_guidance_enabled, avatar_config')
+      .eq('user_id', sessionUser.id)
+      .maybeSingle();
+    if (spExtras) optionalTrackRow = spExtras;
+
+    const { data: myPodRows } = await supabase
+      .from('pod_members')
+      .select('pod_id, learning_pods(id, name, track_type, key_stage, exam_track, max_members, status)')
+      .eq('student_user_id', sessionUser.id)
+      .limit(1);
+
+    const firstMembership = myPodRows?.[0];
+    const joinedPod = firstMembership
+      ? Array.isArray(firstMembership.learning_pods)
+        ? firstMembership.learning_pods[0]
+        : (firstMembership.learning_pods as {
+            id: string;
+            name: string;
+            track_type: string;
+            key_stage: string | null;
+            exam_track: string | null;
+            max_members: number;
+            status: string;
+          } | null)
+      : null;
+
+    if (joinedPod) {
+      const { data: membersRows } = await supabase
+        .from('pod_members')
+        .select('student_user_id, points_contributed')
+        .eq('pod_id', joinedPod.id)
+        .order('points_contributed', { ascending: false })
+        .limit(10);
+
+      const safeMembers = membersRows ?? [];
+      activePod = {
+        id: joinedPod.id,
+        name: joinedPod.name,
+        trackType: joinedPod.track_type,
+        keyStage: joinedPod.key_stage ?? null,
+        examTrack: joinedPod.exam_track ?? null,
+        memberCount: safeMembers.length || 1,
+        maxMembers: joinedPod.max_members ?? 10,
+      };
+      podMembers = safeMembers.map((m, idx) => ({
+        userId: m.student_user_id,
+        fullName:
+          m.student_user_id === sessionUser.id
+            ? profile?.full_name || 'You'
+            : `Podmate ${idx + 1}`,
+        pointsContributed: Number(m.points_contributed ?? 0),
+        avatarConfig: m.student_user_id === sessionUser.id ? optionalTrackRow?.avatar_config ?? null : null,
+      }));
+    }
+
+    const { data: leaguePods } = await supabase
+      .from('learning_pods')
+      .select('id, name, pod_members(points_contributed)')
+      .eq('status', 'active')
+      .limit(5);
+
+    if (Array.isArray(leaguePods)) {
+      podLeaderboard = leaguePods
+        .map((p) => {
+          const members = Array.isArray(p.pod_members) ? p.pod_members : [];
+          const totalPoints = members.reduce((acc, m) => acc + Number((m as { points_contributed?: number }).points_contributed ?? 0), 0);
+          return {
+            podId: p.id,
+            podName: p.name,
+            totalPoints,
+            memberCount: members.length,
+          };
+        })
+        .sort((a, b) => b.totalPoints - a.totalPoints);
+    }
+  } catch {
+    // Optional Phase A tables/columns stay backward-compatible if missing
+  }
 
   if (!studentProfile) {
     return buildFallbackStudentDashboard(sessionUser);
@@ -744,6 +865,21 @@ async function getDirectStudentDashboardFromSupabase(
     })),
     sharedResources: allSharedResources,
     offlineClassNotes: offlineClassNotesWithUrls,
+    firstName: (profile?.full_name ?? sessionUser.user_metadata?.full_name ?? 'Learner').toString().split(' ')[0],
+    displayName: (profile?.full_name ?? sessionUser.user_metadata?.full_name ?? 'Learner').toString(),
+    learnerTrack:
+      (optionalTrackRow?.learner_track as StudentDashboardData['learnerTrack']) ??
+      (sessionUser.user_metadata?.learner_track as StudentDashboardData['learnerTrack']) ??
+      'k12_ward',
+    skillPoints: Number(optionalTrackRow?.skill_points ?? gradedAssignments.length * 50 + 50),
+    dailyStreak: Number(optionalTrackRow?.daily_streak ?? Math.max(1, normalizedProgress.length)),
+    audioGuidanceEnabled:
+      optionalTrackRow?.audio_guidance_enabled ??
+      Boolean(sessionUser.user_metadata?.audio_guidance_enabled),
+    avatarConfig: optionalTrackRow?.avatar_config ?? null,
+    activePod,
+    podMembers,
+    podLeaderboard,
   };
 }
 

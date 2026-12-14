@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { requireAppViewer } from '@/lib/app-context';
+import { getStudentDashboardData, requireAppViewer } from '@/lib/app-context';
 import { ClassroomWorkspace } from '@/components/classroom/ClassroomWorkspace';
+import { ClassroomCinemaFrame } from '@/components/dashboards/student/ClassroomCinemaFrame';
 import { ArrowLeft } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ export default async function StudentClassroomPage(props: PageProps) {
     lessonId = `1on1-${viewer.currentUser.userId}`;
   }
 
+  const dashboard = await getStudentDashboardData(viewer.accessToken).catch(() => null);
   const userName = viewer.currentUser.profile?.fullName || 'Student';
 
   return (
@@ -40,11 +42,18 @@ export default async function StudentClassroomPage(props: PageProps) {
         </div>
       </div>
 
-      <ClassroomWorkspace
-        lessonId={lessonId}
-        role="student"
+      <ClassroomCinemaFrame
+        lessonTitle={dashboard?.profile.gradeLevelName ? `${dashboard.profile.gradeLevelName} Interactive Classroom` : 'Edvoura Live Session'}
         userName={userName}
-      />
+        skillPoints={dashboard?.skillPoints ?? 50}
+        dailyStreak={dashboard?.dailyStreak ?? 1}
+      >
+        <ClassroomWorkspace
+          lessonId={lessonId}
+          role="student"
+          userName={userName}
+        />
+      </ClassroomCinemaFrame>
     </div>
   );
 }

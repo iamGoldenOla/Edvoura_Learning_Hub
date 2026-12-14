@@ -1552,9 +1552,9 @@ export default function SchoolBackdrop3D({
     makeMesh(scene, new THREE.BoxGeometry(5.2, 0.18, 3.4), warmStoneMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.16, -40.5);
     makeMesh(scene, new THREE.BoxGeometry(4.4, 0.2, 2.5), waterShaderMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.18, -40.5);
 
-    // Campus Basketball Court (East Athletic Apron: 15.6, 0, -38.5 — open-air hardcourt beside Football Pitch)
+    // Campus Basketball Court (Central-East Quadrangle: 13.2, 0, -3.5 — front open-air hardcourt beside promenade)
     const courtGroup = new THREE.Group();
-    courtGroup.position.set(15.6, 0, -38.5);
+    courtGroup.position.set(13.2, 0, -3.5);
     const courtPad = makeMesh(
       courtGroup,
       new THREE.BoxGeometry(8.6, 0.24, 5.2),
@@ -1844,7 +1844,7 @@ export default function SchoolBackdrop3D({
       const [bx, bz, isTeamA] = basketballSlots[i];
       const rig = createHuman(i + 4, false, isTeamA ? '#EA580C' : '#0EA5E9');
       rig.root.scale.setScalar(0.86);
-      rig.root.position.set(15.6 + bx, 0.33, -38.5 + bz);
+      rig.root.position.set(13.2 + bx, 0.33, -3.5 + bz);
       basketballPlayers.push({
         rig,
         baseX: bx,
@@ -1879,7 +1879,7 @@ export default function SchoolBackdrop3D({
       new THREE.Vector3(-11, 16.5, 45),   // A: Entry — Elementary L-Wing, Buses & Main Gate
       new THREE.Vector3(13, 10.5, 24),    // B: Elementary Portico & IGCSE Prep Hall up close
       new THREE.Vector3(-4, 9.8, 8),      // C: Junior School U-Wing Courtyard & Study Neighborhood
-      new THREE.Vector3(5.2, 13.6, -24.5), // D: Grand Library, Science Lab, Football Pitch, Basketball Court & Track
+      new THREE.Vector3(3.5, 11.2, -21),  // D: Grand Library, Science Lab, Football Pitch & Athletics Track
       new THREE.Vector3(-11, 9.2, 2),     // E: Staff Quarters, Admin Clock Tower & Senior High Brick Hall
       new THREE.Vector3(8, 8.2, 24),      // F: Central Promenade, Walkers & School Buses heading toward Gates
       new THREE.Vector3(0, 4.6, 48),      // G: Arrive right outside the Grand Edvoura Entrance Gate at Golden Hour
@@ -1888,12 +1888,12 @@ export default function SchoolBackdrop3D({
       new THREE.Vector3(3, 2.2, 12),
       new THREE.Vector3(7, 2.8, 8),
       new THREE.Vector3(-14, 2.5, -12),
-      new THREE.Vector3(6.2, 1.2, -38.5),
+      new THREE.Vector3(0, 1.4, -37),
       new THREE.Vector3(-21, 2.5, 2),
       new THREE.Vector3(0, 2.2, 18),
       new THREE.Vector3(0, 3.2, 30),
     ]);
-    const fovCurve = [40, 37, 38, 45, 37, 38, 41];
+    const fovCurve = [40, 37, 38, 41, 37, 38, 41];
 
     // Closed Seamless Aerial Drone Auto-Tour Spline (Sweeps gently around entire school grounds)
     const ambientCamSpline = new THREE.CatmullRomCurve3(
@@ -2284,8 +2284,8 @@ export default function SchoolBackdrop3D({
         tmpPos.set(-1.5, 10.2, -25.5);
       } else if (selFac?.id === 'basketball-court' && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
-        tmpLook.set(15.6, 1.2, -38.5);
-        tmpPos.set(22.8, 9.5, -32.0);
+        tmpLook.set(13.2, 1.2, -3.5);
+        tmpPos.set(20.5, 8.8, 4.0);
       } else if (targetKey && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
         // Shift lookAt slightly right so the zoomed building sits unobstructed left of the side card
@@ -2546,7 +2546,7 @@ export default function SchoolBackdrop3D({
         for (let i = 0; i < basketballPlayers.length; i++) {
           const bp = basketballPlayers[i];
           const p = bbLocalPos[i];
-          bp.rig.root.position.set(15.6 + p.x, 0.33, -38.5 + p.z);
+          bp.rig.root.position.set(13.2 + p.x, 0.33, -3.5 + p.z);
           const aimX = i === handlerIdx && bbT >= 0.4 ? hoopTargetX - p.x : bbBallX - p.x;
           const aimZ = i === handlerIdx && bbT >= 0.4 ? -p.z : bbBallZ - p.z;
           bp.rig.root.rotation.y = Math.atan2(aimX, aimZ);

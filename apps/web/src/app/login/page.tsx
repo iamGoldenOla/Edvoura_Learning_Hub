@@ -2,22 +2,63 @@
 
 import { Suspense, useActionState, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, BookOpen, Users, Video } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CheckCircle2, BookOpen, Users, Video, Phone, Volume2, ShieldCheck } from 'lucide-react';
 import { login } from './actions';
 import { createClient } from '@/utils/supabase/client';
+import { speakGuidanceText } from '@/lib/voice/speak';
 
 function LoginPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '';
-  const signupState = searchParams.get('signup');
   const oauthError = searchParams.get('error');
+  const [loginMode, setLoginMode] = useState<'email' | 'pin'>(
+    searchParams.get('mode') === 'pin' ? 'pin' : 'email'
+  );
   const [state, formAction, isPending] = useActionState(login, null);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [isGooglePending, setIsGooglePending] = useState(false);
   const [emailVal, setEmailVal] = useState('');
   const [passVal, setPassVal] = useState('');
   const [codeVal, setCodeVal] = useState('');
+  const [pinPhone, setPinPhone] = useState('');
+  const [pinDigits, setPinDigits] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isPinPending, setIsPinPending] = useState(false);
+
+  const handlePinSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
+    setIsPinPending(true);
+    try {
+      const res = await fetch('/api/auth/adult-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'login',
+          phone: pinPhone,
+          pin: pinDigits,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; redirectTo?: string };
+      if (!res.ok) {
+        const msg = json.error || 'Could not sign in with your phone and PIN.';
+        setPinError(msg);
+        speakGuidanceText(msg);
+        setIsPinPending(false);
+        return;
+      }
+      speakGuidanceText('Welcome back. Opening your literacy studio now.');
+      router.push(json.redirectTo || '/dash/student/literacy');
+      router.refresh();
+    } catch {
+      const msg = 'Network error. Please check your internet and try again.';
+      setPinError(msg);
+      speakGuidanceText(msg);
+      setIsPinPending(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setGoogleError(null);
@@ -107,11 +148,55 @@ function LoginPageContent() {
           </div>
 
           <h1 className="font-heading font-extrabold text-navy text-3xl mb-2">Welcome back</h1>
-          <p className="text-grey text-sm mb-8">Sign in to continue your learning journey.</p>
+          <p className="text-grey text-sm mb-5">Sign in to continue your learning journey.</p>
 
-          {state?.error ? (
+          <div
+            role="tablist"
+            aria-label="Choose sign in method"
+            className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-off-white border border-grey-light mb-6"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginMode === 'email'}
+              onClick={() => setLoginMode('email')}
+              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                loginMode === 'email'
+                  ? 'bg-navy text-white shadow-sm'
+                  : 'text-navy/70 hover:text-navy'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Email &amp; Pass
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginMode === 'pin'}
+              onClick={() => {
+                setLoginMode('pin');
+                speakGuidanceText('Phone and 4-digit PIN sign in. Enter your phone number and your 4 secret numbers.');
+              }}
+              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                loginMode === 'pin'
+                  ? 'bg-navy text-white shadow-sm'
+                  : 'text-navy/70 hover:text-navy'
+              }`}
+            >
+              <Phone className="w-3.5 h-3.5" />
+              Phone + 4-Digit PIN
+            </button>
+          </div>
+
+          {state?.error && loginMode === 'email' ? (
             <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-xl space-y-1">
               <div>{state.error}</div>
+            </div>
+          ) : null}
+
+          {pinError && loginMode === 'pin' ? (
+            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-xl">
+              {pinError}
             </div>
           ) : null}
 
@@ -121,7 +206,58 @@ function LoginPageContent() {
             </div>
           ) : null}
 
-          <form action={formAction} className="space-y-5">
+          {loginMode === 'pin' ? (
+            <form onSubmit={handlePinSignIn} className="space-y-5">
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex items-center justify-between gap-3">
+                <p className="text-xs font-bold text-amber-950 leading-snug">
+                  Adult Literacy Simple Sign In — Phone &amp; 4 Numbers
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakGuidanceText('Enter your phone number in box one, and your four number PIN in box two, then tap the big yellow button.')
+                  }
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy text-yellow text-xs font-bold"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  Listen
+                </button>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-navy mb-1.5">Phone Number</label>
+                <input
+                  type="tel"
+                  required
+                  value={pinPhone}
+                  onChange={(e) => setPinPhone(e.target.value)}
+                  placeholder="e.g. 0803 123 4567"
+                  className="w-full px-4 py-3.5 rounded-xl border border-grey-light bg-off-white text-navy text-base font-bold focus:outline-none focus:border-yellow focus:ring-2 focus:ring-yellow/20"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-navy mb-1.5">4-Digit PIN</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                  maxLength={4}
+                  required
+                  value={pinDigits}
+                  onChange={(e) => setPinDigits(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="••••"
+                  className="w-full px-4 py-3.5 rounded-xl border border-grey-light bg-off-white text-navy text-xl font-black tracking-[0.5em] text-center focus:outline-none focus:border-yellow focus:ring-2 focus:ring-yellow/20"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isPinPending}
+                className="w-full bg-yellow hover:bg-yellow-light text-navy font-heading font-bold py-4 rounded-xl transition-colors text-base disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isPinPending ? 'Opening Studio...' : 'Open My Learning Studio →'}
+              </button>
+            </form>
+          ) : (
+            <form action={formAction} className="space-y-5">
             <input type="hidden" name="next" value={next} />
             <div>
               <label className="block text-sm font-semibold text-navy mb-1.5">Email address</label>
@@ -174,6 +310,7 @@ function LoginPageContent() {
               {isPending ? 'Signing in...' : 'Sign In →'}
             </button>
           </form>
+          )}
 
           {googleError ? (
             <div className="mt-5 rounded-xl border border-error/20 bg-error/10 p-4 text-sm text-error">
