@@ -25,7 +25,7 @@ const INITIAL_MESSAGES: ChatMsg[] = [
 
 function buildAdvisorReply(input: string): Omit<ChatMsg, 'id' | 'sender'> {
   const q = input.toLowerCase();
-  if (q.includes('price') || q.includes('cost') || q.includes('pay') || q.includes('plan')) {
+  if (q.includes('pric') || q.includes('cost') || q.includes('pay') || q.includes('plan')) {
     return {
       text: 'Plans start from $20/session for tailored 1-on-1 coaching, and include School Assembly & Peer Game Rooms.',
       ctaHref: '/pricing',
@@ -149,7 +149,7 @@ export default function FloatingQuickChat() {
                       Edvoura Advisor
                     </span>
                   </div>
-                  <h4 className="font-heading font-extrabold text-sm leading-tight truncate">
+                  <h4 className="font-heading font-extrabold text-[13px] leading-tight">
                     Chat Live with Edvoura
                   </h4>
                 </div>

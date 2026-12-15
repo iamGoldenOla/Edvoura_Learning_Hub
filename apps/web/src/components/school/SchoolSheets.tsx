@@ -698,7 +698,7 @@ export default function SchoolSheets() {
       </nav>
 
       {/* 7-CHAPTER CAMPUS EXPERIENCE */}
-      <div className={`relative z-10 pointer-events-none transition-opacity duration-500 ${uiVisible && !pureView && !isInspecting ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`relative z-10 pointer-events-none transition-opacity duration-200 ${uiVisible && !pureView && !isInspecting ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
         {/* SECTION A — ARRIVAL AT EDVOURA (Smart Auto-Minimize Dock: full on entry, tucks into sleek pill when touring) */}
         <section
           id="arrival"
@@ -726,7 +726,7 @@ export default function SchoolSheets() {
             </div>
           ) : (
             <div
-              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto' : 'pointer-events-none'} ${focusedComplexId ? 'opacity-0' : 'opacity-100'} campus-glass-card transition-opacity duration-300 w-full max-w-[365px] rounded-[24px] p-5`}
+              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[365px] rounded-[24px] p-5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <Eyebrow label="Online Learning · All Ages" />
