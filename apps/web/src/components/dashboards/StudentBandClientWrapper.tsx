@@ -933,69 +933,35 @@ export default function StudentBandClientWrapper({
             </div>
           </div>
 
-          {/* Featured Educational Games & Spatial Logic */}
-          <div className="mt-8 space-y-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight flex items-center gap-2">
-                  🎮 Edvoura Play Zone <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full font-bold">11 Games</span>
-                </h2>
-                <p className="text-xs font-bold text-dark/60">Brain training, spatial logic puzzles, and 3D learning games.</p>
+          {/* Compact Academic-First Play Zone Doorway */}
+          <div className="mt-6 rounded-[22px] border-[3px] border-dark bg-white p-4 sm:p-5 shadow-[4px_4px_0px_#060E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 border border-purple-300 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-purple-950">
+                  <Gamepad2 className="w-3.5 h-3.5" /> Play Zone
+                </span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-dark/60">
+                  {pendingAssignments.length > 0
+                    ? `${pendingAssignments.length} pending task${pendingAssignments.length === 1 ? '' : 's'} remaining`
+                    : 'Daily tasks complete · Study break ready'}
+                </span>
               </div>
-              <Link href="/dash/student/games" className="text-sm font-black text-indigo-600 uppercase tracking-widest hover:underline">
-                Explore All Games →
-              </Link>
+              <p className="text-xs font-bold text-dark/70">
+                All educational games run on a dedicated Play Zone page so your main dashboard stays focused on lessons and homework.
+              </p>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Link
-                href="/dash/student/games/color-sort"
-                className="bg-purple-100 border-[3px] border-dark rounded-[24px] p-5 shadow-[4px_4px_0px_#060E1C] hover:-translate-y-1 transition-all flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-3xl group-hover:scale-110 transition-transform">⭕</span>
-                    <span className="bg-purple-600 text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border border-dark">
-                      NEW GAME
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-black text-dark leading-snug">Color Ring Sort 3D</h3>
-                  <p className="text-xs font-bold text-dark/70 mt-1 line-clamp-2">
-                    Lift, stack, and sort colorful rings onto matching 3D pegs! Spatial logic challenge.
-                  </p>
-                </div>
-                <div className="mt-4 flex items-center justify-between pt-3 border-t border-dark/10">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-purple-900">Spatial Logic</span>
-                  <span className="text-xs font-black text-dark flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Play Now →
-                  </span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dash/student/games/current-affairs"
-                className="bg-sky-100 border-[3px] border-dark rounded-[24px] p-5 shadow-[4px_4px_0px_#060E1C] hover:-translate-y-1 transition-all flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-3xl group-hover:scale-110 transition-transform">🌍</span>
-                    <span className="bg-sky-600 text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border border-dark">
-                      3D QUIZ
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-black text-dark leading-snug">Global Current Affairs</h3>
-                  <p className="text-xs font-bold text-dark/70 mt-1 line-clamp-2">
-                    Explore the globe across 7 continents with grade-tailored current affairs!
-                  </p>
-                </div>
-                <div className="mt-4 flex items-center justify-between pt-3 border-t border-dark/10">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-sky-900">World Knowledge</span>
-                  <span className="text-xs font-black text-dark flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Play Now →
-                  </span>
-                </div>
-              </Link>
-            </div>
+            <Link
+              href={readOnlyPreview ? '#' : '/dash/student/games'}
+              aria-disabled={readOnlyPreview}
+              className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] ${
+                readOnlyPreview
+                  ? 'bg-slate-100 text-dark/50 cursor-not-allowed'
+                  : 'bg-purple-200 hover:bg-purple-300 text-dark'
+              }`}
+            >
+              <Gamepad2 className="w-4 h-4" />
+              {readOnlyPreview ? 'Play Zone (Student Only)' : 'Open Play Zone →'}
+            </Link>
           </div>
         </div>
 
@@ -1042,8 +1008,7 @@ export default function StudentBandClientWrapper({
                   <QuickLink href="/roadmap" label="🗺️ Curriculum Matrix™ (1,860+ Learning Pathways)" />
                   <QuickLink href="/dash/student/homework" label="📋 My Homework" />
                   <QuickLink href="/dash/student/quiz" label="🤖 AI Study Hub" />
-                  <QuickLink href="/dash/student/games" label="🎮 3D Play Zone (11 Games)" />
-                  <QuickLink href="/dash/student/games/color-sort" label="⭕ Color Ring Sort 3D (New!)" />
+                  <QuickLink href="/dash/student/games" label="🎮 Play Zone (Separate Game Hub)" />
                   <QuickLink href="/dash/student/library" label="📚 Class Library" />
                 </>
               ) : (
@@ -1055,8 +1020,7 @@ export default function StudentBandClientWrapper({
                   <QuickLink href="/dash/student/exam-prep" label="🎯 Exam Prep & Practice" />
                   <QuickLink href="/dash/student/mock-exams" label="🛡️ Simulated Mock Exams" />
                   <QuickLink href="/dash/student/past-questions" label="📜 JAMB & WAEC Past Questions" />
-                  <QuickLink href="/dash/student/games" label="🎮 3D Play Zone (11 Games)" />
-                  <QuickLink href="/dash/student/games/color-sort" label="⭕ Color Ring Sort 3D (New!)" />
+                  <QuickLink href="/dash/student/games" label="🎮 Play Zone (Separate Game Hub)" />
                   <QuickLink href="/dash/student/analytics" label="📊 Subject Mastery Analytics" />
                   <QuickLink href="/dash/student/flashcards" label="🎴 Revision Cards" />
                 </>
