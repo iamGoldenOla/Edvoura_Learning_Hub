@@ -202,52 +202,52 @@ function createBasketballCourtTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createSignTexture(title: string, subtitle: string, bg: string, fg = '#FFFFFF', accent = '#F5C518'): THREE.CanvasTexture {
+function createSignTexture(title: string, subtitle: string, bg: string, fg = '#F8F5EE', accent = '#E2B649'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 960;
   c.height = 200;
   const ctx = c.getContext('2d');
   if (ctx) {
-    // Rich Architectural Illuminated 3D Monument Face
+    // Refined Architectural Campus Plaque (Matte Navy-Slate + Brushed Brass Trim)
     const grad = ctx.createLinearGradient(0, 0, 960, 200);
     grad.addColorStop(0, bg);
-    grad.addColorStop(0.5, '#0F2347');
+    grad.addColorStop(0.5, '#16253C');
     grad.addColorStop(1, bg);
-    ctx.fillStyle = '#060E1C';
+    ctx.fillStyle = '#0F1A2B';
     ctx.fillRect(0, 0, 960, 200);
     ctx.fillStyle = grad;
     ctx.fillRect(10, 10, 940, 180);
 
-    // Top gold crown bar + subtle bottom brass rule
+    // Subtle thin architectural brass rule top & bottom
     ctx.fillStyle = accent;
-    ctx.fillRect(10, 10, 940, 18);
-    ctx.fillStyle = 'rgba(245, 197, 24, 0.38)';
-    ctx.fillRect(28, 176, 904, 4);
+    ctx.fillRect(24, 14, 912, 6);
+    ctx.fillStyle = 'rgba(226, 182, 73, 0.35)';
+    ctx.fillRect(24, 178, 912, 4);
 
     // Dynamically size title so no letter is ever cut off or squeezed at edges
     const maxTextWidth = 860;
-    let titleSize = 48;
+    let titleSize = 46;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     while (titleSize > 26) {
-      ctx.font = `900 ${titleSize}px "Syne", "Arial Black", system-ui, sans-serif`;
+      ctx.font = `800 ${titleSize}px "Syne", "Segoe UI", system-ui, sans-serif`;
       if (ctx.measureText(title).width <= maxTextWidth) break;
       titleSize -= 2;
     }
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.fillText(title, 480, 88);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillText(title, 480, 86);
     ctx.fillStyle = fg;
-    ctx.fillText(title, 480, 85);
+    ctx.fillText(title, 480, 84);
 
-    let subSize = 24;
+    let subSize = 23;
     while (subSize > 15) {
-      ctx.font = `800 ${subSize}px "DM Sans", system-ui, sans-serif`;
+      ctx.font = `700 ${subSize}px "DM Sans", system-ui, sans-serif`;
       if (ctx.measureText(subtitle).width <= maxTextWidth) break;
       subSize -= 1;
     }
-    ctx.fillStyle = '#F5C518';
-    ctx.fillText(subtitle, 480, 144);
+    ctx.fillStyle = '#E8C563';
+    ctx.fillText(subtitle, 480, 142);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -491,10 +491,10 @@ export default function SchoolBackdrop3D({
 
     const scene = new THREE.Scene();
 
-    // Sky Dome Gradient
-    const daySkyTop = new THREE.Color('#4085db');
-    const daySkyMid = new THREE.Color('#cbe4fb');
-    const daySkyBot = new THREE.Color('#fff5e0');
+    // Sky Dome Gradient — Calm Architectural Morning Sky
+    const daySkyTop = new THREE.Color('#689ed4');
+    const daySkyMid = new THREE.Color('#d2e6f7');
+    const daySkyBot = new THREE.Color('#f7f1e3');
     const duskSkyTop = new THREE.Color('#091326');
     const duskSkyMid = new THREE.Color('#1d2b4f');
     const duskSkyBot = new THREE.Color('#f59e0b');
@@ -568,19 +568,19 @@ export default function SchoolBackdrop3D({
     const darkSteelMat = track(new THREE.MeshLambertMaterial({ color: '#1e293b' }));
     const brushedMetalMat = track(new THREE.MeshPhongMaterial({ color: '#cbd5e1', shininess: 70 }));
     const goldMat = track(new THREE.MeshPhongMaterial({ color: '#f5c518', shininess: 85 }));
-    const plazaMat = track(new THREE.MeshLambertMaterial({ color: '#e4ddd1' }));
-    const roadMat = track(new THREE.MeshLambertMaterial({ color: '#3b4758' }));
+    const plazaMat = track(new THREE.MeshLambertMaterial({ color: '#e6dfd3' }));
+    const roadMat = track(new THREE.MeshLambertMaterial({ color: '#38414e' }));
 
-    // Fast Specular Water Material (Pond, River Canal, Swimming Pool)
-    const dayWaterColor = new THREE.Color('#0ea5e9');
-    const duskWaterColor = new THREE.Color('#1e3a8a');
+    // Natural Reflective Architectural Water (Calm Slate-Teal, non-neon)
+    const dayWaterColor = new THREE.Color('#2c6b86');
+    const duskWaterColor = new THREE.Color('#1d3861');
     const waterShaderMat = track(
       new THREE.MeshPhongMaterial({
         color: dayWaterColor.clone(),
-        emissive: 0x0369a1,
-        emissiveIntensity: 0.25,
-        shininess: 110,
-        specular: 0xe0f2fe,
+        emissive: 0x164258,
+        emissiveIntensity: 0.08,
+        shininess: 95,
+        specular: 0xdbeafe,
       }),
     );
     const aoMat = track(
@@ -597,13 +597,13 @@ export default function SchoolBackdrop3D({
       m.position.set(x, y, z);
       parent.add(m);
     };
-    const greenRoofMat = track(new THREE.MeshLambertMaterial({ color: '#4d9e59' }));
-    const neonCyanMat = track(new THREE.MeshLambertMaterial({ color: '#22d3ee', emissive: '#06b6d4', emissiveIntensity: 1.2 }));
-    const beaconRedMat = track(new THREE.MeshLambertMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.8 }));
-    const dayLawnColor = new THREE.Color('#8bc285');
-    const duskLawnColor = new THREE.Color('#163325');
+    const greenRoofMat = track(new THREE.MeshLambertMaterial({ color: '#4d8254' }));
+    const neonCyanMat = track(new THREE.MeshLambertMaterial({ color: '#78b0c9', emissive: '#3b738f', emissiveIntensity: 0.22 }));
+    const beaconRedMat = track(new THREE.MeshLambertMaterial({ color: '#d9534f', emissive: '#b91c1c', emissiveIntensity: 0.6 }));
+    const dayLawnColor = new THREE.Color('#6d9c66');
+    const duskLawnColor = new THREE.Color('#1a3829');
     const lawnMat = track(new THREE.MeshLambertMaterial({ color: dayLawnColor.clone() }));
-    const padMat = track(new THREE.MeshLambertMaterial({ color: '#73ad6d' }));
+    const padMat = track(new THREE.MeshLambertMaterial({ color: '#5d8a57' }));
 
     const glassTex = track(createWindowTexture('#1e293b', '#7dd3fc', '#e0f2fe'));
     const glassMat = track(
@@ -881,12 +881,12 @@ export default function SchoolBackdrop3D({
     };
 
     // 4. MASTER-PLANNED ARCHITECTURAL COMPLEXES (Terracotta L-Shape 1–6, Timber U-Shape 7–9, 3-Wing Brick 10–12, Exam Prep, Staff Quarters, Adult Ed)
-    const skyBlueRoofMat = track(new THREE.MeshLambertMaterial({ color: '#2B8AE2' }));
+    const skyBlueRoofMat = track(new THREE.MeshLambertMaterial({ color: '#3b6d96' }));
     const terracottaMat = track(new THREE.MeshLambertMaterial({ map: plasterTex }));
     const brickRedMat = track(new THREE.MeshLambertMaterial({ map: brickTex }));
     const amberTimberMat = track(new THREE.MeshLambertMaterial({ map: timberTex }));
     const warmWhiteMat = track(new THREE.MeshLambertMaterial({ color: '#FBF9F5' }));
-    const busBodyMat = track(new THREE.MeshPhongMaterial({ color: '#FACC15', shininess: 70 }));
+    const busBodyMat = track(new THREE.MeshPhongMaterial({ color: '#e5b324', shininess: 55 }));
     const tireMat = track(new THREE.MeshLambertMaterial({ color: '#111827' }));
 
     // Physical 3D Extruded Monument & Rooftop Signage Cabinet (Crown Molding + Pillars + Lightbox Faces)

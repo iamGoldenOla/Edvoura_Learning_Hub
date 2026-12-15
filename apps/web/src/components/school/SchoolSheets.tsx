@@ -534,9 +534,9 @@ export default function SchoolSheets() {
       {/* Hover Tooltip (Isolated layer) */}
       <HoverTooltipLayer registerSetter={registerHoverSetter} visible={hasWebGL} />
 
-      {/* Subtle Campus Atmosphere, Auto-Tour & Pure View Controls (Top-Right) */}
+      {/* Refined Studio View Controls (Top-Right) */}
       <div className={`fixed top-[80px] right-4 z-40 flex items-center gap-1.5 transition-opacity duration-300 ${curtainOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-        <div className="campus-glass-card flex flex-wrap items-center justify-end gap-1.5 p-1.5 rounded-full">
+        <div className="campus-glass-card flex flex-wrap items-center justify-end gap-1 p-1 rounded-full">
           {!isInspecting && hasWebGL && (
             <>
               <button
@@ -545,15 +545,15 @@ export default function SchoolSheets() {
                   setFocusedComplexId(null);
                   setAutoTour((t) => !t);
                 }}
-                aria-label={autoTour ? 'Pause automatic campus tour' : 'Play automatic campus tour'}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
+                aria-label={autoTour ? 'Pause campus orbit' : 'Resume campus orbit'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                   autoTour
-                    ? 'campus-btn-3d-gold'
-                    : 'campus-btn-3d'
+                    ? 'bg-white/25 text-white border border-white/40'
+                    : 'text-white/80 hover:bg-white/15'
                 }`}
               >
                 {autoTour ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                <span className="hidden sm:inline">{autoTour ? 'Touring' : 'Auto Tour'}</span>
+                <span className="hidden sm:inline">{autoTour ? 'Orbiting' : 'Paused'}</span>
               </button>
               <button
                 type="button"
@@ -564,39 +564,39 @@ export default function SchoolSheets() {
                   setSelectedPlot(null);
                   setCameraAngle((prev) => (prev === 'birdseye' ? 'story' : 'birdseye'));
                 }}
-                aria-label={cameraAngle === 'birdseye' ? 'Return to street-level tour' : 'Switch to Eagle Bird’s-Eye Sky View'}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
+                aria-label={cameraAngle === 'birdseye' ? 'Return to street-level tour' : 'Switch to Aerial Campus Map'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                   cameraAngle === 'birdseye'
                     ? 'campus-btn-3d-gold'
-                    : 'campus-btn-3d'
+                    : 'text-white/85 hover:bg-white/15'
                 }`}
               >
                 <MapIcon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{cameraAngle === 'birdseye' ? 'Campus Tour' : 'Eagle View'}</span>
+                <span className="hidden sm:inline">{cameraAngle === 'birdseye' ? 'Campus Walk' : 'Aerial Map'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPureView((v) => !v)}
-                aria-label={pureView ? 'Show info cards' : 'Hide info cards for pure campus view'}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
+                aria-label={pureView ? 'Show info cards' : 'Hide info cards for clean view'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                   pureView
                     ? 'campus-btn-3d-gold'
-                    : 'campus-btn-3d'
+                    : 'text-white/85 hover:bg-white/15'
                 }`}
               >
                 {pureView ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">{pureView ? 'Show Cards' : 'Hide Cards'}</span>
+                <span className="hidden sm:inline">{pureView ? 'Show Info' : 'Clean View'}</span>
               </button>
             </>
           )}
           <button
             type="button"
             onClick={() => setForceDusk((d) => (d === true ? false : true))}
-            aria-label="Toggle Morning or Golden Dusk lighting"
-            className="campus-btn-3d inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer"
+            aria-label="Toggle Daylight or Evening lighting"
+            className="text-white/85 hover:bg-white/15 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all"
           >
             {forceDusk === true ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{forceDusk === true ? 'Morning Light' : 'Golden Dusk'}</span>
+            <span className="hidden sm:inline">{forceDusk === true ? 'Daylight' : 'Evening'}</span>
           </button>
           {(isInspecting || focusedComplexId || cameraAngle !== 'story') && (
             <button
@@ -614,45 +614,45 @@ export default function SchoolSheets() {
               className="campus-btn-3d-gold inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span className="hidden sm:inline">Campus Overview</span>
+              <span className="hidden sm:inline">Overview</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Floating Zoom, Orbit & Eagle Bird's-Eye Camera Stack (Bottom-Right, clear of chat button) */}
+      {/* Subtle Architectural Compass & Zoom Controls (Bottom-Right) */}
       {hasWebGL && curtainOpen && !hideDotsNearFooter && (
         <div
           aria-label="Camera zoom and orbit controls"
-          className="fixed bottom-[92px] right-4 z-40 flex flex-col items-center gap-1.5"
+          className="fixed bottom-[92px] right-4 z-40 flex flex-col items-center gap-1 opacity-75 hover:opacity-100 transition-opacity duration-200"
         >
-          <div className="campus-glass-card flex flex-col p-1 rounded-2xl gap-1">
+          <div className="campus-glass-card flex flex-col p-1 rounded-xl gap-1">
             <button
               type="button"
               onClick={() => cameraControlRef.current?.zoomBy(-8)}
               aria-label="Zoom in"
               title="Zoom in"
-              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-lg text-white/90 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => cameraControlRef.current?.zoomBy(8)}
               aria-label="Zoom out"
               title="Zoom out"
-              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-lg text-white/90 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
             >
-              <Minus className="w-4 h-4" />
+              <Minus className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="campus-glass-card flex items-center p-1 rounded-2xl gap-1">
+          <div className="campus-glass-card flex items-center p-1 rounded-xl gap-1">
             <button
               type="button"
               onClick={() => cameraControlRef.current?.rotateBy(0.35)}
               aria-label="Rotate camera left"
               title="Rotate left"
-              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-lg text-white/90 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -661,28 +661,11 @@ export default function SchoolSheets() {
               onClick={() => cameraControlRef.current?.rotateBy(-0.35)}
               aria-label="Rotate camera right"
               title="Rotate right"
-              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-lg text-white/90 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setFocusedComplexId(null);
-              setSelectedGrade(null);
-              setSelectedFacility(null);
-              setSelectedPlot(null);
-              setCameraAngle((prev) => (prev === 'birdseye' ? 'story' : 'birdseye'));
-            }}
-            aria-label={cameraAngle === 'birdseye' ? 'Exit Eagle Sky View' : 'Eagle Sky View'}
-            title={cameraAngle === 'birdseye' ? 'Exit Eagle Sky View' : 'Eagle Sky View'}
-            className={`w-10 h-10 rounded-2xl flex items-center justify-center cursor-pointer ${
-              cameraAngle === 'birdseye' ? 'campus-btn-3d-gold' : 'campus-btn-3d'
-            }`}
-          >
-            <MapIcon className="w-4 h-4" />
-          </button>
         </div>
       )}
 
@@ -739,9 +722,9 @@ export default function SchoolSheets() {
           </div>
         )}
 
-        <div className="campus-glass-card flex items-center gap-1.5 px-2.5 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar">
-          <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518] shrink-0">
-            Tour Building:
+        <div className="campus-glass-card flex items-center gap-1 px-2 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar">
+          <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-heading font-bold uppercase tracking-wider text-white/75 shrink-0">
+            School Wings:
           </span>
           {audienceItems.map((item) => {
             const active = focusedComplexId === item.id;
@@ -814,10 +797,10 @@ export default function SchoolSheets() {
             </div>
           ) : (
             <div
-              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[355px] rounded-[22px] p-4 sm:p-5`}
+              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[395px] rounded-[24px] p-4 sm:p-5`}
             >
               <div className="flex items-start justify-between gap-2">
-                <Eyebrow label="Online Learning · All Ages" />
+                <Eyebrow label="Live Online School · Grades 1–12 & Adults" />
                 <button
                   type="button"
                   onClick={() => setWelcomeCollapsed(true)}
@@ -828,26 +811,62 @@ export default function SchoolSheets() {
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <h1 className="campus-title-3d text-[1.45rem] sm:text-[1.8rem] font-extrabold text-white leading-[1.1]">
-                Welcome to Edvoura Learning Hub.
+              <h1 className="campus-title-3d text-[1.4rem] sm:text-[1.72rem] font-extrabold text-white leading-[1.12]">
+                Real Tutors. Structured Grades. A Living School Online.
               </h1>
-              <p className="mt-1.5 text-xs sm:text-[13px] font-semibold text-white/85 leading-relaxed">
-                Where learners&apos; dreams come true — live 1-on-1 &amp; group classes from Grades 1–12 to exam mastery &amp; adult study.
+              <p className="mt-1.5 text-xs sm:text-[13px] font-semibold text-white/88 leading-relaxed">
+                Dedicated 1-on-1 mentoring &amp; small-group classes for Elementary (G1–6), Junior &amp; Senior High (G7–12), Exam Prep, and Adult Study.
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                <a
-                  href="#discover"
-                  className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-heading font-black text-[11px] uppercase tracking-wider"
-                >
-                  Explore Campus
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
+
+              {/* Human Educators & Classroom Preview Strip */}
+              <div className="mt-3.5 rounded-2xl bg-white/10 border border-white/20 p-2.5 flex items-center gap-3">
+                <div className="flex -space-x-2.5 shrink-0">
+                  <img
+                    src="/images/avatars/tutor-edina.jpg"
+                    alt="Tutor Edina"
+                    className="w-9 h-9 rounded-full object-cover border-2 border-[#F5C518]"
+                  />
+                  <img
+                    src="/images/hero_student.png"
+                    alt="Edvoura learner"
+                    className="w-9 h-9 rounded-full object-cover border-2 border-white/80"
+                  />
+                  <img
+                    src="/images/avatars/avatar-girl-library.jpg"
+                    alt="Student reading"
+                    className="w-9 h-9 rounded-full object-cover border-2 border-white/80"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                    <span className="text-[11px] font-heading font-extrabold text-white truncate">
+                      Human-Led Classes Daily
+                    </span>
+                  </div>
+                  <a
+                    href="#community"
+                    className="text-[11px] font-bold text-[#F5C518] hover:underline inline-flex items-center gap-1 mt-0.5"
+                  >
+                    Meet Our Tutors &amp; Staff →
+                  </a>
+                </div>
+              </div>
+
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <Link
                   href={dashboardHref ?? '/signup?role=parent'}
-                  className="campus-btn-3d inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-heading font-bold text-[11px]"
+                  className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-heading font-black text-[11px] uppercase tracking-wider"
                 >
-                  {dashboardHref ? 'Resume My Dashboard' : 'Sign Up Free'}
+                  {dashboardHref ? 'Open My Dashboard' : 'Enroll / Sign Up'}
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+                <a
+                  href="#discover"
+                  className="campus-btn-3d inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-heading font-bold text-[11px]"
+                >
+                  Tour School Wings
+                </a>
               </div>
             </div>
           )}
@@ -1112,21 +1131,31 @@ export default function SchoolSheets() {
               Every classroom inside Elementary, Junior, Senior High, Exam Prep, and Adult Education is led by dedicated academic instruction.
             </p>
             <div className="mt-4 space-y-2.5">
-              {CAMPUS_FACULTY.map((tutor) => (
+              {CAMPUS_FACULTY.map((tutor, idx) => {
+                const avatarSrc =
+                  idx === 0
+                    ? '/images/avatars/tutor-edina.jpg'
+                    : idx === 1
+                    ? '/images/avatars/avatar-mentor-tech.jpg'
+                    : '/images/avatars/avatar-woman-afro-pearls.jpg';
+                return (
                 <div
                   key={tutor.id}
                   className="campus-glass-tile p-3.5 rounded-2xl flex items-start gap-3"
                 >
-                  <span className="w-9 h-9 rounded-xl bg-[#F5C518]/20 border border-[#F5C518]/50 text-[#F5C518] flex items-center justify-center shrink-0 mt-0.5">
-                    <GraduationCap className="w-4 h-4" />
-                  </span>
+                  <img
+                    src={avatarSrc}
+                    alt={tutor.name}
+                    className="w-11 h-11 rounded-xl object-cover border-2 border-[#F5C518]/70 shrink-0 mt-0.5"
+                  />
                   <div>
                     <strong className="block text-sm font-heading font-extrabold text-white">{tutor.name}</strong>
                     <span className="block text-[11px] font-bold text-[#F5C518]">{tutor.title} · {tutor.department}</span>
                     <p className="text-xs text-white/80 mt-1">{tutor.subjects.join(' · ')}</p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
               <div className="campus-glass-tile p-3.5 rounded-2xl flex items-center justify-between gap-3">
                 <div>
                   <strong className="block text-xs font-heading font-extrabold text-white">Tour Staff Quarters (360°)</strong>
@@ -1164,6 +1193,17 @@ export default function SchoolSheets() {
               Sessions start at <strong className="text-[#F5C518]">$20/session</strong> — tailored
               live online tutorials for K–12 students, exam candidates, and adult learners.
             </p>
+            <div className="mt-3.5 rounded-2xl overflow-hidden border border-white/25 bg-white/10 flex items-center gap-3 p-2">
+              <img
+                src="/images/tutor_session.png"
+                alt="Live 1-on-1 online tutoring session"
+                className="w-20 h-14 rounded-xl object-cover shrink-0 border border-white/30"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-heading font-extrabold text-white">Live Google Meet + Digital Classroom</p>
+                <p className="text-[11px] text-white/80 mt-0.5">Real-time lessons, guided homework feedback, and parent weekly reports.</p>
+              </div>
+            </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <Link href="/services" className="campus-glass-tile p-3 rounded-xl">
                 <div className="flex items-center gap-1.5 font-heading font-extrabold text-white">

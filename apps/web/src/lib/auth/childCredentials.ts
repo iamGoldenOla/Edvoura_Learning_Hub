@@ -68,19 +68,19 @@ export async function generateFriendlyWardEmail(
 
 /**
  * Generate a clean unique security pass code.
- * Grades 1–6 wards receive a short kid-friendly code (`EDV-VICTORIA-4821`).
+ * All student wards (Grades 1–12) receive a short, readable pass code (`EDV-VICTORIA-4821`).
  */
 export function generateCleanUniqueCode(
   fullName: string,
   role = 'student',
-  gradeNumber?: number | null,
+  _gradeNumber?: number | null,
 ): string {
   const prefix = role === 'admin' ? 'ADM' : role === 'parent' ? 'PAR' : role === 'tutor' ? 'TUT' : 'EDV';
   const firstToken = (fullName || 'USER').trim().split(/\s+/)[0] || 'USER';
   const cleanName = firstToken.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8) || 'SCHOLAR';
   const randEntropy = Math.floor(1000 + Math.random() * 9000);
 
-  if (role === 'student' && gradeNumber && gradeNumber >= 1 && gradeNumber <= 6) {
+  if (role === 'student') {
     return `${prefix}-${cleanName}-${randEntropy}`;
   }
 
