@@ -120,6 +120,36 @@ export default function ParentDashboardClient({
   const [insightData, setInsightData] = useState<ParentInsight | null>(null);
   const [insightError, setInsightError] = useState('');
   const [showReportCardModal, setShowReportCardModal] = useState(false);
+  const [childPasswordInput, setChildPasswordInput] = useState('');
+  const [childPasswordSaving, setChildPasswordSaving] = useState(false);
+  const [childPasswordNotice, setChildPasswordNotice] = useState<string | null>(null);
+
+  const handleSetChildPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeChild || childPasswordInput.length < 6) {
+      setChildPasswordNotice('Enter at least 6 characters for your child’s password.');
+      return;
+    }
+    setChildPasswordSaving(true);
+    setChildPasswordNotice(null);
+    try {
+      const res = await fetch('/api/parent/child-credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: activeChild.userId,
+          newPassword: childPasswordInput,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+      setChildPasswordNotice(json.message || json.error || 'Password updated.');
+      if (res.ok) setChildPasswordInput('');
+    } catch {
+      setChildPasswordNotice('Network error. Please retry.');
+    } finally {
+      setChildPasswordSaving(false);
+    }
+  };
 
   const activeChild = useMemo(
     () => linkedChildren.find((child) => child.userId === activeChildId) ?? linkedChildren[0] ?? null,
@@ -215,7 +245,7 @@ export default function ParentDashboardClient({
                   href={`/dash/parent/ward/${activeChild.userId}`}
                   className="inline-flex items-center gap-2 rounded-xl border-[2px] sm:border-[3px] border-dark bg-yellow px-4 py-2 text-xs sm:text-sm font-black text-dark shadow-[3px_3px_0px_#060E1C] hover:bg-yellow-light transition-all"
                 >
-                  Switch to {activeChild.fullName ?? 'Child'}&apos;s Dashboard
+                  Preview {activeChild.fullName ?? 'Child'}&apos;s Classroom (View-Only)
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
@@ -253,29 +283,59 @@ export default function ParentDashboardClient({
                     <p className="mt-1 text-xl font-black text-dark truncate">{activeChild.schoolName ?? 'Not set'}</p>
                   </div>
                   {(activeChild.email || activeChild.uniqueCode) && (
-                    <div className="sm:col-span-2 rounded-xl sm:rounded-2xl border-[2px] sm:border-[3px] border-dark bg-indigo-50 p-4 sm:p-5 shadow-[3px_3px_0px_#060E1C] flex flex-wrap items-center justify-between gap-3">
-                      <div className="space-y-1 min-w-0">
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-900">
-                          Child Direct Student Login Credentials
-                        </p>
-                        {activeChild.email && (
-                          <p className="text-xs font-bold text-dark truncate">
-                            Email: <span className="font-mono font-black">{activeChild.email}</span>
+                    <div className="sm:col-span-2 rounded-xl sm:rounded-2xl border-[2px] sm:border-[3px] border-dark bg-indigo-50 p-4 sm:p-5 shadow-[3px_3px_0px_#060E1C] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-900">
+                            Child&apos;s Own Student Login (Use on Child&apos;s Device via /login)
                           </p>
-                        )}
-                        {activeChild.uniqueCode && (
-                          <p className="text-xs font-bold text-dark">
-                            Security Pass Code: <span className="font-mono font-black">{activeChild.uniqueCode}</span>
-                          </p>
-                        )}
+                          {activeChild.email && (
+                            <p className="text-xs font-bold text-dark break-all">
+                              Student Sign-In Email:{' '}
+                              <span className="font-mono font-black">{activeChild.email}</span>
+                              {activeChild.email.endsWith('@edvoura.internal') ? (
+                                <span className="ml-1.5 text-[10px] font-bold text-indigo-700">
+                                  (Auto-created login username — no real inbox required)
+                                </span>
+                              ) : null}
+                            </p>
+                          )}
+                          {activeChild.uniqueCode && (
+                            <p className="text-xs font-bold text-dark">
+                              Security Pass Code: <span className="font-mono font-black">{activeChild.uniqueCode}</span>
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          href={`/dash/parent/ward/${activeChild.userId}`}
+                          className="inline-flex items-center gap-1.5 rounded-xl border-2 border-dark bg-yellow px-4 py-2 text-xs font-black text-dark shadow-[2px_2px_0px_#060E1C] hover:bg-yellow-light"
+                        >
+                          Preview {activeChild.fullName ?? 'Child'}&apos;s Classroom (View-Only)
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
                       </div>
-                      <Link
-                        href={`/dash/parent/ward/${activeChild.userId}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-dark bg-yellow px-4 py-2 text-xs font-black text-dark shadow-[2px_2px_0px_#060E1C] hover:bg-yellow-light"
-                      >
-                        Open {activeChild.fullName ?? 'Child'}&apos;s Dashboard
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+
+                      <form onSubmit={handleSetChildPassword} className="pt-2 border-t border-indigo-200 flex flex-wrap items-center gap-2">
+                        <input
+                          type="password"
+                          minLength={6}
+                          required
+                          value={childPasswordInput}
+                          onChange={(e) => setChildPasswordInput(e.target.value)}
+                          placeholder="Set a login password for your child (min 6 chars)"
+                          className="flex-1 min-w-[200px] rounded-lg border-2 border-dark bg-white px-3 py-1.5 text-xs font-bold text-dark"
+                        />
+                        <button
+                          type="submit"
+                          disabled={childPasswordSaving}
+                          className="rounded-lg border-2 border-dark bg-dark text-yellow px-3.5 py-1.5 text-xs font-black hover:bg-navy disabled:opacity-50"
+                        >
+                          {childPasswordSaving ? 'Saving...' : 'Set Child Password'}
+                        </button>
+                      </form>
+                      {childPasswordNotice && (
+                        <p className="text-xs font-extrabold text-indigo-950">{childPasswordNotice}</p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -763,7 +823,7 @@ export default function ParentDashboardClient({
               href="/dash/profile"
               className="bg-white border-[3px] border-dark text-slate-950 font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-6 py-4 h-auto w-full flex justify-between items-center"
             >
-              <span>Open Profile and Availability</span>
+              <span>Manage Consent &amp; Guardian Controls</span>
               <ArrowRight className="h-5 w-5 text-slate-950" />
             </Link>
           </div>

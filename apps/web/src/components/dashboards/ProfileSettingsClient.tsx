@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { saveTutorProfileAction, saveStudentProfileAction, saveGeneralProfileAction } from '@/app/dash/profile/actions';
 import { createClient } from '@/utils/supabase/client';
+import { AvatarPickerGrid } from '@/components/ui/AvatarPickerGrid';
+import { getAvatarOptionBySrcOrId, getDefaultAvatar } from '@/lib/avatars';
 
 type TutorProfileContext = {
   phoneNumber: string;
@@ -80,6 +82,13 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarPath, setAvatarPath] = useState<string | null>(props.viewer.profile.avatarPath ?? null);
   const [avatarPersistedUrl, setAvatarPersistedUrl] = useState<string | null>(null);
+  const [selectedPresetSrc, setSelectedPresetSrc] = useState<string>(
+    props.viewer.profile.avatarPath?.startsWith('/images/avatars/')
+      ? props.viewer.profile.avatarPath
+      : getDefaultAvatar(role, props.viewer.profile.fullName).src
+  );
+  const [parentConsentWeeklyDigest, setParentConsentWeeklyDigest] = useState(true);
+  const [parentConsentAiTutor, setParentConsentAiTutor] = useState(true);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -141,7 +150,11 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
 
     const resolvePersistedAvatar = async () => {
       if (!avatarPath) {
-        setAvatarPersistedUrl(null);
+        setAvatarPersistedUrl(getDefaultAvatar(role, props.viewer.profile.fullName).src);
+        return;
+      }
+      if (avatarPath.startsWith('/') || avatarPath.startsWith('http')) {
+        setAvatarPersistedUrl(avatarPath);
         return;
       }
 
@@ -236,6 +249,28 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
 
       await uploadAvatarIfNeeded();
 
+      if (!avatarFile && selectedPresetSrc.startsWith('/images/avatars/')) {
+        await supabase
+          .from('profiles')
+          .update({ avatar_path: selectedPresetSrc, updated_at: new Date().toISOString() })
+          .eq('id', props.viewer.userId);
+        const chosenPreset = getAvatarOptionBySrcOrId(selectedPresetSrc);
+        if (role === 'student' && chosenPreset) {
+          await supabase
+            .from('student_profiles')
+            .update({
+              avatar_config: {
+                shirtColor: chosenPreset.shirtColor,
+                hairColor: chosenPreset.hairColor,
+                portraitSrc: chosenPreset.src,
+              },
+            })
+            .eq('user_id', props.viewer.userId);
+        }
+        setAvatarPath(selectedPresetSrc);
+        setAvatarPersistedUrl(selectedPresetSrc);
+      }
+
       if (role === 'tutor') {
         await saveTutorProfile();
       } else if (role === 'student') {
@@ -245,6 +280,12 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
           fullName: basicForm.fullName.trim(),
           dateOfBirth: basicForm.dateOfBirth.trim() || undefined,
         });
+        await supabase.auth.updateUser({
+          data: {
+            parent_weekly_digest_consent: parentConsentWeeklyDigest,
+            parent_ai_tutor_consent: parentConsentAiTutor,
+          },
+        }).catch(() => {});
       }
 
       setStatusMessage('Profile saved successfully.');
@@ -628,8 +669,64 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
           </div>
 
           {avatarPath ? <p className="text-xs font-bold text-dark/50 mt-4">Saved avatar path: {avatarPath}</p> : null}
+
+          <div className="pt-4">
+            <AvatarPickerGrid
+              selectedSrc={selectedPresetSrc}
+              onSelect={(av) => {
+                setSelectedPresetSrc(av.src);
+                setAvatarFile(null);
+                setAvatarPreview(av.src);
+              }}
+            />
+          </div>
         </div>
       </div>
+
+      {role === 'parent' ? (
+        <div className="border-[3px] border-dark rounded-[20px] sm:rounded-3xl bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[8px_8px_0px_#060E1C] overflow-hidden min-w-0">
+          <div className="p-5 sm:p-6 border-b-[3px] border-dark bg-emerald-100 min-w-0">
+            <h2 className="text-xl sm:text-2xl font-black text-dark tracking-tight break-words">
+              Guardian Consent &amp; Child Controls
+            </h2>
+          </div>
+          <div className="p-5 sm:p-8 space-y-4">
+            <p className="text-sm font-bold text-dark/75">
+              Parents manage consent, alerts, and separate child login passwords cleanly from the Parent Portal while keeping child schoolwork &amp; Pod assessments strictly under the child&apos;s own Student account.
+            </p>
+            <label className="flex items-center justify-between gap-4 rounded-2xl border-2 border-dark bg-off-white p-4 cursor-pointer">
+              <div>
+                <p className="text-sm font-black text-dark">Weekly Guardian Progress Digests</p>
+                <p className="text-xs font-semibold text-dark/65">Receive automated grade, attendance, and quiz updates.</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={parentConsentWeeklyDigest}
+                onChange={(e) => setParentConsentWeeklyDigest(e.target.checked)}
+                className="w-5 h-5 accent-navy"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-4 rounded-2xl border-2 border-dark bg-off-white p-4 cursor-pointer">
+              <div>
+                <p className="text-sm font-black text-dark">Supervised AI Tutor &amp; Peer Pod Consent</p>
+                <p className="text-xs font-semibold text-dark/65">Allow moderated Key-Stage peer rooms and Tutor Edina guidance.</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={parentConsentAiTutor}
+                onChange={(e) => setParentConsentAiTutor(e.target.checked)}
+                className="w-5 h-5 accent-navy"
+              />
+            </label>
+            <a
+              href="/dash/parent"
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-dark bg-yellow px-4 py-2.5 text-xs font-black text-dark shadow-[3px_3px_0px_#060E1C]"
+            >
+              Return to Parent Portal &amp; Child Credentials →
+            </a>
+          </div>
+        </div>
+      ) : null}
 
       {role === 'tutor' ? (
         <>

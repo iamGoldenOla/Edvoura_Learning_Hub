@@ -259,6 +259,8 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     const tutorType = formData.get('tutorType') as string | null
     const tutorGrade = formData.get('tutorGrade') as string | null
     const tutorSubjects = formData.get('tutorSubjects') as string | null
+    const avatarPathRaw = ((formData.get('avatarPath') as string | null) ?? '').trim()
+    const avatarConfigRaw = ((formData.get('avatarConfigJson') as string | null) ?? '').trim()
     const learnerTrackRaw = ((formData.get('learnerTrack') as string | null) ?? '').trim()
     const examTrackRaw = ((formData.get('examTrack') as string | null) ?? '').trim()
     const audioGuidance = formData.get('audioGuidance') === 'true'
@@ -352,6 +354,16 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       }
     }
 
+    let parsedAvatarConfig: Record<string, unknown> | null = null
+    if (avatarConfigRaw) {
+      try {
+        parsedAvatarConfig = JSON.parse(avatarConfigRaw)
+      } catch {
+        parsedAvatarConfig = null
+      }
+    }
+    const safeAvatarPath = avatarPathRaw.startsWith('/images/avatars/') ? avatarPathRaw : null
+
     const validLearnerTracks = new Set(['k12_ward', 'exam_pod', 'adult_literacy', 'adult_continuing'])
     const normalizedLearnerTrack = validLearnerTracks.has(learnerTrackRaw) ? learnerTrackRaw : 'k12_ward'
     const examTrack = normalizedLearnerTrack === 'exam_pod' && examTrackRaw ? examTrackRaw : null
@@ -361,6 +373,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       full_name: fullName,
       role: role,
       unique_code: uniqueCode,
+      avatar_path: safeAvatarPath,
       learner_band: inferredLearnerBand,
       learner_track: normalizedLearnerTrack,
       exam_track: examTrack,
@@ -384,7 +397,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       normalizedLearnerTrack === 'adult_literacy'
         ? '/dash/student/literacy'
         : normalizedLearnerTrack === 'exam_pod'
-          ? '/dash/student/exams'
+          ? '/dash/student/exam-prep'
           : '/dash/student'
 
     const targetRedirect = redirectTo && redirectTo.startsWith('/') 
@@ -419,6 +432,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
             id: adminUserData.user.id,
             email,
             full_name: fullName,
+            ...(safeAvatarPath ? { avatar_path: safeAvatarPath } : {}),
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'id' },
@@ -455,6 +469,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
               .update({
                 learner_track: normalizedLearnerTrack,
                 audio_guidance_enabled: audioGuidance,
+                ...(parsedAvatarConfig ? { avatar_config: parsedAvatarConfig } : {}),
                 skill_points: 50,
                 daily_streak: 1,
                 last_active_on: new Date().toISOString().slice(0, 10),

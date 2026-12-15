@@ -52,8 +52,8 @@ export default async function ParentWardDashboardPage({
             <div className="flex items-center gap-2.5 text-dark">
               <ShieldCheck className="w-5 h-5 shrink-0" />
               <span className="text-xs sm:text-sm font-black">
-                Guardian Preview Mode: Viewing {data.dashboard.profile.fullName ?? 'Child'} (
-                {data.dashboard.profile.gradeLevelName})
+                Guardian View-Only Mode: Viewing {data.dashboard.profile.fullName ?? 'Child'} (
+                {data.dashboard.profile.gradeLevelName}) · Child must sign in separately via /login to submit quizzes or chat
               </span>
             </div>
             <Link
@@ -71,6 +71,7 @@ export default async function ParentWardDashboardPage({
           billingSummary={data.billingSummary}
           feedCounts={feedCounts}
           classFormat="both"
+          readOnlyPreview={true}
         />
       </div>
     </BandProvider>

@@ -55,6 +55,7 @@ import StudentSidebarNav, { StudentBottomNav } from '@/components/dashboards/Stu
 import { LogoutButton } from '@/components/ui/logout-button';
 import type { LearnerBand } from '@/components/dashboards/BandContext';
 import { createClient } from '@/utils/supabase/client';
+import { getDefaultAvatar } from '@/lib/avatars';
 
 const NavItem = ({
   href,
@@ -126,9 +127,7 @@ export default function DashboardClientShell({
   }, [hasAccess, effectiveRole, pathname, router]);
 
   const [timeLabel, setTimeLabel] = useState('--:--');
-  const [avatarUrl, setAvatarUrl] = useState<string>(
-    `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(viewerName)}`,
-  );
+  const [avatarUrl, setAvatarUrl] = useState<string>(() => getDefaultAvatar(role, viewerName).src);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -284,7 +283,11 @@ export default function DashboardClientShell({
     let cancelled = false;
     const loadAvatar = async () => {
       if (!viewerAvatarPath) {
-        setAvatarUrl(`https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(viewerName)}`);
+        setAvatarUrl(getDefaultAvatar(role, viewerName).src);
+        return;
+      }
+      if (viewerAvatarPath.startsWith('/') || viewerAvatarPath.startsWith('http')) {
+        setAvatarUrl(viewerAvatarPath);
         return;
       }
       const supabase = createClient();

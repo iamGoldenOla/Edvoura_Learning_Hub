@@ -19,7 +19,7 @@ const INITIAL_MESSAGES: ChatMsg[] = [
   {
     id: 'greet-1',
     sender: 'advisor',
-    text: "Hello! I'm Coach Tunde, your Edvoura Advisor. Ask me any question right here, or switch to WhatsApp or Telegram anytime!",
+    text: "Hello! I'm Tutor Edina, your Edvoura Advisor. Ask me any question right here, or switch to WhatsApp or Telegram anytime!",
   },
 ];
 
@@ -58,34 +58,14 @@ function buildAdvisorReply(input: string): Omit<ChatMsg, 'id' | 'sender'> {
   };
 }
 
-function ScholarAvatarSvg() {
+function TutorEdinaPortrait({ className = 'w-full h-full' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-      <defs>
-        <radialGradient id="avatarGlow" cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#1E3A8A" />
-          <stop offset="100%" stopColor="#060E1C" />
-        </radialGradient>
-      </defs>
-      <circle cx="32" cy="32" r="31" fill="url(#avatarGlow)" />
-      {/* Yellow scholar collar/shoulders */}
-      <path d="M13 58c3-11 11-16 19-16s16 5 19 16" fill="#F5C518" />
-      <path d="M25 42l7 7 7-7" fill="#FFFFFF" />
-      {/* Warm face */}
-      <circle cx="32" cy="30" r="11.5" fill="#C68652" />
-      {/* Eyes & friendly smile */}
-      <circle cx="27.8" cy="29.5" r="1.4" fill="#060E1C" />
-      <circle cx="36.2" cy="29.5" r="1.4" fill="#060E1C" />
-      <path d="M28 34c2.4 2.4 5.6 2.4 8 0" stroke="#060E1C" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-      {/* Mortarboard graduation cap */}
-      <polygon points="32,11 49,18 32,24 15,18" fill="#0F172A" stroke="#F5C518" strokeWidth="1.3" />
-      <rect x="23" y="20" width="18" height="4.5" rx="2" fill="#1E293B" />
-      <line x1="46" y1="19" x2="48" y2="27" stroke="#F5C518" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="48" cy="28" r="2.1" fill="#FF4757" />
-      {/* Live audio headset mic */}
-      <path d="M20.5 31v4c0 3 2.5 4.8 6 4.8" stroke="#38BDF8" strokeWidth="2" fill="none" strokeLinecap="round" />
-      <circle cx="20.5" cy="30" r="2.5" fill="#38BDF8" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/images/avatars/tutor-edina.jpg"
+      alt="Tutor Edina — Edvoura Student Advisor"
+      className={`${className} object-cover object-top`}
+    />
   );
 }
 
@@ -140,17 +120,17 @@ export default function FloatingQuickChat() {
             <div className="bg-navy text-white px-4 py-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-full border-2 border-yellow overflow-hidden shrink-0">
-                  <ScholarAvatarSvg />
+                  <TutorEdinaPortrait />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                      Edvoura Advisor
+                      Tutor Edina · Online
                     </span>
                   </div>
                   <h4 className="font-heading font-extrabold text-[13px] leading-tight">
-                    Chat Live with Edvoura
+                    Chat Live with Tutor Edina
                   </h4>
                 </div>
               </div>
@@ -282,11 +262,11 @@ export default function FloatingQuickChat() {
           title="Ask Edvoura · Chat / WhatsApp / Telegram"
         >
           <div className="w-full h-full rounded-full overflow-hidden">
-            <ScholarAvatarSvg />
+            <TutorEdinaPortrait />
           </div>
           <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-navy rounded-full animate-pulse" />
           <span className="hidden sm:block pointer-events-none absolute right-full mr-2.5 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-navy text-yellow px-3 py-1 text-[11px] font-extrabold border border-yellow/40 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
-            Ask Edvoura
+            Ask Tutor Edina
           </span>
         </button>
       </div>

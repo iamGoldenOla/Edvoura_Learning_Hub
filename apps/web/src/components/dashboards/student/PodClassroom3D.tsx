@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import * as THREE from 'three';
 import {
   Hand,
@@ -14,9 +15,12 @@ import {
   Users,
   CheckCircle2,
   Award,
+  ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { speakGuidanceText } from '@/lib/voice/speak';
+import { EDVOURA_AVATARS, TUTOR_EDINA_AVATAR, getDefaultAvatar } from '@/lib/avatars';
 
 export interface PodAvatarSeat {
   userId: string;
@@ -24,6 +28,7 @@ export interface PodAvatarSeat {
   isSelf?: boolean;
   shirtColor?: string;
   hairColor?: string;
+  portraitSrc?: string;
   handRaised?: boolean;
   emote?: string | null;
   pointsContributed?: number;
@@ -35,6 +40,7 @@ interface PodClassroom3DProps {
   gradeLabel: string;
   studentUserId: string;
   studentName: string;
+  studentAvatarSrc?: string;
   progressPercent: number;
   pendingTasks: number;
   completedTasks: number;
@@ -43,9 +49,8 @@ interface PodClassroom3DProps {
   members: PodAvatarSeat[];
   topLeaderboardPod?: { podName: string; totalPoints: number } | null;
   onSkillPointsChange?: (newTotal: number) => void;
+  readOnly?: boolean;
 }
-
-const SHIRT_PALETTE = ['#F5C518', '#0EA5E9', '#10B981', '#8B5CF6', '#F43F5E', '#FB923C', '#14B8A6', '#6366F1'];
 
 function createWallScreenTexture(title: string, bigValue: string, subline: string, accent: string) {
   const canvas = document.createElement('canvas');
@@ -61,9 +66,9 @@ function createWallScreenTexture(title: string, bigValue: string, subline: strin
     ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
 
     ctx.fillStyle = accent;
-    ctx.font = 'bold 26px sans-serif';
+    ctx.font = 'bold 24px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(title, canvas.width / 2, 62);
+    ctx.fillText(title, canvas.width / 2, 58);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '900 84px sans-serif';
@@ -71,11 +76,197 @@ function createWallScreenTexture(title: string, bigValue: string, subline: strin
 
     ctx.fillStyle = '#94A3B8';
     ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(subline, canvas.width / 2, 250);
+    ctx.fillText(subline, canvas.width / 2, 252);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+function createSkylineGlassTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#071024');
+    grad.addColorStop(1, '#13264D');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Architectural window grid bars + warm lighted city towers
+    for (let b = 0; b < 7; b++) {
+      const bx = 18 + b * 70;
+      const bh = 110 + ((b * 37) % 110);
+      ctx.fillStyle = '#0B1830';
+      ctx.fillRect(bx, 256 - bh, 52, bh);
+      for (let wy = 256 - bh + 10; wy < 246; wy += 16) {
+        for (let wx = bx + 6; wx < bx + 44; wx += 14) {
+          if ((wx + wy + b) % 3 !== 0) {
+            ctx.fillStyle = (wx + wy) % 2 === 0 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(186, 230, 253, 0.72)';
+            ctx.fillRect(wx, wy, 8, 8);
+          }
+        }
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 4;
+    for (let x = 0; x <= 512; x += 128) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 256);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCarpetFloorTexture(labelText: string) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 640;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 640);
+    grad.addColorStop(0, '#103D9E');
+    grad.addColorStop(1, '#164EC7');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 640);
+
+    ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(24, 24, 976, 592);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.font = '900 44px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labelText.toUpperCase().slice(0, 26), 512, 566);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createNeonMarqueeTexture(text: string) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#071126';
+    ctx.fillRect(0, 0, 1024, 96);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, 1008, 80);
+    ctx.fillStyle = '#93C5FD';
+    ctx.font = '900 38px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 512, 48);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSeatSprite(opts: {
+  name: string;
+  isSelf?: boolean;
+  isTutor?: boolean;
+  handRaised?: boolean;
+  emote?: string | null;
+  portraitSrc: string;
+}) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 172;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const paint = (img?: HTMLImageElement) => {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 256, 172);
+
+    // Circular Avatar Medallion on top
+    const cx = 128;
+    const cy = 54;
+    const r = 42;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = opts.isTutor ? '#F5C518' : opts.isSelf ? '#38BDF8' : '#E2E8F0';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+    } else {
+      ctx.fillStyle = '#1E3A8A';
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    ctx.restore();
+
+    // Hand raised or emote badge top-right of portrait
+    const statusIcon = opts.handRaised ? '✋' : opts.emote || '';
+    if (statusIcon) {
+      ctx.beginPath();
+      ctx.arc(166, 22, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#F5C518';
+      ctx.fill();
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(statusIcon, 166, 23);
+    }
+
+    // Bottom pill nameplate
+    ctx.fillStyle = opts.isSelf ? '#0284C7' : opts.isTutor ? '#0F172A' : 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(22, 108, 212, 48, 14);
+    ctx.fill();
+    ctx.strokeStyle = opts.isTutor || opts.isSelf ? '#F5C518' : 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `${opts.name.slice(0, 12)}${opts.isSelf ? ' · YOU' : ''}`,
+      128,
+      131
+    );
+
+    ctx.fillStyle = opts.isTutor ? '#F5C518' : '#34D399';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(
+      opts.isTutor ? 'FACULTY TUTOR' : opts.handRaised ? 'HAND RAISED' : '● ONLINE',
+      128,
+      149
+    );
+
+    tex.needsUpdate = true;
+  };
+
+  paint();
+  if (typeof window !== 'undefined' && opts.portraitSrc) {
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => paint(img);
+    img.src = opts.portraitSrc;
+  }
+
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(1.65, 1.12, 1);
+  return { sprite, tex, spriteMat };
 }
 
 function buildHumanAvatarMesh(opts: {
@@ -85,44 +276,44 @@ function buildHumanAvatarMesh(opts: {
 }) {
   const group = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68652, roughness: 0.72 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#A96B42', roughness: 0.68 });
   const hairMat = new THREE.MeshStandardMaterial({ color: opts.hairHex, roughness: 0.85 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.55 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.78 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.5 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.78 });
 
-  // Torso
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.26), shirtMat);
-  torso.position.y = opts.isTutor ? 1.05 : 0.78;
+  // Torso jacket
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.54, 0.28), shirtMat);
+  torso.position.y = opts.isTutor ? 1.06 : 0.8;
   group.add(torso);
 
   // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), skinMat);
-  head.position.y = opts.isTutor ? 1.52 : 1.24;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), skinMat);
+  head.position.y = opts.isTutor ? 1.53 : 1.26;
   group.add(head);
 
   // Hair cap
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.205, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    new THREE.SphereGeometry(0.205, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
     hairMat
   );
-  hair.position.y = opts.isTutor ? 1.55 : 1.27;
+  hair.position.y = opts.isTutor ? 1.56 : 1.29;
   group.add(hair);
 
-  // Left & Right arms (named so we animate hand-raising!)
+  // Left & Right arms (animated on hand-raise)
   const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.13), shirtMat);
-  leftArm.position.set(-0.31, opts.isTutor ? 1.05 : 0.78, 0);
+  leftArm.position.set(-0.32, opts.isTutor ? 1.06 : 0.8, 0);
   leftArm.name = 'leftArm';
   group.add(leftArm);
 
   const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.13), shirtMat);
-  rightArm.position.set(0.31, opts.isTutor ? 1.05 : 0.78, 0);
+  rightArm.position.set(0.32, opts.isTutor ? 1.06 : 0.8, 0);
   rightArm.name = 'rightArm';
   group.add(rightArm);
 
   if (opts.isTutor) {
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.75, 0.16), pantsMat);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.76, 0.16), pantsMat);
     legL.position.set(-0.12, 0.38, 0);
-    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.75, 0.16), pantsMat);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.76, 0.16), pantsMat);
     legR.position.set(0.12, 0.38, 0);
     group.add(legL, legR);
   }
@@ -136,6 +327,7 @@ export function PodClassroom3D({
   gradeLabel,
   studentUserId,
   studentName,
+  studentAvatarSrc,
   progressPercent,
   pendingTasks,
   completedTasks,
@@ -144,6 +336,7 @@ export function PodClassroom3D({
   members,
   topLeaderboardPod,
   onSkillPointsChange,
+  readOnly = false,
 }: PodClassroom3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewDim, setViewDim] = useState<'3d' | '2d'>('3d');
@@ -155,8 +348,12 @@ export function PodClassroom3D({
   const [messages, setMessages] = useState<Array<{ id: string; sender: string; text: string }>>([
     {
       id: 'welcome-1',
-      sender: 'AI Group Tutor',
-      text: `Welcome to ${podName}! Ask a question or start a live group quiz anytime.`,
+      sender: 'Tutor Edina (AI)',
+      text: `Welcome to ${podName}! ${
+        readOnly
+          ? 'Guardian Preview Mode is active — read-only view.'
+          : 'Ask a question or launch an interactive group quiz anytime.'
+      }`,
     },
   ]);
 
@@ -180,37 +377,36 @@ export function PodClassroom3D({
     cameraAngleRef.current = cameraAngle;
   }, [cameraAngle]);
 
-  // Merge DB pod members + self + live Realtime Presence states
-  const mergedSeats = useMemo<PodAvatarSeat[]>(() => {
-    const baseList =
-      mode === '1on1'
-        ? [
-            {
-              userId: studentUserId,
-              fullName: studentName.split(' ')[0] || 'You',
-              isSelf: true,
-              shirtColor: '#F5C518',
-              hairColor: '#1E293B',
-            },
-          ]
-        : [
-            {
-              userId: studentUserId,
-              fullName: studentName.split(' ')[0] || 'You',
-              isSelf: true,
-              shirtColor: '#F5C518',
-              hairColor: '#1E293B',
-            },
-            ...members
-              .filter((m) => m.userId !== studentUserId)
-              .slice(0, 7)
-              .map((m, idx) => ({
-                ...m,
-                shirtColor: m.shirtColor || SHIRT_PALETTE[(idx + 1) % SHIRT_PALETTE.length],
-              })),
-          ];
+  const selfPortrait = studentAvatarSrc || getDefaultAvatar('student', studentName).src;
 
-    const enriched = baseList.map((seat) => {
+  // Merge DB pod members + self + live Realtime Presence states with real 11-avatar portraits
+  const mergedSeats = useMemo<PodAvatarSeat[]>(() => {
+    const selfSeat: PodAvatarSeat = {
+      userId: studentUserId,
+      fullName: studentName.split(' ')[0] || 'You',
+      isSelf: true,
+      shirtColor: '#F5C518',
+      hairColor: '#1E293B',
+      portraitSrc: selfPortrait,
+    };
+
+    const peerPool =
+      mode === '1on1'
+        ? []
+        : members
+            .filter((m) => m.userId !== studentUserId)
+            .slice(0, 7)
+            .map((m, idx) => {
+              const av = EDVOURA_AVATARS[(idx + 1) % EDVOURA_AVATARS.length];
+              return {
+                ...m,
+                shirtColor: m.shirtColor || av.shirtColor,
+                hairColor: m.hairColor || av.hairColor,
+                portraitSrc: m.portraitSrc || av.src,
+              };
+            });
+
+    const enriched = [selfSeat, ...peerPool].map((seat) => {
       const live = onlineUsers[seat.userId];
       return {
         ...seat,
@@ -220,11 +416,11 @@ export function PodClassroom3D({
     });
     seatsRef.current = enriched;
     return enriched;
-  }, [mode, studentUserId, studentName, members, onlineUsers, handRaised, activeEmote]);
+  }, [mode, studentUserId, studentName, selfPortrait, members, onlineUsers, handRaised, activeEmote]);
 
   const liveOnlineCount = Math.max(1, Object.keys(onlineUsers).length || 1);
 
-  // Supabase Realtime Presence + Broadcast channel for live synced avatars & group tutor quiz
+  // Supabase Realtime Presence + Broadcast channel for synced avatars & group tutor quiz
   useEffect(() => {
     if (!podId) return;
     const supabase = createClient();
@@ -238,9 +434,7 @@ export function PodClassroom3D({
         const flat: Record<string, PodAvatarSeat> = {};
         for (const key of Object.keys(state)) {
           const entry = state[key]?.[0];
-          if (entry) {
-            flat[key] = entry;
-          }
+          if (entry) flat[key] = entry;
         }
         setOnlineUsers(flat);
       })
@@ -262,7 +456,7 @@ export function PodClassroom3D({
         }
       })
       .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
+        if (status === 'SUBSCRIBED' && !readOnly) {
           await roomChannel.track({
             userId: studentUserId,
             fullName: studentName.split(' ')[0] || 'You',
@@ -278,20 +472,19 @@ export function PodClassroom3D({
       void supabase.removeChannel(roomChannel);
       channelRef.current = null;
     };
-  }, [podId, studentUserId, studentName]);
+  }, [podId, studentUserId, studentName, readOnly]);
 
-  // Sync presence updates when student raises hand or reacts
   useEffect(() => {
-    if (!channelRef.current) return;
+    if (!channelRef.current || readOnly) return;
     void channelRef.current.track({
       userId: studentUserId,
       fullName: studentName.split(' ')[0] || 'You',
       handRaised,
       emote: activeEmote,
     });
-  }, [handRaised, activeEmote, studentUserId, studentName]);
+  }, [handRaised, activeEmote, studentUserId, studentName, readOnly]);
 
-  // Vanilla Three.js Classroom + GLSL Lighting Shaders
+  // Vanilla Three.js Studio Classroom (Webbo3 3D Studio Layout + GLSL Aura + Portrait Sprites)
   useEffect(() => {
     if (viewDim !== '3d') return;
     const container = containerRef.current;
@@ -314,77 +507,105 @@ export function PodClassroom3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#091326');
+    scene.background = new THREE.Color('#071022');
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 80);
-    camera.position.set(0, 4.6, 8.8);
-    camera.lookAt(0, 1.3, -1.6);
+    camera.position.set(0, 4.7, 8.9);
+    camera.lookAt(0, 1.45, -1.6);
 
-    const ambient = new THREE.AmbientLight('#E2E8F0', 1.45);
-    const keyLight = new THREE.DirectionalLight('#FFF7D6', 1.65);
+    const ambient = new THREE.AmbientLight('#E2E8F0', 1.55);
+    const keyLight = new THREE.DirectionalLight('#FFF7D6', 1.6);
     keyLight.position.set(4, 9, 6);
-    const fillLight = new THREE.PointLight('#38BDF8', 1.2, 18);
-    fillLight.position.set(-4, 3.5, 1);
-    scene.add(ambient, keyLight, fillLight);
+    const blueFill = new THREE.PointLight('#38BDF8', 1.25, 18);
+    blueFill.position.set(0, 4.4, -2.5);
+    scene.add(ambient, keyLight, blueFill);
 
-    // GLSL Ambient Carpet Aura Shader (lightweight WebGL floor trim glow)
-    const shaderUniforms = {
+    // GLSL Neon Floor Ring Aura Shader
+    const ringUniforms = {
       uTime: { value: 0 },
-      uPrimary: { value: new THREE.Color('#1346B5') },
-      uAccent: { value: new THREE.Color('#F5C518') },
+      uColor: { value: new THREE.Color('#34D399') },
     };
-
-    const glslCarpetMat = new THREE.ShaderMaterial({
-      uniforms: shaderUniforms,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: ringUniforms,
+      transparent: true,
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `
         uniform float uTime;
-        uniform vec3 uPrimary;
-        uniform vec3 uAccent;
+        uniform vec3 uColor;
         varying vec2 vUv;
-        void main() {
-          float edge = smoothstep(0.42, 0.495, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)));
-          float pulse = 0.55 + 0.45 * sin(uTime * 1.8 + vUv.x * 6.0);
-          vec3 col = mix(uPrimary, uAccent, edge * 0.45 * pulse);
-          gl_FragColor = vec4(col, 1.0);
+        void main(){
+          float d = length(vUv - 0.5) * 2.0;
+          float ring = smoothstep(0.62, 0.72, d) * (1.0 - smoothstep(0.84, 0.96, d));
+          float pulse = 0.65 + 0.35 * sin(uTime * 3.0);
+          gl_FragColor = vec4(uColor, ring * 0.9 * pulse);
         }
       `,
     });
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 12),
-      new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.9 })
+    // Wood/Dark Slate Perimeter Floor
+    const outerFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(17, 13),
+      new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.88 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
+    outerFloor.rotation.x = -Math.PI / 2;
+    scene.add(outerFloor);
 
-    const carpet = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.04, 6.8), glslCarpetMat);
-    carpet.position.set(0, 0.02, 0.5);
+    // Royal-Blue Printed Pod Carpet ("EDVOURA POD")
+    const carpetTex = createCarpetFloorTexture(mode === '1on1' ? '1-ON-1 STUDIO' : podName);
+    const carpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.4, 7.2),
+      new THREE.MeshBasicMaterial({ map: carpetTex })
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.set(0, 0.02, 0.7);
     scene.add(carpet);
 
-    // Front Classroom Wall & Window Towers
+    // Architectural Back Wall + Left & Right Skyscraper Cityscape Glass Walls
     const backWall = new THREE.Mesh(
-      new THREE.BoxGeometry(15, 5.2, 0.3),
-      new THREE.MeshStandardMaterial({ color: '#0F1B33', roughness: 0.78 })
+      new THREE.BoxGeometry(16.6, 5.6, 0.35),
+      new THREE.MeshStandardMaterial({ color: '#0C1830', roughness: 0.78 })
     );
-    backWall.position.set(0, 2.6, -3.5);
+    backWall.position.set(0, 2.8, -3.7);
     scene.add(backWall);
 
-    // Stage Podium
-    const stage = new THREE.Mesh(
-      new THREE.BoxGeometry(8.6, 0.25, 1.8),
-      new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.6 })
+    const skylineTex = createSkylineGlassTexture();
+    const skylineMat = new THREE.MeshBasicMaterial({ map: skylineTex });
+    const leftWindow = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 5.2), skylineMat);
+    leftWindow.position.set(-6.4, 2.6, 0.6);
+    leftWindow.rotation.y = Math.PI / 2;
+    const rightWindow = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 5.2), skylineMat);
+    rightWindow.position.set(6.4, 2.6, 0.6);
+    rightWindow.rotation.y = -Math.PI / 2;
+    scene.add(leftWindow, rightWindow);
+
+    // Top Neon Ceiling Marquee Banner + Twin Indoor Stage Plants
+    const marqueeTex = createNeonMarqueeTexture('BUILD · LEARN · COLLABORATE · GROW');
+    const marqueeMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.6, 0.65),
+      new THREE.MeshBasicMaterial({ map: marqueeTex })
     );
-    stage.position.set(0, 0.12, -2.1);
+    marqueeMesh.position.set(0, 4.35, -3.48);
+    scene.add(marqueeMesh);
+
+    const planterMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.7 });
+    const foliageMat = new THREE.MeshStandardMaterial({ color: '#16A34A', roughness: 0.75 });
+    for (const px of [-4.75, 4.75]) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.55, 12), planterMat);
+      pot.position.set(px, 0.28, -2.9);
+      const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), foliageMat);
+      leaves.position.set(px, 0.82, -2.9);
+      scene.add(pot, leaves);
+    }
+
+    // Elevated Front Stage Podium
+    const stage = new THREE.Mesh(
+      new THREE.BoxGeometry(9.2, 0.28, 2.1),
+      new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.58 })
+    );
+    stage.position.set(0, 0.14, -2.35);
     scene.add(stage);
 
-    // 3 Classroom Screens
+    // 3 Back Wall Display Monitors
     const texNext = createWallScreenTexture(
       'NEXT STEP',
       String(pendingTasks),
@@ -405,54 +626,78 @@ export function PodClassroom3D({
     );
 
     const screenSpecs = [
-      { x: -2.8, w: 2.1, h: 1.3, tex: texNext },
-      { x: 0, w: 2.7, h: 1.65, tex: texProg },
-      { x: 2.8, w: 2.1, h: 1.3, tex: texSubmit },
+      { x: -3.0, w: 2.25, h: 1.4, tex: texNext },
+      { x: 0, w: 2.9, h: 1.78, tex: texProg },
+      { x: 3.0, w: 2.25, h: 1.4, tex: texSubmit },
     ];
     for (const s of screenSpecs) {
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(s.w + 0.14, s.h + 0.14, 0.1),
+        new THREE.MeshStandardMaterial({ color: '#020617' })
+      );
+      frame.position.set(s.x, 2.55, -3.5);
       const monitor = new THREE.Mesh(
         new THREE.PlaneGeometry(s.w, s.h),
         new THREE.MeshBasicMaterial({ map: s.tex })
       );
-      monitor.position.set(s.x, 2.35, -3.32);
-      scene.add(monitor);
+      monitor.position.set(s.x, 2.55, -3.44);
+      scene.add(frame, monitor);
     }
 
-    // Tutor Avatar standing at stage front-left
+    const disposableSprites: Array<{ tex: THREE.Texture; mat: THREE.SpriteMaterial }> = [];
+
+    // Standing Tutor Edina (Stage Front Left) & AI Mentor (Stage Front Right) with Real Portrait Badges
     const tutorAvatar = buildHumanAvatarMesh({
-      shirtHex: '#0A2463',
-      hairHex: '#1E293B',
+      shirtHex: TUTOR_EDINA_AVATAR.shirtColor,
+      hairHex: TUTOR_EDINA_AVATAR.hairColor,
       isTutor: true,
     });
-    tutorAvatar.position.set(-4.35, 0.05, 1.3);
+    tutorAvatar.position.set(-4.65, 0.05, 1.35);
     tutorAvatar.rotation.y = 0.65;
     scene.add(tutorAvatar);
+    const edinaBadge = createSeatSprite({
+      name: 'Tutor Edina',
+      isTutor: true,
+      portraitSrc: TUTOR_EDINA_AVATAR.src,
+    });
+    edinaBadge.sprite.position.set(-4.65, 2.35, 1.35);
+    scene.add(edinaBadge.sprite);
+    disposableSprites.push({ tex: edinaBadge.tex, mat: edinaBadge.spriteMat });
 
-    // AI Assistant Tutor standing on stage front-right
+    const aiMentor = EDVOURA_AVATARS[5];
     const aiTutorAvatar = buildHumanAvatarMesh({
-      shirtHex: '#10B981',
-      hairHex: '#0F172A',
+      shirtHex: aiMentor.shirtColor,
+      hairHex: aiMentor.hairColor,
       isTutor: true,
     });
-    aiTutorAvatar.position.set(4.35, 0.05, 1.3);
+    aiTutorAvatar.position.set(4.65, 0.05, 1.35);
     aiTutorAvatar.rotation.y = -0.65;
     scene.add(aiTutorAvatar);
+    const aiBadge = createSeatSprite({
+      name: 'AI Tutor',
+      isTutor: true,
+      portraitSrc: aiMentor.src,
+    });
+    aiBadge.sprite.position.set(4.65, 2.35, 1.35);
+    scene.add(aiBadge.sprite);
+    disposableSprites.push({ tex: aiBadge.tex, mat: aiBadge.spriteMat });
 
-    // Desks + Seated Student Avatars
+    // Desks + Seated Student Avatars + Floating Portrait Medallion Sprites
     const deskPositions = [
-      { x: 0, z: 2.3 },
-      { x: -2.6, z: 2.0 },
-      { x: 2.6, z: 2.0 },
-      { x: -1.35, z: 0.45 },
-      { x: 1.35, z: 0.45 },
-      { x: -3.2, z: 0.25 },
-      { x: 3.2, z: 0.25 },
+      { x: 0, z: 2.35 },
+      { x: -2.65, z: 2.1 },
+      { x: 2.65, z: 2.1 },
+      { x: -1.45, z: 0.45 },
+      { x: 1.45, z: 0.45 },
+      { x: -3.25, z: 0.25 },
+      { x: 3.25, z: 0.25 },
       { x: 0, z: -0.7 },
     ];
 
     const avatarEntries: Array<{ userId: string; group: THREE.Group; baseY: number }> = [];
-    const deskMat = new THREE.MeshStandardMaterial({ color: '#9A5B2C', roughness: 0.65 });
-    const laptopMat = new THREE.MeshStandardMaterial({ color: '#CBD5E1', metalness: 0.4, roughness: 0.3 });
+    const deskMat = new THREE.MeshStandardMaterial({ color: '#9A5B2C', roughness: 0.62 });
+    const chairMat = new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.72 });
+    const laptopMat = new THREE.MeshStandardMaterial({ color: '#E2E8F0', metalness: 0.35, roughness: 0.32 });
 
     const currentSeats = seatsRef.current;
     currentSeats.forEach((seat, idx) => {
@@ -460,37 +705,59 @@ export function PodClassroom3D({
       const deskGroup = new THREE.Group();
       deskGroup.position.set(pos.x, 0, pos.z);
 
-      const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 0.62), deskMat);
-      tabletop.position.y = 0.68;
+      // Green illuminated selection ring under Self desk!
+      if (seat.isSelf) {
+        const ringMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), haloMat);
+        ringMesh.rotation.x = -Math.PI / 2;
+        ringMesh.position.set(0, 0.03, 0.12);
+        deskGroup.add(ringMesh);
+      }
+
+      const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 0.64), deskMat);
+      tabletop.position.y = 0.7;
       deskGroup.add(tabletop);
 
-      const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.66, 0.5), deskMat);
-      leg1.position.set(-0.48, 0.33, 0);
-      const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.66, 0.5), deskMat);
-      leg2.position.set(0.48, 0.33, 0);
+      const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.52), deskMat);
+      leg1.position.set(-0.5, 0.34, 0);
+      const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.52), deskMat);
+      leg2.position.set(0.5, 0.34, 0);
       deskGroup.add(leg1, leg2);
 
-      const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 0.26), laptopMat);
-      laptopBase.position.set(0, 0.74, 0.05);
-      const laptopLid = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.03), laptopMat);
-      laptopLid.position.set(0, 0.87, -0.07);
-      laptopLid.rotation.x = 0.18;
+      // Laptop on desk
+      const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.26), laptopMat);
+      laptopBase.position.set(0, 0.76, 0.06);
+      const laptopLid = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.26, 0.03), laptopMat);
+      laptopLid.position.set(0, 0.89, -0.06);
+      laptopLid.rotation.x = 0.2;
       deskGroup.add(laptopBase, laptopLid);
 
+      // Seat chair behind student
+      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.08), chairMat);
+      chairBack.position.set(0, 0.75, 0.58);
+      deskGroup.add(chairBack);
+
       const studentMesh = buildHumanAvatarMesh({
-        shirtHex: seat.shirtColor || SHIRT_PALETTE[idx % SHIRT_PALETTE.length],
+        shirtHex: seat.shirtColor || '#38BDF8',
         hairHex: seat.hairColor || '#1E293B',
       });
-      studentMesh.position.set(0, 0, 0.35);
+      studentMesh.position.set(0, 0, 0.34);
       studentMesh.rotation.y = Math.PI;
       deskGroup.add(studentMesh);
-      scene.add(deskGroup);
 
-      avatarEntries.push({
-        userId: seat.userId,
-        group: studentMesh,
-        baseY: 0,
+      // Crisp floating portrait medallion + name badge right above student head
+      const seatSprite = createSeatSprite({
+        name: seat.fullName,
+        isSelf: seat.isSelf,
+        handRaised: seat.handRaised,
+        emote: seat.emote,
+        portraitSrc: seat.portraitSrc || selfPortrait,
       });
+      seatSprite.sprite.position.set(0, 2.08, 0.34);
+      deskGroup.add(seatSprite.sprite);
+      disposableSprites.push({ tex: seatSprite.tex, mat: seatSprite.spriteMat });
+
+      scene.add(deskGroup);
+      avatarEntries.push({ userId: seat.userId, group: studentMesh, baseY: 0 });
     });
 
     const handleResize = () => {
@@ -504,29 +771,27 @@ export function PodClassroom3D({
     window.addEventListener('resize', handleResize);
 
     const clock = new THREE.Clock();
-    const targetCamPos = new THREE.Vector3(0, 4.6, 8.8);
-    const targetLook = new THREE.Vector3(0, 1.3, -1.6);
+    const targetCamPos = new THREE.Vector3(0, 4.7, 8.9);
+    const targetLook = new THREE.Vector3(0, 1.45, -1.6);
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
-      shaderUniforms.uTime.value = elapsed;
+      ringUniforms.uTime.value = elapsed;
 
       if (cameraAngleRef.current === 'above') {
-        targetCamPos.set(0, 10.5, 4.2);
-        targetLook.set(0, 0.4, 0.4);
+        targetCamPos.set(0, 10.8, 4.4);
+        targetLook.set(0, 0.5, 0.4);
       } else {
-        targetCamPos.set(0, 4.3, 8.6);
-        targetLook.set(0, 1.35, -1.5);
+        targetCamPos.set(0, 4.5, 8.8);
+        targetLook.set(0, 1.45, -1.6);
       }
       camera.position.lerp(targetCamPos, 0.08);
       camera.lookAt(targetLook);
 
-      // Gentle tutor animation
       tutorAvatar.position.y = 0.05 + Math.sin(elapsed * 2.1) * 0.03;
       aiTutorAvatar.position.y = 0.05 + Math.cos(elapsed * 2.1) * 0.03;
 
-      // Synced student avatars & raised-hand pose
       const liveList = seatsRef.current;
       avatarEntries.forEach((entry, idx) => {
         const seatState = liveList.find((s) => s.userId === entry.userId);
@@ -535,7 +800,7 @@ export function PodClassroom3D({
         if (rightArm) {
           const desiredZ = seatState?.handRaised ? -2.35 : 0;
           rightArm.rotation.z += (desiredZ - rightArm.rotation.z) * 0.16;
-          rightArm.position.y = seatState?.handRaised ? 1.1 : 0.78;
+          rightArm.position.y = seatState?.handRaised ? 1.12 : 0.8;
         }
       });
 
@@ -550,13 +815,33 @@ export function PodClassroom3D({
       texNext.dispose();
       texProg.dispose();
       texSubmit.dispose();
-      glslCarpetMat.dispose();
+      skylineTex.dispose();
+      carpetTex.dispose();
+      marqueeTex.dispose();
+      haloMat.dispose();
+      disposableSprites.forEach((d) => {
+        d.tex.dispose();
+        d.mat.dispose();
+      });
       renderer?.dispose();
     };
-  }, [viewDim, mode, progressPercent, pendingTasks, completedTasks, skillPoints, mergedSeats.length]);
+  }, [
+    viewDim,
+    mode,
+    podName,
+    progressPercent,
+    pendingTasks,
+    completedTasks,
+    skillPoints,
+    selfPortrait,
+    mergedSeats.length,
+    handRaised,
+    activeEmote,
+  ]);
 
   const sendChatMessage = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly) return;
     const trimmed = chatInput.trim();
     if (!trimmed) return;
     setChatInput('');
@@ -576,6 +861,7 @@ export function PodClassroom3D({
   };
 
   const askAiGroupTutor = async () => {
+    if (readOnly) return;
     setAiBusy(true);
     setQuizFeedback(null);
     try {
@@ -618,7 +904,7 @@ export function PodClassroom3D({
   };
 
   const handleAnswerAiTurn = async (choiceIdx: number) => {
-    if (!aiTutorTurn) return;
+    if (!aiTutorTurn || readOnly) return;
     if (choiceIdx === aiTutorTurn.correctIndex) {
       setQuizFeedback('Correct! +15 SP awarded to you & your Pod!');
       speakGuidanceText('Excellent answer! Fifteen skill points added to your Pod.');
@@ -662,7 +948,7 @@ export function PodClassroom3D({
           </div>
         </div>
 
-        {/* Right Controls: Progress % · [3D|2D] · AI Tutor · Full Room */}
+        {/* Right Controls: Progress % · [3D|2D] · Assembly/Pod · Full Room */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="hidden sm:flex items-center gap-2 mr-1">
             <div className="w-24 h-2 rounded-full bg-slate-200 overflow-hidden">
@@ -692,15 +978,21 @@ export function PodClassroom3D({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void askAiGroupTutor()}
-            disabled={aiBusy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 text-xs font-extrabold transition-colors disabled:opacity-60"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            {aiBusy ? 'Tutor Thinking...' : 'AI Group Lesson'}
-          </button>
+          {readOnly ? (
+            <span className="inline-flex items-center gap-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 px-3 py-1.5 text-xs font-extrabold">
+              <ShieldCheck className="w-3.5 h-3.5" /> View Only
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void askAiGroupTutor()}
+              disabled={aiBusy}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 text-xs font-extrabold transition-colors disabled:opacity-60"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {aiBusy ? 'Tutor Thinking...' : 'AI Group Lesson'}
+            </button>
+          )}
 
           <button
             type="button"
@@ -714,11 +1006,11 @@ export function PodClassroom3D({
       </div>
 
       {/* Main 3D / 2D Stage */}
-      <div className={`relative w-full ${fullscreen ? 'flex-1 min-h-[420px]' : 'h-[360px] sm:h-[400px]'} bg-[#091326]`}>
+      <div className={`relative w-full ${fullscreen ? 'flex-1 min-h-[440px]' : 'h-[390px] sm:h-[430px]'} bg-[#071022]`}>
         {viewDim === '3d' ? (
           <div ref={containerRef} className="w-full h-full" />
         ) : (
-          /* Lightweight 2D Interactive Room View (non-WebGL & battery friendly) */
+          /* Crisp 2D Classroom View using ALL selected Real Portrait Avatars */
           <div className="w-full h-full bg-gradient-to-b from-[#0C1B36] to-[#081224] p-5 flex flex-col justify-between">
             <div className="grid grid-cols-3 gap-3 max-w-xl mx-auto w-full">
               <div className="rounded-lg border-2 border-sky-400 bg-navy/80 p-2 text-center">
@@ -740,17 +1032,22 @@ export function PodClassroom3D({
                 {mergedSeats.map((seat) => (
                   <div
                     key={seat.userId}
-                    className={`rounded-xl border p-2.5 text-center ${
+                    className={`rounded-xl border p-2.5 flex flex-col items-center text-center ${
                       seat.isSelf
                         ? 'bg-sky-500/20 border-yellow text-white'
                         : 'bg-slate-900/70 border-slate-700 text-slate-200'
                     }`}
                   >
-                    <div className="text-lg mb-0.5">
-                      {seat.handRaised ? '✋ ' : ''}
-                      {seat.emote || '🧑🏽‍🎓'}
+                    <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-yellow mb-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={seat.portraitSrc || selfPortrait}
+                        alt={seat.fullName}
+                        className="w-full h-full object-cover object-top"
+                      />
                     </div>
-                    <div className="text-xs font-extrabold truncate">
+                    <div className="text-xs font-extrabold truncate max-w-full">
+                      {seat.handRaised ? '✋ ' : ''}
                       {seat.fullName} {seat.isSelf ? '(YOU)' : ''}
                     </div>
                   </div>
@@ -760,12 +1057,12 @@ export function PodClassroom3D({
           </div>
         )}
 
-        {/* Left Hanging POD LEAGUE Banner (Webbo3 match) */}
+        {/* Left Hanging POD LEAGUE Banner */}
         <div className="hidden sm:block absolute top-3 left-3 z-10 w-36 rounded-xl border-2 border-yellow/80 bg-[#0A1833]/95 p-2.5 text-center shadow-xl">
           <div className="text-[9px] font-black uppercase tracking-widest text-yellow mb-1 flex items-center justify-center gap-1">
             <Award className="w-3 h-3" /> POD LEAGUE
           </div>
-          <div className="text-[10px] font-bold text-slate-300">
+          <div className="text-[10px] font-bold text-slate-300 truncate">
             {topLeaderboardPod ? topLeaderboardPod.podName : podName}
           </div>
           <div className="text-lg font-black text-white leading-tight mt-0.5">
@@ -777,9 +1074,27 @@ export function PodClassroom3D({
           </div>
         </div>
 
+        {/* Right Top Pod Community / Study Hall Callout Card */}
+        {!readOnly && (
+          <Link
+            href="/dash/student/games/rooms"
+            className="hidden md:flex absolute top-3 right-3 z-10 flex-col rounded-xl border-2 border-emerald-400 bg-emerald-600/95 hover:bg-emerald-600 px-3.5 py-2 text-white shadow-xl transition-transform hover:-translate-y-0.5 max-w-[175px]"
+          >
+            <span className="text-[9px] font-black uppercase tracking-wider text-emerald-100">
+              {mode === '1on1' ? 'FOCUS ROOM' : 'POD COMMUNITY'}
+            </span>
+            <span className="text-xs font-extrabold leading-tight mt-0.5">
+              Enter Peer Study &amp; Quiz Rooms
+            </span>
+            <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-black text-yellow">
+              Tap to join <ArrowRight className="w-3 h-3" />
+            </span>
+          </Link>
+        )}
+
         {/* Top Center Tasks / Who is here & Room / From above pills */}
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center justify-center gap-2">
-          <div className="inline-flex rounded-full bg-dark/80 border border-white/15 p-0.5 backdrop-blur-sm">
+          <div className="inline-flex rounded-full bg-dark/80 border border-white/15 p-0.5">
             <button
               type="button"
               onClick={() => setOverlayTab('tasks')}
@@ -824,7 +1139,7 @@ export function PodClassroom3D({
           )}
         </div>
 
-        {/* Dynamic Sub-HUD strip below top pills */}
+        {/* Dynamic Sub-HUD Strip */}
         <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 pointer-events-none">
           {overlayTab === 'tasks' ? (
             <>
@@ -842,35 +1157,37 @@ export function PodClassroom3D({
           )}
         </div>
 
-        {/* Bottom-Left Hand Raise + Quick Emotes + Learner Status Badge */}
-        <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setHandRaised((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold border transition-all ${
-              handRaised
-                ? 'bg-yellow text-navy border-dark shadow'
-                : 'bg-dark/85 text-white border-white/20 hover:bg-dark'
-            }`}
-          >
-            <Hand className="w-3.5 h-3.5" /> {handRaised ? 'Hand Raised' : 'Raise Hand'}
-          </button>
-
-          {(['👏', '💡', '🔥'] as const).map((emoji) => (
+        {/* Bottom-Left Hand Raise + Quick Emotes (Hidden in Parent View-Only Mode) */}
+        {!readOnly && (
+          <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5">
             <button
-              key={emoji}
               type="button"
-              onClick={() => {
-                setActiveEmote(emoji);
-                setTimeout(() => setActiveEmote(null), 3500);
-              }}
-              className="w-8 h-8 rounded-full bg-dark/85 hover:bg-dark border border-white/20 text-sm flex items-center justify-center"
-              title="Send classroom reaction"
+              onClick={() => setHandRaised((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold border transition-all ${
+                handRaised
+                  ? 'bg-yellow text-navy border-dark shadow'
+                  : 'bg-dark/85 text-white border-white/20 hover:bg-dark'
+              }`}
             >
-              {emoji}
+              <Hand className="w-3.5 h-3.5" /> {handRaised ? 'Hand Raised' : 'Raise Hand'}
             </button>
-          ))}
-        </div>
+
+            {(['👏', '💡', '🔥'] as const).map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  setActiveEmote(emoji);
+                  setTimeout(() => setActiveEmote(null), 3500);
+                }}
+                className="w-8 h-8 rounded-full bg-dark/85 hover:bg-dark border border-white/20 text-sm flex items-center justify-center"
+                title="Send classroom reaction"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Bottom-Right Live Class Chat Pill */}
         <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end">
@@ -892,21 +1209,27 @@ export function PodClassroom3D({
                   </div>
                 ))}
               </div>
-              <form onSubmit={sendChatMessage} className="p-2 border-t border-slate-200 flex gap-1.5">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Say hi to your pod..."
-                  className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-navy"
-                />
-                <button
-                  type="submit"
-                  className="rounded-lg bg-navy text-yellow px-2.5 py-1.5 flex items-center justify-center"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </form>
+              {readOnly ? (
+                <div className="p-2.5 border-t border-slate-200 bg-amber-50 text-[11px] font-bold text-amber-950 text-center">
+                  Read-only Guardian View (Student signs in to chat)
+                </div>
+              ) : (
+                <form onSubmit={sendChatMessage} className="p-2 border-t border-slate-200 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="Say hi to your pod..."
+                    className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-navy"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-navy text-yellow px-2.5 py-1.5 flex items-center justify-center"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              )}
             </div>
           )}
 
@@ -925,15 +1248,25 @@ export function PodClassroom3D({
       </div>
 
       {/* Synchronized AI Group Tutor Interactive Prompt Strip */}
-      {aiTutorTurn && (
+      {aiTutorTurn && !readOnly && (
         <div className="border-t-2 border-emerald-200 bg-emerald-50/90 p-4 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                <Sparkles className="w-3 h-3" /> Synchronized AI Group Tutor
-              </span>
-              <p className="text-xs text-emerald-950 font-semibold mt-1">{aiTutorTurn.explanation}</p>
-              <p className="text-sm font-black text-navy mt-1">{aiTutorTurn.question}</p>
+            <div className="flex items-start gap-2.5">
+              <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-navy shrink-0 mt-0.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={TUTOR_EDINA_AVATAR.src}
+                  alt="Tutor Edina"
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                  <Sparkles className="w-3 h-3" /> Tutor Edina · Synchronized Group Lesson
+                </span>
+                <p className="text-xs text-emerald-950 font-semibold mt-1">{aiTutorTurn.explanation}</p>
+                <p className="text-sm font-black text-navy mt-1">{aiTutorTurn.question}</p>
+              </div>
             </div>
             <button
               type="button"

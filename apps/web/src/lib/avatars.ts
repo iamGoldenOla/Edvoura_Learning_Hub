@@ -1,0 +1,104 @@
+export interface EdvouraAvatarOption {
+  id: string;
+  label: string;
+  src: string;
+  shirtColor: string;
+  hairColor: string;
+  roleTag?: string;
+}
+
+export const TUTOR_EDINA_AVATAR: EdvouraAvatarOption = {
+  id: 'tutor-edina',
+  label: 'Tutor Edina',
+  src: '/images/avatars/tutor-edina.jpg',
+  shirtColor: '#EA580C',
+  hairColor: '#1E1B18',
+  roleTag: 'Student Advisor & Faculty Guide',
+};
+
+export const EDVOURA_AVATARS: EdvouraAvatarOption[] = [
+  TUTOR_EDINA_AVATAR,
+  {
+    id: 'avatar-female-glasses',
+    label: 'Zara (Blue Headband)',
+    src: '/images/avatars/avatar-female-glasses.jpg',
+    shirtColor: '#1D4ED8',
+    hairColor: '#0F172A',
+  },
+  {
+    id: 'avatar-male-glasses',
+    label: 'Daniel (Suspenders)',
+    src: '/images/avatars/avatar-male-glasses.jpg',
+    shirtColor: '#FB923C',
+    hairColor: '#1E1B18',
+  },
+  {
+    id: 'avatar-male-hoodie',
+    label: 'Tomiwa (Blonde Curl)',
+    src: '/images/avatars/avatar-male-hoodie.jpg',
+    shirtColor: '#1E293B',
+    hairColor: '#EAB308',
+  },
+  {
+    id: 'avatar-boy-curly',
+    label: 'Leo (Classic Hoodie)',
+    src: '/images/avatars/avatar-boy-curly.jpg',
+    shirtColor: '#0F172A',
+    hairColor: '#451A03',
+  },
+  {
+    id: 'avatar-mentor-tech',
+    label: 'Kola (Tech Scholar)',
+    src: '/images/avatars/avatar-mentor-tech.jpg',
+    shirtColor: '#0284C7',
+    hairColor: '#111827',
+  },
+  {
+    id: 'avatar-girl-library',
+    label: 'Amara (Library Scholar)',
+    src: '/images/avatars/avatar-girl-library.jpg',
+    shirtColor: '#78350F',
+    hairColor: '#27170E',
+  },
+  {
+    id: 'avatar-woman-red-glasses',
+    label: 'Chidinma (Ruby Glasses)',
+    src: '/images/avatars/avatar-woman-red-glasses.jpg',
+    shirtColor: '#B91C1C',
+    hairColor: '#0F172A',
+  },
+  {
+    id: 'avatar-woman-afro-pearls',
+    label: 'Adanna (Afro Crown)',
+    src: '/images/avatars/avatar-woman-afro-pearls.jpg',
+    shirtColor: '#D6D3D1',
+    hairColor: '#09090B',
+  },
+  {
+    id: 'avatar-woman-white',
+    label: 'Maya (Bright Tee)',
+    src: '/images/avatars/avatar-woman-white.jpg',
+    shirtColor: '#F8FAFC',
+    hairColor: '#18181B',
+  },
+  {
+    id: 'avatar-woman-scarf',
+    label: 'Ngozi (Cozy Scarf)',
+    src: '/images/avatars/avatar-woman-scarf.jpg',
+    shirtColor: '#475569',
+    hairColor: '#18181B',
+  },
+];
+
+export function getAvatarOptionBySrcOrId(value?: string | null): EdvouraAvatarOption | null {
+  if (!value) return null;
+  return EDVOURA_AVATARS.find((item) => item.id === value || item.src === value) ?? null;
+}
+
+export function getDefaultAvatar(role: string, name?: string | null): EdvouraAvatarOption {
+  const clean = (name || 'Edvoura').trim();
+  const hash = clean.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  if (role === 'tutor') return EDVOURA_AVATARS[hash % 2 === 0 ? 0 : 5];
+  if (role === 'parent') return EDVOURA_AVATARS[8 + (hash % 3)];
+  return EDVOURA_AVATARS[1 + (hash % (EDVOURA_AVATARS.length - 1))];
+}

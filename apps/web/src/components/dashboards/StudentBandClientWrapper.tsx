@@ -90,11 +90,13 @@ export default function StudentBandClientWrapper({
   billingSummary,
   feedCounts = {},
   classFormat = 'both',
+  readOnlyPreview = false,
 }: {
   dashboard: StudentDashboardData;
   billingSummary: BillingSummary;
   feedCounts?: Record<string, number>;
   classFormat?: ClassFormatPreference;
+  readOnlyPreview?: boolean;
 }) {
   const { band } = useBand();
   const copy = bandCopy[band];
@@ -1058,6 +1060,10 @@ export default function StudentBandClientWrapper({
             gradeLabel={`${dashboard.profile.gradeLevelName} · ${copy.label}`}
             studentUserId={dashboard.profile.userId}
             studentName={firstName}
+            studentAvatarSrc={
+              ((dashboard.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc ||
+                (dashboard.profile.avatarPath?.startsWith('/') ? dashboard.profile.avatarPath : undefined))
+            }
             progressPercent={podProgressPercent}
             pendingTasks={dashboard.stats.pendingAssignments}
             completedTasks={doneTasks}
@@ -1070,10 +1076,12 @@ export default function StudentBandClientWrapper({
                 pointsContributed: m.pointsContributed,
                 shirtColor: m.avatarConfig?.shirtColor,
                 hairColor: m.avatarConfig?.hairColor,
+                portraitSrc: (m.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc,
               }))
             }
             topLeaderboardPod={dashboard.podLeaderboard?.[0] ?? null}
-            onSkillPointsChange={setLiveSkillPoints}
+            onSkillPointsChange={readOnlyPreview ? undefined : setLiveSkillPoints}
+            readOnly={readOnlyPreview}
           />
         </div>
 

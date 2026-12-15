@@ -11,6 +11,8 @@ import {
   Video, Volume2, Phone, Sparkles
 } from 'lucide-react';
 import { UniqueCodeVerificationGate } from '@/components/ui/UniqueCodeVerificationGate';
+import { AvatarPickerGrid } from '@/components/ui/AvatarPickerGrid';
+import { EDVOURA_AVATARS } from '@/lib/avatars';
 import { speakGuidanceText } from '@/lib/voice/speak';
 import {
   CLASS_FORMAT_OPTIONS,
@@ -127,6 +129,7 @@ function SignupPageContent() {
   const [tutorType, setTutorType] = useState<'class_teacher' | 'subject_teacher' | 'both'>('class_teacher');
   const [tutorGrade, setTutorGrade] = useState<string>('grade_1');
   const [tutorSubjects, setTutorSubjects] = useState<string>('Mathematics, English Studies');
+  const [selectedAvatar, setSelectedAvatar] = useState(EDVOURA_AVATARS[1]);
   const [state, formAction, isPending] = useActionState(signup, null);
 
   const canProceedStep1 = selectedRole !== '' && selectedRole !== 'admin' && selectedTrack !== '';
@@ -615,6 +618,8 @@ function SignupPageContent() {
                 <input type="hidden" name="tutorType" value={tutorType} />
                 <input type="hidden" name="tutorGrade" value={tutorGrade} />
                 <input type="hidden" name="tutorSubjects" value={tutorSubjects} />
+                <input type="hidden" name="avatarPath" value={selectedAvatar.src} />
+                <input type="hidden" name="avatarConfigJson" value={JSON.stringify({ shirtColor: selectedAvatar.shirtColor, hairColor: selectedAvatar.hairColor, portraitSrc: selectedAvatar.src })} />
                 <input type="hidden" name="redirectTo" value={next} />
 
                 {/* Student: Grade selector + Exam Prep Pod choice */}
@@ -664,6 +669,12 @@ function SignupPageContent() {
                         Grades 1-3 = Explorer, 4-6 = Builder, 7-12 = Achiever.
                       </p>
                     </div>
+                    <AvatarPickerGrid
+                      selectedSrc={selectedAvatar.src}
+                      onSelect={setSelectedAvatar}
+                      title="Pick Your Classroom Avatar"
+                      subtitle="Your avatar sits at your 3D desk and appears beside your name in peer Pods."
+                    />
                   </div>
                 )}
 
