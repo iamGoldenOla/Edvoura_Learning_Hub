@@ -239,14 +239,7 @@ export default function SchoolSheets() {
   const lastChapterRef = useRef(0);
   const lastHideDotsRef = useRef(false);
 
-  // Smart auto-minimize: let parents read the Welcome dock for ~7s after reveal, then tuck into a compact pill so the autonomous campus tour shines unobstructed
-  useEffect(() => {
-    if (!curtainOpen || reducedMotion) return;
-    const t = window.setTimeout(() => {
-      setWelcomeCollapsed(true);
-    }, 7000);
-    return () => window.clearTimeout(t);
-  }, [curtainOpen, reducedMotion]);
+  // Keep the Welcome dock persistently visible until the visitor manually minimizes it or toggles Hide Cards.
 
   const [mount3D, setMount3D] = useState(false);
 
@@ -797,7 +790,7 @@ export default function SchoolSheets() {
         {/* SECTION A — ARRIVAL AT EDVOURA (Smart Auto-Minimize Dock: full on entry, tucks into sleek pill when touring) */}
         <section
           id="arrival"
-          className="min-h-screen flex items-end pt-24 pb-20 sm:pb-24 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-screen flex items-end pt-24 pb-20 sm:pb-24 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           {welcomeCollapsed && !focusedComplexId ? (
             <div
@@ -821,7 +814,7 @@ export default function SchoolSheets() {
             </div>
           ) : (
             <div
-              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[365px] rounded-[24px] p-5`}
+              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[355px] rounded-[22px] p-4 sm:p-5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <Eyebrow label="Online Learning · All Ages" />
@@ -863,7 +856,7 @@ export default function SchoolSheets() {
         {/* SECTION B — DISCOVER THE MASTER-PLANNED SCHOOL COMPLEXES */}
         <section
           id="discover"
-          className="min-h-[90vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-[90vh] flex items-end lg:items-center py-14 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[430px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="School Buildings & Programs" />
@@ -904,7 +897,7 @@ export default function SchoolSheets() {
         {/* SECTION C — EXPLORE GRADES 1–12 & STUDENT STUDY NEIGHBORHOOD */}
         <section
           id="grades"
-          className="min-h-[94vh] flex items-end lg:items-center py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-[94vh] flex items-end lg:items-center py-14 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[500px] rounded-[26px] p-5 sm:p-6`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -1032,7 +1025,7 @@ export default function SchoolSheets() {
         {/* SECTION D — ACADEMIC COMPLEXES & SHARED FACILITIES */}
         <section
           id="facilities"
-          className="min-h-[92vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-[92vh] flex items-end lg:items-center py-14 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[470px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="Academic Halls & Student Life" />
@@ -1108,7 +1101,7 @@ export default function SchoolSheets() {
         {/* SECTION E — STAFF QUARTERS & FACULTY */}
         <section
           id="community"
-          className="min-h-[90vh] flex items-end lg:items-center py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-[90vh] flex items-end lg:items-center py-14 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[430px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="Staff Quarters & Teaching Faculty" />
@@ -1160,7 +1153,7 @@ export default function SchoolSheets() {
         {/* SECTION F — DISCOVER EDVOURA'S SERVICES */}
         <section
           id="services"
-          className="min-h-[90vh] flex items-end lg:items-center lg:justify-end py-14 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-[90vh] flex items-end lg:items-center py-14 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[430px] rounded-[26px] p-5 sm:p-6`}>
             <Eyebrow label="Academic & Adult Programs" />
@@ -1216,7 +1209,7 @@ export default function SchoolSheets() {
         {/* SECTION G — JOIN THE SCHOOL AT THE GOLDEN-HOUR GATES */}
         <section
           id="join"
-          className="min-h-[94vh] flex items-end lg:items-center py-14 pb-20 px-3.5 sm:px-8 max-w-[1340px] mx-auto"
+          className="min-h-[94vh] flex items-end lg:items-center py-14 pb-20 px-1.5 sm:px-2.5 lg:px-3 w-full"
         >
           <div className={`${uiVisible && !pureView ? 'pointer-events-auto' : 'pointer-events-none'} campus-glass-card w-full max-w-[490px] rounded-[28px] p-6 sm:p-7 border-[#F5C518]/50`}>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full backdrop-blur-md bg-[#F5C518]/20 border border-[#F5C518]/50 text-[#F5C518] font-heading font-black text-[10px] uppercase tracking-wider mb-3">

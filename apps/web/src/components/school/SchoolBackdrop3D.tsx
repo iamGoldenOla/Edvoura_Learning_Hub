@@ -1715,57 +1715,83 @@ export default function SchoolBackdrop3D({
     totemGroup.add(totemFront, totemBack);
     scene.add(totemGroup);
 
-    // Tutor Edina Admissions Advert Billboard at Main Gate Plaza (-7.4, 0, 35.0) + Quad Screen (-5.5, 0, 2.0)
+    // Pronounced Webbo3-Style Tutor Edina Outdoor Billboards at Main Gate Plaza (-7.4, 36.5) + Quad Center (-5.5, 2.0)
     const buildEdinaBillboard = (bx: number, bz: number, ry: number, scaleScalar: number, headlineTop: string, headlineGold: string, subLine: string, pillText: string) => {
       const grp = new THREE.Group();
       grp.position.set(bx, 0, bz);
       grp.rotation.y = ry;
       grp.scale.setScalar(scaleScalar);
-      makeMesh(grp, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(-1.7, 1.1, 0);
-      makeMesh(grp, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(1.7, 1.1, 0);
-      makeMesh(grp, new THREE.BoxGeometry(4.8, 2.8, 0.26), darkSteelMat).position.set(0, 3.05, 0);
+      // Architectural plinth & twin heavy steel support columns
+      makeMesh(grp, new THREE.BoxGeometry(5.6, 0.32, 1.15), warmStoneMat).position.set(0, 0.16, 0);
+      makeMesh(grp, new THREE.BoxGeometry(5.3, 0.16, 0.92), goldMat).position.set(0, 0.36, 0);
+      makeMesh(grp, new THREE.CylinderGeometry(0.18, 0.24, 2.5, 10), darkSteelMat).position.set(-1.95, 1.55, 0);
+      makeMesh(grp, new THREE.CylinderGeometry(0.18, 0.24, 2.5, 10), darkSteelMat).position.set(1.95, 1.55, 0);
+      // Gold-trimmed illuminated cabinet & housing
+      makeMesh(grp, new THREE.BoxGeometry(5.5, 3.25, 0.34), goldMat).position.set(0, 3.75, 0);
+      makeMesh(grp, new THREE.BoxGeometry(5.22, 2.98, 0.38), darkSteelMat).position.set(0, 3.75, 0);
+      makeMesh(grp, new THREE.BoxGeometry(5.5, 0.22, 0.56), goldMat).position.set(0, 5.44, 0);
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 288;
+      canvas.width = 768;
+      canvas.height = 432;
       const ctx = canvas.getContext('2d');
       const tex = track(new THREE.CanvasTexture(canvas));
       tex.colorSpace = THREE.SRGBColorSpace;
       const drawFace = (portraitImg?: HTMLImageElement) => {
         if (!ctx) return;
-        const g = ctx.createLinearGradient(0, 0, 512, 288);
-        g.addColorStop(0, '#0A1628');
-        g.addColorStop(1, '#1E3A8A');
+        const g = ctx.createLinearGradient(0, 0, 768, 432);
+        g.addColorStop(0, '#071022');
+        g.addColorStop(0.55, '#0F2557');
+        g.addColorStop(1, '#1E40AF');
         ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 512, 288);
+        ctx.fillRect(0, 0, 768, 432);
+        // Bright gold top banner & accent frame
         ctx.fillStyle = '#F5C518';
-        ctx.fillRect(0, 0, 512, 16);
-        ctx.fillStyle = '#15803D';
+        ctx.fillRect(0, 0, 768, 22);
+        ctx.fillRect(0, 416, 768, 16);
+        // Right showcase glow behind Tutor Edina portrait
+        const rad = ctx.createRadialGradient(596, 218, 24, 596, 218, 170);
+        rad.addColorStop(0, 'rgba(245,197,24,0.45)');
+        rad.addColorStop(1, 'rgba(245,197,24,0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(420, 30, 340, 370);
+        // Status pill
+        ctx.fillStyle = '#16A34A';
         ctx.beginPath();
-        ctx.roundRect(24, 34, 148, 30, 8);
+        ctx.roundRect(34, 46, 228, 44, 12);
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '900 14px system-ui, sans-serif';
-        ctx.fillText(pillText, 34, 54);
+        ctx.font = '900 21px system-ui, sans-serif';
+        ctx.fillText(pillText, 50, 75);
+        // Bold Tutor Edina headline
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '900 30px system-ui, sans-serif';
-        ctx.fillText(headlineTop, 24, 114);
+        ctx.font = '900 44px system-ui, sans-serif';
+        ctx.fillText(headlineTop, 34, 158);
         ctx.fillStyle = '#F5C518';
-        ctx.fillText(headlineGold, 24, 154);
-        ctx.fillStyle = '#CBD5E1';
-        ctx.font = '700 17px system-ui, sans-serif';
-        ctx.fillText(subLine, 24, 212);
+        ctx.font = '900 48px system-ui, sans-serif';
+        ctx.fillText(headlineGold, 34, 218);
+        // Subtitle pill bar
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.beginPath();
+        ctx.roundRect(34, 256, 396, 62, 12);
+        ctx.fill();
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = '800 21px system-ui, sans-serif';
+        ctx.fillText(subLine, 48, 294);
+        ctx.fillStyle = '#F5C518';
+        ctx.font = '900 20px system-ui, sans-serif';
+        ctx.fillText('EDVOURA · TUTOR EDINA LIVE', 34, 370);
         if (portraitImg) {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(412, 148, 72, 0, Math.PI * 2);
+          ctx.arc(598, 216, 122, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
-          ctx.drawImage(portraitImg, 340, 76, 144, 144);
+          ctx.drawImage(portraitImg, 476, 94, 244, 244);
           ctx.restore();
           ctx.strokeStyle = '#F5C518';
-          ctx.lineWidth = 6;
+          ctx.lineWidth = 10;
           ctx.beginPath();
-          ctx.arc(412, 148, 72, 0, Math.PI * 2);
+          ctx.arc(598, 216, 122, 0, Math.PI * 2);
           ctx.stroke();
         }
         tex.needsUpdate = true;
@@ -1775,32 +1801,32 @@ export default function SchoolBackdrop3D({
       img.onload = () => drawFace(img);
       img.src = '/images/avatars/tutor-edina.jpg';
       const faceMat = track(new THREE.MeshBasicMaterial({ map: tex }));
-      const front = new THREE.Mesh(track(new THREE.PlaneGeometry(4.45, 2.48)), faceMat);
-      front.position.set(0, 3.05, 0.14);
-      const back = new THREE.Mesh(track(new THREE.PlaneGeometry(4.45, 2.48)), faceMat);
-      back.position.set(0, 3.05, -0.14);
+      const front = new THREE.Mesh(track(new THREE.PlaneGeometry(5.04, 2.82)), faceMat);
+      front.position.set(0, 3.75, 0.21);
+      const back = new THREE.Mesh(track(new THREE.PlaneGeometry(5.04, 2.82)), faceMat);
+      back.position.set(0, 3.75, -0.21);
       back.rotation.y = Math.PI;
       grp.add(front, back);
       scene.add(grp);
     };
     buildEdinaBillboard(
-      -7.4,
+      -7.8,
       36.5,
-      0.16,
-      1.24,
+      0.18,
+      1.68,
       'Learn Live With',
       'Tutor Edina Today!',
-      'Grades 1–12 · Book Free 1-on-1 & Pod Trial',
+      'Grades 1–12 · 1-on-1 & Pod Trials',
       'ADMISSIONS OPEN',
     );
     buildEdinaBillboard(
-      -5.5,
-      2.0,
+      -5.8,
+      2.2,
       Math.PI / 5,
-      0.95,
+      1.38,
       'Good morning,',
       'Edvoura Scholars!',
-      'Tutor Edina · Live Classroom Studio',
+      'Tutor Edina · Live Studio',
       'LIVE CLASSROOM',
     );
 

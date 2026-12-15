@@ -180,7 +180,7 @@ export default function Navbar() {
                       <Link
                         href="/services"
                         onClick={() => setServicesOpen(false)}
-                        className="flex items-center text-[11px] font-bold uppercase tracking-[0.16em] text-white/70 transition-colors duration-200 hover:text-yellow xl:text-xs py-1"
+                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.14em] text-white/85 transition-colors duration-200 hover:text-yellow xl:text-sm py-1"
                       >
                         {link.label}
                       </Link>
@@ -241,7 +241,7 @@ export default function Navbar() {
                       <Link
                         href="/blog"
                         onClick={() => setBlogOpen(false)}
-                        className="flex items-center text-[11px] font-bold uppercase tracking-[0.16em] text-white/70 transition-colors duration-200 hover:text-yellow xl:text-xs py-1"
+                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.14em] text-white/85 transition-colors duration-200 hover:text-yellow xl:text-sm py-1"
                       >
                         {link.label}
                       </Link>
@@ -295,7 +295,7 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70 transition-colors duration-200 hover:text-yellow xl:text-xs"
+                    className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-white/85 transition-colors duration-200 hover:text-yellow xl:text-sm"
                   >
                     {link.label}
                   </Link>
@@ -308,14 +308,14 @@ export default function Navbar() {
                 <>
                   <Link
                     href="/dash"
-                    className="whitespace-nowrap px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white transition-colors hover:text-yellow"
+                    className="whitespace-nowrap px-3 py-2 text-xs xl:text-[13px] font-black uppercase tracking-[0.14em] text-white transition-colors hover:text-yellow"
                   >
                     Dashboard
                   </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="rounded-lg border-2 border-white/20 px-4 py-2 text-[10px] font-heading font-black uppercase tracking-widest text-white transition-all hover:border-yellow hover:text-yellow"
+                    className="rounded-lg border-2 border-white/20 px-4 py-2 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] text-white transition-all hover:border-yellow hover:text-yellow"
                   >
                     Sign Out
                   </button>
@@ -326,7 +326,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={() => setSignInOpen((open) => !open)}
-                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[10px] font-heading font-black uppercase tracking-widest transition-all xl:px-3.5 cursor-pointer ${
+                      className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] transition-all xl:px-4 cursor-pointer ${
                         isHomeCampus
                           ? `campus-btn-3d ${signInOpen ? 'border-yellow text-yellow' : ''}`
                           : signInOpen
@@ -385,8 +385,8 @@ export default function Navbar() {
                     href="/signup"
                     className={
                       isHomeCampus
-                        ? 'campus-btn-3d-gold whitespace-nowrap rounded-xl px-4 py-2.5 text-[10px] font-heading font-black uppercase tracking-[0.16em] xl:px-5 xl:py-2.5'
-                        : 'whitespace-nowrap rounded-lg bg-yellow px-4 py-2.5 text-[10px] font-heading font-black uppercase tracking-[0.16em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-5 xl:py-3'
+                        ? 'campus-btn-3d-gold whitespace-nowrap rounded-xl px-4 py-2.5 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] xl:px-5 xl:py-2.5'
+                        : 'whitespace-nowrap rounded-lg bg-yellow px-4 py-2.5 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-5 xl:py-3'
                     }
                   >
                     Get Started
