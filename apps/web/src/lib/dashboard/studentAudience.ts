@@ -18,20 +18,15 @@ function canonicalizeGrade(value: string | null | undefined) {
 }
 
 function gradeMatches(contentGrade: string | null | undefined, audience: StudentAudience) {
-  if (!contentGrade || contentGrade.trim() === '') return true;
+  if (!contentGrade || contentGrade.trim() === '') return false;
 
   const expected = canonicalizeGrade(audience.gradeLevelName) || canonicalizeGrade(audience.gradeLevelCode);
   const received = canonicalizeGrade(contentGrade);
-  
+
   if (expected && received) {
     const expDigit = expected.match(/\d+/)?.[0];
     const recDigit = received.match(/\d+/)?.[0];
-    if (expDigit && recDigit && expDigit === recDigit) return true;
-  }
-
-  const recDigit = received.match(/\d+/)?.[0];
-  if (recDigit === '3' || received.includes('primary 3') || received.includes('grade 3')) {
-    return true;
+    if (expDigit && recDigit) return expDigit === recDigit;
   }
 
   return Boolean(expected) && expected === received;
@@ -49,13 +44,13 @@ function subjectMatches(contentSubject: string | null | undefined, audience: Stu
     return true;
   }
 
-  const normalizedContentSubject = canonicalize(normalizeSubjectName(contentSubject ?? 'General Studies'));
-  
-  // If enrolled explicitly, or if general/core curriculum subject, allow student access
-  if (enrolledSubjects.includes(normalizedContentSubject)) return true;
+  const normalizedContentSubject = canonicalize(normalizeSubjectName(contentSubject ?? ''));
+  if (!normalizedContentSubject) return true;
+  if (normalizedContentSubject === 'general studies' || normalizedContentSubject === 'general') {
+    return true;
+  }
 
-  // Grade-matched published lesson notes for core subjects (Basic Science, Math, English, etc.) are accessible to all grade students
-  return true;
+  return enrolledSubjects.includes(normalizedContentSubject);
 }
 
 export function filterPublishedContentForStudentAudience<

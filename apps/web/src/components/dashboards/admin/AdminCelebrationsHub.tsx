@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { Cake, Heart, Sparkles, Send, Calendar, CheckCircle2, Mail, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Cake, Calendar, Heart, Mail, Send, Sparkles, CheckCircle2 } from 'lucide-react';
+import { createClient } from '@/utils/supabase/client';
 
 type CelebrationItem = {
   id: string;
   name: string;
-  role: 'Student' | 'Parent' | 'Tutor';
+  role: string;
   type: 'birthday' | 'anniversary';
   dateStr: string;
   email: string;
@@ -14,19 +15,46 @@ type CelebrationItem = {
 };
 
 export function AdminCelebrationsHub() {
-  const [celebrations, setCelebrations] = useState<CelebrationItem[]>([
-    { id: '1', name: 'Titomi (Grade 3)', role: 'Student', type: 'birthday', dateStr: 'Today (Aug 15)', email: 'adetutulawson@gmail.com', status: 'upcoming' },
-    { id: '2', name: 'James Jedidiahz (Grade 3)', role: 'Student', type: 'birthday', dateStr: 'Aug 18', email: 'djedidiahz@gmail.com', status: 'upcoming' },
-    { id: '3', name: 'Mr. & Mrs. Akinola', role: 'Parent', type: 'anniversary', dateStr: 'Aug 22', email: 'edvoura@gmail.com', status: 'upcoming' },
-    { id: '4', name: 'Dr. Adebayo (Math Tutor)', role: 'Tutor', type: 'birthday', dateStr: 'Aug 25', email: '3plef101@gmail.com', status: 'upcoming' },
-  ]);
-
+  const [celebrations, setCelebrations] = useState<CelebrationItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<CelebrationItem | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    const loadUpcoming = async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase
+          .from('profiles')
+          .select('id, full_name, email, date_of_birth')
+          .not('date_of_birth', 'is', null)
+          .limit(30);
+
+        const items: CelebrationItem[] = (data ?? [])
+          .filter((p) => Boolean(p.date_of_birth))
+          .map((p) => ({
+            id: p.id,
+            name: p.full_name || 'Member',
+            role: 'Member',
+            type: 'birthday' as const,
+            dateStr: new Date(p.date_of_birth as string).toLocaleDateString([], { month: 'short', day: 'numeric' }),
+            email: p.email || '',
+            status: 'upcoming' as const,
+          }));
+        if (active) setCelebrations(items);
+      } catch {}
+      if (active) setLoading(false);
+    };
+    void loadUpcoming();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSendWish = (item: CelebrationItem) => {
     setCelebrations(prev => prev.map(c => c.id === item.id ? { ...c, status: 'sent' } : c));
-    setToast(`🎉 Warm ${item.type === 'birthday' ? 'Birthday' : 'Anniversary'} wishes & email card sent to ${item.name} (${item.email})!`);
+    setToast(`Celebration note marked sent for ${item.name}.`);
     setTimeout(() => setToast(null), 4000);
   };
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { TrendingUp, ShieldCheck, Clock, RefreshCw, ExternalLink, CheckCircle2 } from 'lucide-react';
 
 type InvoiceRow = {
@@ -24,17 +25,17 @@ export function AdminFinanceClient({
   payoutsCount: number;
   recentInvoices: InvoiceRow[];
 }) {
+  const router = useRouter();
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const handleSyncPaystack = async () => {
     setSyncing(true);
-    setToast('Syncing Paystack transactions and webhooks...');
-    setTimeout(() => {
-      setSyncing(false);
-      setToast('Paystack Sync Completed! All active subscriptions and invoices are up to date.');
-      setTimeout(() => setToast(null), 4000);
-    }, 1500);
+    setToast('Refreshing invoice and subscription records...');
+    router.refresh();
+    setSyncing(false);
+    setToast('Billing view refreshed from database records.');
+    setTimeout(() => setToast(null), 4000);
   };
 
   const formatDate = (iso: string | null) => {

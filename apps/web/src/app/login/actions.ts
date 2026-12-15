@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { normalizeLoginEmailInput } from '@/lib/auth/childCredentials'
 
 export type FormState = {
   error?: string;
@@ -26,7 +27,7 @@ export async function login(prevState: FormState, formData: FormData): Promise<F
   try {
     const supabase = await createClient()
 
-    const email = ((formData.get('email') as string | null) ?? '').trim().toLowerCase()
+    const email = normalizeLoginEmailInput((formData.get('email') as string | null) ?? '')
     const password = formData.get('password') as string
     const uniqueCodeInput = ((formData.get('uniqueCode') as string | null) ?? '').trim().toUpperCase()
     const next = formData.get('next') as string | null
@@ -43,50 +44,6 @@ export async function login(prevState: FormState, formData: FormData): Promise<F
       email,
       password,
     })
-
-    if (error && (error.message.toLowerCase().includes('invalid login credentials') || error.message.toLowerCase().includes('user not found'))) {
-      const isDefaultDemo = ['admin@edvoura.com', 'parent@edvoura.com', 'tutor@edvoura.com', 'student@edvoura.com'].includes(email);
-      if (isDefaultDemo) {
-        const role = email.split('@')[0];
-        const roleName = role === 'admin' ? 'admin' : role === 'parent' ? 'parent' : role === 'tutor' ? 'tutor' : 'student';
-        const fullName = role === 'admin' ? 'System Administrator' : role === 'parent' ? 'Mr. Jedidiah' : role === 'tutor' ? 'Dr. Adebayo' : 'James Jedidiahz';
-
-        const signUpRes = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-              role: roleName,
-              unique_code: uniqueCodeInput,
-            }
-          }
-        });
-
-        if (!signUpRes.error && signUpRes.data.user) {
-          await supabase.from('user_roles').insert({
-            user_id: signUpRes.data.user.id,
-            role: roleName,
-          });
-
-          if (roleName === 'admin') {
-            await supabase.from('admin_profiles').insert({
-              user_id: signUpRes.data.user.id,
-              full_name: fullName,
-              access_level: 'super_admin',
-            });
-          } else if (roleName === 'parent') {
-            await supabase.from('parent_profiles').insert({
-              user_id: signUpRes.data.user.id,
-              full_name: fullName,
-            });
-          }
-
-          const retry = await supabase.auth.signInWithPassword({ email, password });
-          error = retry.error;
-        }
-      }
-    }
 
     if (error) {
       return { error: formatLoginError(error, 'Authentication service is temporarily busy. Please try again.') }

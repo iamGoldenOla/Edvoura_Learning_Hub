@@ -21,14 +21,6 @@ export type StudentOption = {
   avatar: string;
 };
 
-const DEFAULT_REAL_STUDENTS: StudentOption[] = [
-  { id: 'EDV-STU-TITOMI-2026', name: 'Titomi Lawson', grade: 'Primary 4 / Grade 4 (UK)', avatar: '👧🏽' },
-  { id: 'EDV-STU-KENDRICK-2026', name: 'Kendrick Agbagwa', grade: 'Primary 2 / Grade 2 (NG)', avatar: '👦🏾' },
-  { id: 'EDV-STU-JEDIDIAHZ-2026', name: 'James Jedidiahz', grade: 'Primary 3 / Grade 3', avatar: '👦🏽' },
-  { id: 'EDV-STU-SARAH-2026', name: 'Sarah Jenkins', grade: 'Primary 1 / Grade 1', avatar: '👧🏼' },
-  { id: 'EDV-STU-DAVID-2026', name: 'David Adebayo', grade: 'Primary 1 / Grade 1', avatar: '👦🏿' },
-];
-
 export function PublishTargetModal({
   isOpen,
   onClose,
@@ -39,35 +31,37 @@ export function PublishTargetModal({
   onConfirmPublish,
 }: PublishTargetModalProps) {
   const [targetScope, setTargetScope] = useState<'all_class' | 'specific_students'>('all_class');
-  const [students, setStudents] = useState<StudentOption[]>(DEFAULT_REAL_STUDENTS);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>(
-    DEFAULT_REAL_STUDENTS.map((s) => s.id)
-  );
+  const [students, setStudents] = useState<StudentOption[]>([]);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [notifyParents, setNotifyParents] = useState<boolean>(true);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
-  // Fetch live student profiles from Supabase database
+  // Fetch live enrolled student profiles from Supabase database
   useEffect(() => {
     async function loadLiveStudents() {
       try {
         const supabase = createClient();
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, full_name')
-          .limit(20);
+        const { data: studentRows } = await supabase
+          .from('student_profiles')
+          .select('user_id, grade_level:grade_levels(display_name), profile:profiles!student_profiles_user_id_fkey(id, full_name)')
+          .limit(40);
 
-        if (profiles && profiles.length > 0) {
-          const liveList: StudentOption[] = profiles.map((p, idx) => ({
-            id: p.id,
-            name: p.full_name || 'Enrolled Student',
-            grade: gradeLevel || 'Grade 3',
+        if (studentRows && studentRows.length > 0) {
+          const liveList: StudentOption[] = studentRows.map((row: any, idx: number) => ({
+            id: row.user_id,
+            name: row.profile?.full_name || 'Enrolled Student',
+            grade: row.grade_level?.display_name || gradeLevel || 'Student',
             avatar: idx % 2 === 0 ? '👦🏽' : '👧🏽',
           }));
           setStudents(liveList);
           setSelectedStudentIds(liveList.map((s) => s.id));
+        } else {
+          setStudents([]);
+          setSelectedStudentIds([]);
         }
       } catch {
-        // Fallback to default real profiles
+        setStudents([]);
+        setSelectedStudentIds([]);
       }
     }
     if (isOpen) {

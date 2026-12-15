@@ -143,7 +143,7 @@ export default function StudentBandClientWrapper({
     classFormat === '1_on_1' ? '1on1' : 'pod'
   );
   const [liveSkillPoints, setLiveSkillPoints] = useState<number>(
-    dashboard.skillPoints ?? dashboard.stats.completedAssignments * 50 + 50
+    dashboard.skillPoints ?? dashboard.stats.completedAssignments * 50
   );
 
   const [showMoreExplorer, setShowMoreExplorer] = useState(false);
@@ -159,8 +159,8 @@ export default function StudentBandClientWrapper({
 
   const renderBandDashboard = () => {
     if (band === '1-3') {
-    const stars = dashboard.stats.completedAssignments * 8 + dashboard.stats.activeClasses * 4;
-    const streak = Math.max(1, dashboard.progress.length);
+    const stars = dashboard.stats.completedAssignments * 8;
+    const streak = dashboard.dailyStreak ?? dashboard.progress.length;
     const goalTarget = 3;
     const completedMissions = Math.min(goalTarget, Math.max(0, dashboard.stats.completedAssignments));
     const goalPercent = Math.round((completedMissions / goalTarget) * 100);
@@ -457,10 +457,12 @@ export default function StudentBandClientWrapper({
                                    {file.downloadUrl && (
                                      <a
                                        href={file.downloadUrl}
-                                       download
+                                       target={isPdf ? '_blank' : undefined}
+                                       rel={isPdf ? 'noopener noreferrer' : undefined}
+                                       download={file.downloadUrl.startsWith('/') ? undefined : true}
                                        className="bg-white hover:bg-slate-50 border-[2px] border-dark rounded-lg px-2 py-1 text-[10px] font-black uppercase text-dark shrink-0 shadow-[1.5px_1.5px_0px_#060E1C] active:scale-95 transition-all"
                                      >
-                                       Get
+                                       {file.downloadUrl.startsWith('/') ? 'Open' : 'Get'}
                                      </a>
                                    )}
                                  </div>
@@ -519,10 +521,12 @@ export default function StudentBandClientWrapper({
                                    {file.downloadUrl && (
                                      <a
                                        href={file.downloadUrl}
-                                       download
+                                       target={isPdf ? '_blank' : undefined}
+                                       rel={isPdf ? 'noopener noreferrer' : undefined}
+                                       download={file.downloadUrl.startsWith('/') ? undefined : true}
                                        className="bg-white border-[2px] border-dark rounded-lg px-2.5 py-1 text-[10px] font-black uppercase text-dark shrink-0 hover:translate-y-[-1px] transition-all"
                                      >
-                                       Get
+                                       {file.downloadUrl.startsWith('/') ? 'Open' : 'Get'}
                                      </a>
                                    )}
                                  </div>
@@ -560,15 +564,25 @@ export default function StudentBandClientWrapper({
                       <h3 className="text-xl sm:text-2xl font-black text-dark break-words">{nextLesson.title}</h3>
                       <p className="text-sm font-bold text-dark/40">{nextLesson.classTitle}</p>
                       
-                      {nextLesson.joinUrl ? (
-                        <Link
-                          href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
-                          className="block w-full py-4 sm:py-5 bg-yellow text-dark border-[3px] sm:border-[4px] border-dark rounded-2xl font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all text-center"
-                        >
-                          Enter Live Classroom
-                        </Link>
-                      ) : (
-                        <div className="py-4 text-sm font-bold text-dark/30 italic">Getting the room ready...</div>
+                      {(nextLesson.joinUrl || dashboard.profile.personalMeetUrl) ? (
+                        <div className="space-y-2.5">
+                          <a
+                            href={nextLesson.joinUrl || dashboard.profile.personalMeetUrl || '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block w-full py-3.5 sm:py-4 bg-emerald-400 text-dark border-[3px] sm:border-[4px] border-dark rounded-2xl font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all text-center"
+                          >
+                            Join Google Meet
+                          </a>
+                          <Link
+                            href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
+                            className="block w-full py-3 sm:py-3.5 bg-yellow text-dark border-[3px] border-dark rounded-2xl font-black uppercase text-xs tracking-widest shadow-[3px_3px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all text-center"
+                          >
+                            Enter Interactive Classroom
+                          </Link>
+                        </div>
+                      ) : dashboard.profile.personalMeetUrl ? null : (
+                        <div className="py-4 text-sm font-bold text-dark/30 italic">Waiting for tutor to share Meet link...</div>
                       )}
                    </div>
                 </div>
@@ -587,7 +601,7 @@ export default function StudentBandClientWrapper({
 
         <DashboardFeedWidget
           title="Learning Lanes"
-          subtitle="These lanes show where lessons, practice work, classroom resources, and platform announcements should appear for the learner."
+          subtitle="Live updates across your assigned classes, homework, shared resources, and school announcements."
           lanes={studentFeedLanes}
         />
       </div>
@@ -715,21 +729,32 @@ export default function StudentBandClientWrapper({
                     </span>
                   </div>
                 </div>
-                <div className="shrink-0">
-                  {nextLesson.joinUrl ? (
-                    <Link
-                      href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
-                      className="inline-flex w-full sm:w-auto items-center justify-center bg-emerald-400 border-[3px] border-dark text-dark font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-6 py-3 sm:py-4 animate-pulse text-sm sm:text-base"
-                    >
-                      <PlayCircle className="mr-2 h-5 w-5" />
-                      Enter Live Classroom
-                    </Link>
+                <div className="shrink-0 flex flex-wrap gap-2">
+                  {(nextLesson.joinUrl || dashboard.profile.personalMeetUrl) ? (
+                    <>
+                      <a
+                        href={nextLesson.joinUrl || dashboard.profile.personalMeetUrl || '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex w-full sm:w-auto items-center justify-center bg-emerald-400 border-[3px] border-dark text-dark font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-5 py-3 text-sm"
+                      >
+                        <Video className="mr-2 h-5 w-5" />
+                        Join Google Meet
+                      </a>
+                      <Link
+                        href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
+                        className="inline-flex w-full sm:w-auto items-center justify-center bg-yellow border-[3px] border-dark text-dark font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-5 py-3 text-sm"
+                      >
+                        <PlayCircle className="mr-2 h-5 w-5" />
+                        Interactive Room
+                      </Link>
+                    </>
                   ) : (
                     <Link
                       href="/dash/student/live"
                       className="inline-flex w-full sm:w-auto items-center justify-center bg-white border-[3px] border-dark text-dark font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-6 py-3 sm:py-4 text-sm sm:text-base"
                     >
-                      Wait for teacher...
+                      Wait for tutor link...
                     </Link>
                   )}
                 </div>
@@ -848,10 +873,12 @@ export default function StudentBandClientWrapper({
                                {file.downloadUrl && (
                                  <a
                                    href={file.downloadUrl}
-                                   download
+                                   target={isPdf ? '_blank' : undefined}
+                                   rel={isPdf ? 'noopener noreferrer' : undefined}
+                                   download={file.downloadUrl.startsWith('/') ? undefined : true}
                                    className="bg-white hover:bg-slate-50 border-[2px] border-dark rounded-lg px-2 py-1 text-[10px] font-black uppercase text-dark shrink-0 shadow-[1.5px_1.5px_0px_#060E1C] active:scale-95 transition-all"
                                  >
-                                   Get
+                                   {file.downloadUrl.startsWith('/') ? 'Open' : 'Get'}
                                  </a>
                                )}
                              </div>
@@ -968,7 +995,7 @@ export default function StudentBandClientWrapper({
         <div className="space-y-6 sm:space-y-8 xl:col-span-4 flex flex-col">
           <DashboardFeedWidget
             title="Learning Lanes"
-            subtitle="These lanes show where lessons, practice work, classroom resources, and platform announcements should appear for the learner."
+            subtitle="Live updates across your assigned classes, homework, shared resources, and school announcements."
             lanes={studentFeedLanes}
           />
 
@@ -1002,10 +1029,10 @@ export default function StudentBandClientWrapper({
                 <>
                   <QuickLink href="/dash/student/live" label="🎥 Join Live Class" />
                   <QuickLink href="/dash/student/3d-lab" label="🥽 3D & Virtual Reality Lab (8 Interactive Worlds)" />
-                  <QuickLink href="/math-studio" label="📐 MathMotion Studio™ (Interactive 60 FPS Visuals)" />
-                  <QuickLink href="/vocabulary" label="📖 LexiCore™ Word Atlas (7,298 Words & Audio)" />
-                  <QuickLink href="/anatomy-lab" label="⚙️ STEM MechLab™ (Interactive Physical Simulations)" />
-                  <QuickLink href="/roadmap" label="🗺️ Curriculum Matrix™ (1,860+ Learning Pathways)" />
+                  <QuickLink href="/dash/student/math-studio" label="📐 MathMotion Studio" />
+                  <QuickLink href="/dash/student/vocabulary" label="📖 Word Atlas & Audio" />
+                  <QuickLink href="/dash/student/anatomy-lab" label="⚙️ STEM & Anatomy Lab" />
+                  <QuickLink href="/dash/student/roadmap" label="🗺️ Curriculum Roadmap" />
                   <QuickLink href="/dash/student/homework" label="📋 My Homework" />
                   <QuickLink href="/dash/student/quiz" label="🤖 AI Study Hub" />
                   <QuickLink href="/dash/student/games" label="🎮 Play Zone (Separate Game Hub)" />

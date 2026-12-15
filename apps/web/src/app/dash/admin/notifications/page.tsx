@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import { Bell, Megaphone, Send } from 'lucide-react';
 
+import { requireAdminAccess } from '../_lib/role-guard';
 import AdminBroadcastComposer from '@/components/dashboards/AdminBroadcastComposer';
 import { AdminCelebrationsHub } from '@/components/dashboards/admin/AdminCelebrationsHub';
 import { getFeedRulesForRole } from '@/lib/dashboard/feedRules';
-import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export default async function AdminNotificationsPage() {
-  const supabase = await createClient();
+  await requireAdminAccess();
+  const supabase = supabaseAdmin;
   const studentFeedRules = getFeedRulesForRole('student');
   const parentFeedRules = getFeedRulesForRole('parent');
   const tutorFeedRules = getFeedRulesForRole('tutor');

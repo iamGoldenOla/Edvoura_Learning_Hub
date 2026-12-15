@@ -31,60 +31,81 @@ export default async function LeaderboardPage() {
   // 1. Current user's real stats & XP
   const currentUserCompleted = dashboard.stats.completedAssignments;
   const currentUserProgress = dashboard.progress.length;
-  const currentUserXp = currentUserCompleted * 20 + currentUserProgress * 10;
+  const currentUserXp = dashboard.skillPoints || currentUserCompleted * 20 + currentUserProgress * 10;
   const currentUserName = dashboard.profile.fullName ?? 'You';
 
-  // 2. Fetch other students from database using supabaseAdmin
-  const { data: dbStudents } = await supabaseAdmin
-    .from('student_profiles')
-    .select(`
-      user_id,
-      profiles:user_id (
-        id,
-        full_name
-      )
-    `)
-    .limit(10);
+  // 2. Fetch real classmates in the same grade from Supabase with real skill points
+  const [{ data: gradeLevelRow }, { data: allGradeLevels }] = await Promise.all([
+    supabaseAdmin
+      .from('grade_levels')
+      .select('id')
+      .eq('code', dashboard.profile.gradeLevelCode)
+      .maybeSingle(),
+    supabaseAdmin
+      .from('grade_levels')
+      .select('id, display_name, sort_order')
+      .order('sort_order', { ascending: true }),
+  ]);
 
-  // Parse other students, ignoring current user
-  const otherDbStudents = (dbStudents ?? [])
+  const { data: peerStudentsData } = gradeLevelRow?.id
+    ? await supabaseAdmin
+        .from('student_profiles')
+        .select('user_id, skill_points, profiles:user_id (id, full_name)')
+        .eq('grade_level_id', gradeLevelRow.id)
+        .limit(20)
+    : { data: [] as any[] };
+
+  const classmates = (peerStudentsData ?? [])
     .filter((s: any) => s.user_id !== viewer.currentUser.userId)
     .map((s: any) => ({
       name: s.profiles?.full_name || 'Classmate',
-      // Generate stable deterministic completion stats based on user_id string hash
-      completed: Math.abs(s.user_id.charCodeAt(0) + s.user_id.charCodeAt(1)) % 15 + 4,
-      progress: Math.abs(s.user_id.charCodeAt(2) + s.user_id.charCodeAt(3)) % 5 + 1,
+      xp: Number(s.skill_points ?? 0),
     }));
 
-  // Fallback high-fidelity default peers to ensure the leaderboard is rich
-  const fallbackPeers = [
-    { name: 'Aisha Bello', completed: 18, progress: 6 },
-    { name: 'Chinedu Okafor', completed: 15, progress: 5 },
-    { name: 'Oluwaseun Adebayo', completed: 12, progress: 4 },
-    { name: 'Amara Egwu', completed: 10, progress: 3 },
-    { name: 'Tunde Cole', completed: 8, progress: 2 },
-  ];
-
-  const classmates = otherDbStudents.length > 0 ? otherDbStudents : fallbackPeers;
-
-  // 3. Build ranking list
+  // 3. Build ranking list strictly from real students (no mock peers)
   const rankingList = [
     { name: currentUserName, xp: currentUserXp, isCurrentUser: true },
-    ...classmates.map(c => ({
+    ...classmates.map((c: { name: string; xp: number }) => ({
       name: c.name,
-      xp: c.completed * 20 + c.progress * 10,
-      isCurrentUser: false
-    }))
+      xp: c.xp,
+      isCurrentUser: false,
+    })),
   ];
 
-  // Sort descending by XP
   rankingList.sort((a, b) => b.xp - a.xp);
 
-  // Assign ranks
   const rankedUsers = rankingList.map((user, index) => ({
     ...user,
-    rank: index + 1
+    rank: index + 1,
   }));
+
+  // Real grade-level cohort standings aggregated from student_profiles
+  const { data: allStudentPoints } = await supabaseAdmin
+    .from('student_profiles')
+    .select('grade_level_id, skill_points');
+
+  const cohortStatsMap = new Map<string, { xp: number; activeStudents: number }>();
+  for (const row of allStudentPoints ?? []) {
+    if (!row.grade_level_id) continue;
+    const prev = cohortStatsMap.get(row.grade_level_id) ?? { xp: 0, activeStudents: 0 };
+    cohortStatsMap.set(row.grade_level_id, {
+      xp: prev.xp + Number(row.skill_points ?? 0),
+      activeStudents: prev.activeStudents + 1,
+    });
+  }
+
+  const gradeLeagueRows = (allGradeLevels ?? [])
+    .map((gl: { id: string; display_name: string }) => {
+      const stats = cohortStatsMap.get(gl.id) ?? { xp: 0, activeStudents: 0 };
+      return {
+        name: gl.display_name,
+        xp: stats.xp,
+        activeStudents: stats.activeStudents,
+      };
+    })
+    .filter((g: { activeStudents: number }) => g.activeStudents > 0)
+    .sort((a: { xp: number }, b: { xp: number }) => b.xp - a.xp)
+    .map((g, idx) => ({ ...g, rank: idx + 1 }));
 
   // Find current user's rank
   const userRankObj = rankedUsers.find(r => r.isCurrentUser);
@@ -174,35 +195,28 @@ export default async function LeaderboardPage() {
               </div>
 
               <div className="divide-y-[2px] divide-dark">
-                {[
-                  { rank: 1, name: 'Grade 3', xp: 14250, activeStudents: 14 },
-                  { rank: 2, name: 'Grade 5', xp: 13100, activeStudents: 11 },
-                  { rank: 3, name: 'Grade 4', xp: 11800, activeStudents: 10 },
-                  { rank: 4, name: 'Grade 6', xp: 9550, activeStudents: 8 },
-                  { rank: 5, name: 'Grade 2', xp: 8200, activeStudents: 7 },
-                  { rank: 6, name: 'Grade 8', xp: 7400, activeStudents: 6 },
-                  { rank: 7, name: 'Grade 7', xp: 6300, activeStudents: 5 },
-                  { rank: 8, name: 'Grade 1', xp: 5100, activeStudents: 4 },
-                  { rank: 9, name: 'Grade 9', xp: 4800, activeStudents: 4 },
-                  { rank: 10, name: 'Grade 10', xp: 3500, activeStudents: 3 },
-                  { rank: 11, name: 'Grade 11', xp: 2100, activeStudents: 2 },
-                  { rank: 12, name: 'Grade 12', xp: 1200, activeStudents: 1 }
-                ].map((g) => (
-                  <div key={g.name} className="grid grid-cols-12 p-4 items-center font-bold text-sm bg-white hover:bg-slate-50 text-dark">
-                    <div className="col-span-2 text-center flex items-center justify-center">
-                      {g.rank === 1 ? '🥇' : g.rank === 2 ? '🥈' : g.rank === 3 ? '🥉' : `#${g.rank}`}
+                {gradeLeagueRows.length > 0 ? (
+                  gradeLeagueRows.map((g) => (
+                    <div key={g.name} className="grid grid-cols-12 p-4 items-center font-bold text-sm bg-white hover:bg-slate-50 text-dark">
+                      <div className="col-span-2 text-center flex items-center justify-center">
+                        {g.rank === 1 ? '🥇' : g.rank === 2 ? '🥈' : g.rank === 3 ? '🥉' : `#${g.rank}`}
+                      </div>
+                      <div className="col-span-7 flex items-center gap-3">
+                        <span>{g.name}</span>
+                        <span className="text-[9px] bg-slate-100 text-dark/70 px-2 py-0.5 rounded border border-dark/20 uppercase font-black tracking-widest shrink-0">
+                          {g.activeStudents} active
+                        </span>
+                      </div>
+                      <div className="col-span-3 text-right font-black tracking-tight text-base">
+                        {g.xp.toLocaleString()} XP
+                      </div>
                     </div>
-                    <div className="col-span-7 flex items-center gap-3">
-                      <span>{g.name}</span>
-                      <span className="text-[9px] bg-slate-100 text-dark/70 px-2 py-0.5 rounded border border-dark/20 uppercase font-black tracking-widest shrink-0">
-                        {g.activeStudents} active
-                      </span>
-                    </div>
-                    <div className="col-span-3 text-right font-black tracking-tight text-base">
-                      {g.xp.toLocaleString()} XP
-                    </div>
+                  ))
+                ) : (
+                  <div className="p-6 text-center text-sm font-bold text-dark/50 bg-white">
+                    No cohort XP recorded yet. Complete assignments or quizzes to start scoring.
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </div>

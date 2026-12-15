@@ -10,15 +10,23 @@ export default async function StudentClassesPage() {
   const viewer = await requireAppViewer();
   const dashboard = await getStudentDashboardData(viewer.accessToken);
 
-  const enrollments = dashboard.enrollments.map((e) => ({
-    id: e.id,
-    classId: e.classId,
-    title: e.classTitle,
-    subject: e.subjectName,
-    status: 'active',
-    tutorName: e.tutorName,
-    hasLiveLesson: dashboard.upcomingLessons.some(l => l.classTitle === e.classTitle && (l.status === 'live' || l.status === 'scheduled'))
-  }));
+  const enrollments = dashboard.enrollments.map((e) => {
+    const matchingLesson = dashboard.upcomingLessons.find(
+      (l) => l.classTitle === e.classTitle && (l.status === 'live' || l.status === 'scheduled'),
+    );
+    const meetUrl = matchingLesson?.joinUrl || dashboard.profile.personalMeetUrl || null;
+    return {
+      id: e.id,
+      classId: e.classId,
+      title: e.classTitle,
+      subject: e.subjectName,
+      status: 'active',
+      tutorName: e.tutorName,
+      hasLiveLesson: Boolean(matchingLesson || meetUrl),
+      lessonId: matchingLesson?.id ?? null,
+      meetUrl,
+    };
+  });
 
   return (
     <div className="space-y-6 sm:space-y-8 max-w-[1680px] mx-auto pb-20 w-full min-w-0">
@@ -73,17 +81,30 @@ export default async function StudentClassesPage() {
 
                   <div className="mt-5 flex flex-wrap gap-3">
                     {course.hasLiveLesson ? (
-                      <a
-                        href="/dash/student/live"
-                        className="inline-flex items-center gap-2 px-4 py-2 border-[2px] border-dark bg-yellow text-[11px] font-black shadow-[3px_3px_0px_#060E1C] animate-pulse transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
-                      >
-                        <Video className="w-4 h-4" />
-                        Join Live Now
-                      </a>
+                      <>
+                        {course.meetUrl && (
+                          <a
+                            href={course.meetUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 border-[2px] border-dark bg-emerald-400 text-dark text-[11px] font-black shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                          >
+                            <Video className="w-4 h-4" />
+                            Join Google Meet
+                          </a>
+                        )}
+                        <a
+                          href={course.lessonId ? `/dash/student/live/classroom?lessonId=${course.lessonId}` : '/dash/student/live'}
+                          className="inline-flex items-center gap-2 px-4 py-2 border-[2px] border-dark bg-yellow text-[11px] font-black shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                        >
+                          <Video className="w-4 h-4" />
+                          Interactive Classroom
+                        </a>
+                      </>
                     ) : (
                       <div className="inline-flex items-center gap-2 px-4 py-2 border-[2px] border-dark bg-slate-50 text-dark/30 text-[11px] font-black">
                         <Video className="w-4 h-4" />
-                        Offline
+                        No Scheduled Live Session
                       </div>
                     )}
                     <a

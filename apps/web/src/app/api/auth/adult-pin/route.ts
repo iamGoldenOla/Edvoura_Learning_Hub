@@ -200,8 +200,8 @@ export async function POST(request: NextRequest) {
           learner_track: 'adult_literacy',
           audio_guidance_enabled: true,
           preferred_pin_login: true,
-          skill_points: 50,
-          daily_streak: 1,
+          skill_points: 0,
+          daily_streak: 0,
           last_active_on: new Date().toISOString().slice(0, 10),
         },
         { onConflict: 'user_id' }

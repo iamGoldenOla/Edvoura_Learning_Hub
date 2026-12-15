@@ -55,10 +55,17 @@ export default function LibraryClient({ resources }: LibraryClientProps) {
 
   const handleOpenStory = (resource: LibraryClientProps['resources'][0]) => {
     const json = resource.payload.content_json || {};
+    const ws = (resource.payload as Record<string, unknown>).worksheet_data as Record<string, unknown> | undefined;
     const title = resource.payload.title || String(json.title || 'Learning Resource');
     const moralLesson = String(json.moralLesson || json.moral_lesson || '');
     const ageSuitability = String(json.ageSuitability || json.age_suitability || '');
-    const content = (json.content || json.passage || json.explanation || resource.payload.description || '') as string | string[];
+    let content = (json.content || json.passage || json.explanation || resource.payload.description || '') as string | string[];
+    if (ws && typeof ws === 'object') {
+      const qs = Array.isArray(ws.questions) ? ws.questions : Array.isArray(ws.tasks) ? ws.tasks : [];
+      if (qs.length > 0) {
+        content = qs.map((q: any, idx: number) => `${idx + 1}. ${typeof q === 'string' ? q : q.question || q.prompt || JSON.stringify(q)}`);
+      }
+    }
     const vocabulary = (json.vocabulary || []) as Array<{ word: string; meaning: string }>;
 
     setActiveStory({

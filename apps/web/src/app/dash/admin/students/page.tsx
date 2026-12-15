@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { BookOpen, TrendingUp, Users } from 'lucide-react';
+import { requireAdminAccess } from '../_lib/role-guard';
 import { getAdminDashboardData } from '@/lib/app-context';
-import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export default async function AdminStudentsPage() {
+  await requireAdminAccess();
   const dashboard = await getAdminDashboardData();
-  const supabase = await createClient();
+  const supabase = supabaseAdmin;
 
   // Find at-risk learners (average score < 50%)
   const { data: atRiskData } = await supabase
@@ -13,7 +15,7 @@ export default async function AdminStudentsPage() {
     .select('student_user_id')
     .lt('average_score', 50);
   
-  const uniqueAtRisk = new Set((atRiskData ?? []).map(d => d.student_user_id));
+  const uniqueAtRisk = new Set((atRiskData ?? []).map((d: any) => d.student_user_id));
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1680px] space-y-8 sm:space-y-10 p-4 sm:p-8 pb-24">

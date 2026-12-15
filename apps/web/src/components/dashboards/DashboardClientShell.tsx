@@ -251,8 +251,11 @@ export default function DashboardClientShell({
     if (unreadIds.length === 0) return;
     setNotifications((prev) => prev.map((n) => ({ ...n, status: 'read' })));
     try {
-      const supabase = createClient();
-      await supabase.from('notifications').update({ status: 'read' }).in('id', unreadIds);
+      await fetch('/api/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: unreadIds }),
+      });
     } catch (_) {}
   };
   const showStudentBottomNav = effectiveRole === 'student';
@@ -753,7 +756,7 @@ function ParentSidebarNav() {
     { href: '/dash/parent/messages', label: 'Messages', icon: MessageCircle },
     { href: '/dash/parent/billing', label: 'Billing', icon: CreditCard },
     { href: '/dash/parent/notifications', label: 'Notifications', icon: Bell },
-    { href: '/dash/parent?ai-insight=true', label: 'Edvoura AI Insights', icon: Sparkles },
+    { href: '/dash/parent?ai-insight=true#ai-insights', label: 'Edvoura AI Insights', icon: Sparkles },
     { href: '/dash/profile', label: 'Consent & Settings', icon: Shield },
   ];
   const isActive = (href: string) => {

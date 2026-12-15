@@ -26,7 +26,6 @@ export default async function LibraryPage() {
 
   const studentName = userProfile?.full_name || '';
   const studentFirstName = studentName.split(' ')[0]?.toLowerCase() || '';
-  const isTitomi = studentName.toLowerCase().includes('titomi') || studentFirstName === 'titomi';
   const gradeLevelId = stProfile?.grade_level_id;
 
   // 2. Get student's enrolled class IDs + all classes for student's grade level
@@ -38,7 +37,7 @@ export default async function LibraryPage() {
       .eq('status', 'active'),
     gradeLevelId
       ? supabase.from('classes').select('id').eq('grade_level_id', gradeLevelId)
-      : supabase.from('classes').select('id').ilike('title', '%Grade 4%'),
+      : Promise.resolve({ data: [] as Array<{ id: string }> }),
   ]);
 
   const classIds = Array.from(
@@ -48,7 +47,7 @@ export default async function LibraryPage() {
     ])
   );
 
-  // 3. Fetch events (Resources + Spelling Bees) for enrolled classes AND recent resources to check for name/target matches
+  // 3. Fetch events (Resources + Spelling Bees) for enrolled classes AND recent resources targeted to this student
   const [{ data: classResources = [] }, { data: recentEvents = [] }] = await Promise.all([
     classIds.length > 0
       ? supabase
@@ -66,19 +65,22 @@ export default async function LibraryPage() {
       .limit(100),
   ]);
 
-  // Combine and deduplicate
+  // Combine and deduplicate while excluding resources targeted strictly to another student
   const combinedMap = new Map();
-  for (const item of classResources || []) {
-    combinedMap.set(item.id, item);
-  }
-  for (const item of recentEvents || []) {
+  for (const item of [...(classResources || []), ...(recentEvents || [])]) {
     const payload = item.payload || {};
+    const targetId = typeof payload.target_student_id === 'string' ? payload.target_student_id : null;
+    if (targetId && targetId !== studentUserId) continue;
+
     const titleLower = String(payload.title || '').toLowerCase();
     const descLower = String(payload.description || '').toLowerCase();
-    const isTargeted = payload.target_student_id === studentUserId;
-    const isNameMatch = studentFirstName && (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName));
-    const isTitomiMatch = isTitomi && (titleLower.includes('titomi') || descLower.includes('titomi'));
-    if (isTargeted || isNameMatch || isTitomiMatch || classIds.includes(item.class_id)) {
+    const isTargeted = targetId === studentUserId;
+    const isNameMatch = Boolean(
+      studentFirstName &&
+      studentFirstName.length >= 3 &&
+      (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName)),
+    );
+    if (isTargeted || isNameMatch || classIds.includes(item.class_id)) {
       combinedMap.set(item.id, item);
     }
   }
@@ -140,6 +142,7 @@ export default async function LibraryPage() {
         description: String(res.payload?.description || ''),
         content_json: contentJson,
         content_type: contentType,
+        worksheet_data: res.payload?.worksheet_data || null,
       },
       created_at: res.created_at,
       files: res.files.map((f: { id: string; object_path: string; downloadUrl: string | null }) => ({

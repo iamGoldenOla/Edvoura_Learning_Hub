@@ -57,9 +57,22 @@ export default async function NotesPage() {
     gradeLevelName: studentGradeName,
     gradeLevelCode: studentGradeCode,
     subjectNames: dashboard.enrollments.map((entry) => entry.subjectName),
+  }).filter((note) => {
+    const cj = (note.content_json ?? {}) as Record<string, unknown>;
+    const targetScope = String(cj.target_scope ?? 'all_class');
+    const targetIds = Array.isArray(cj.target_student_ids) ? cj.target_student_ids : [];
+    const targetSingle = typeof cj.target_student_id === 'string' ? cj.target_student_id : null;
+    if (targetScope === 'one_on_one' || targetIds.length > 0 || targetSingle) {
+      if (targetSingle === viewer.currentUser.userId || targetIds.includes(viewer.currentUser.userId)) return true;
+      const targetName = String(cj.target_student_name ?? '').trim().toLowerCase();
+      const first = dashboard.profile.fullName?.split(' ')[0]?.toLowerCase() || '';
+      return Boolean(targetName && first && targetName.includes(first));
+    }
+    return true;
   });
 
-  // Fetch tutor-uploaded files from learning_activity_events (Titomi & pupil targeted work)
+  // Fetch tutor-uploaded files from learning_activity_events strictly scoped to this student or their enrolled classes
+  const enrolledClassIds = dashboard.enrollments.map((e) => e.classId).filter(Boolean);
   const studentFirstName = dashboard.profile.fullName?.split(' ')[0]?.toLowerCase() || '';
   const { data: tutorResources } = await supabaseAdmin
     .from('learning_activity_events')
@@ -68,15 +81,20 @@ export default async function NotesPage() {
     .order('created_at', { ascending: false })
     .limit(40);
 
-  const isStudentTitomi = (dashboard.profile.fullName || '').toLowerCase().includes('titomi') || studentFirstName === 'titomi';
   const matchingTutorResources = (tutorResources || []).filter((r) => {
-    const p = r.payload || {};
+    const p = (r.payload || {}) as Record<string, unknown>;
     const titleLower = String(p.title || '').toLowerCase();
     const descLower = String(p.description || '').toLowerCase();
-    const isTargeted = p.target_student_id === viewer.currentUser.userId;
-    const isNameMatch = studentFirstName && (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName));
-    const isTitomiMatch = isStudentTitomi && (titleLower.includes('titomi') || descLower.includes('titomi'));
-    return isTargeted || isNameMatch || isTitomiMatch;
+    const targetId = typeof p.target_student_id === 'string' ? p.target_student_id : null;
+    if (targetId && targetId !== viewer.currentUser.userId) return false;
+    const isTargeted = targetId === viewer.currentUser.userId;
+    const isClassMatch = Boolean(r.class_id && enrolledClassIds.includes(r.class_id));
+    const isNameMatch = Boolean(
+      studentFirstName &&
+      studentFirstName.length >= 3 &&
+      (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName)),
+    );
+    return isTargeted || isClassMatch || isNameMatch;
   });
 
   if (matchingTutorResources.length > 0) {
@@ -86,87 +104,57 @@ export default async function NotesPage() {
       : { data: [] };
 
     for (const res of matchingTutorResources) {
+      const payload = (res.payload || {}) as Record<string, unknown>;
       const relatedFiles = (tutorFiles || []).filter((f) => f.assignment_id === res.assignment_id);
-      for (const file of relatedFiles) {
-        const { data: signed } = await supabaseAdmin.storage.from(file.bucket_id).createSignedUrl(file.object_path, 86400);
-        const rawName = file.object_path.split('/').pop() || 'Tutor Resource';
-        const cleanName = rawName.replace(/^\d+[-_]/, '').replace(/\.{2,}/g, '.');
+      const subjectLabel = String(payload.subject || 'Class Resource');
+      const isOffline =
+        payload.resource_category === 'offline_class_notes' ||
+        payload.is_offline_activity === true ||
+        String(payload.title || '').toLowerCase().includes('offline') ||
+        String(payload.description || '').toLowerCase().includes('offline');
 
-        const isOffline = (res.payload as any)?.resource_category === 'offline_class_notes' || (res.payload as any)?.is_offline_activity || String(res.payload?.title || '').toLowerCase().includes('offline') || String(res.payload?.description || '').toLowerCase().includes('offline');
+      if (relatedFiles.length > 0) {
+        for (const file of relatedFiles) {
+          const { data: signed } = await supabaseAdmin.storage.from(file.bucket_id).createSignedUrl(file.object_path, 86400);
+          const rawName = file.object_path.split('/').pop() || 'Tutor Resource';
+          const cleanName = rawName.replace(/^\d+[-_]/, '').replace(/\.{2,}/g, '.');
 
+          filteredNotes.unshift({
+            id: `tutor_res_file_${file.id}`,
+            title: cleanName,
+            subject: subjectLabel,
+            topic: String(payload.title || (isOffline ? 'Offline 1-on-1 Class Notes' : 'Tutor Lesson Tutorial')),
+            grade: studentGradeCode,
+            content_json: {
+              lesson_summary: String(
+                payload.description ||
+                  (isOffline
+                    ? 'Personalized offline 1-on-1 tutorial notes and worked examples uploaded by your tutor.'
+                    : 'Tutorial worksheet and study note uploaded by your tutor.'),
+              ),
+              official_file_url: signed?.signedUrl,
+              file_name: cleanName,
+              is_offline_activity: isOffline,
+            },
+            created_at: res.created_at,
+          });
+        }
+      } else if (payload.title) {
         filteredNotes.unshift({
-          id: `tutor_res_file_${file.id}`,
-          title: cleanName,
-          subject: 'Mathematics',
-          topic: res.payload?.title || (isOffline ? 'Offline 1-on-1 Class Notes' : 'Tutor Lesson Tutorial'),
+          id: `tutor_res_note_${res.id}`,
+          title: String(payload.title),
+          subject: subjectLabel,
+          topic: String(payload.title),
           grade: studentGradeCode,
           content_json: {
-            lesson_summary: isOffline
-              ? `Personalized offline 1-on-1 tutorial notes and worked examples uploaded by your tutor.`
-              : `Personalized tutorial worksheet uploaded by your tutor for review and practice.`,
-            official_file_url: signed?.signedUrl,
-            file_name: cleanName,
+            lesson_summary: String(payload.description || 'Study material shared by your tutor.'),
+            explanation: String(payload.description || ''),
             is_offline_activity: isOffline,
           },
           created_at: res.created_at,
         });
       }
     }
-  }
-
-  // Ensure Primary 3 Basic Science & Mathematics are present for Grade 3 student dashboards when published
-  const isGrade3 = studentGradeCode.includes('3') || studentGradeName.includes('3');
-  const hasBasicScience = filteredNotes.some(
-    (n) => n.title?.toLowerCase().includes('basic science') || n.id?.includes('basic_science')
-  );
-  const hasMathematics = filteredNotes.some(
-    (n) => (n.title?.toLowerCase().includes('mathematics') || n.id?.includes('mathematics') || n.id?.includes('p3_math')) && !n.title?.toLowerCase().includes('quiz')
-  );
-
-  if (isGrade3 && !hasMathematics) {
-    filteredNotes.unshift({
-      id: 'official_pub_p3_mathematics',
-      title: 'Primary 3 Mathematics Comprehensive Lesson Notes',
-      subject: 'Mathematics',
-      topic: 'Primary 3 Mathematics Comprehensive Lesson Notes',
-      grade: 'grade_3',
-      content_json: {
-        lesson_summary:
-          'Comprehensive lesson notes covering numbers and numeration, basic operations, fractions, geometry, measurement, and data handling.',
-        explanation:
-          'Comprehensive lesson notes covering numbers and numeration, basic operations, fractions, geometry, measurement, and data handling.',
-        key_points: [
-          'Complete term-by-term curriculum study note for Primary 3 Mathematics.',
-          'Covering place values up to 9,999, 4-digit addition/subtraction, multiplication tables, fractions, and 2D/3D shapes.',
-        ],
-        official_file_url: '/curriculum/primary_3/PRIMARY 3 MATHEMATICS LESSON NOTES.pdf',
-        file_name: 'PRIMARY 3 MATHEMATICS LESSON NOTES.pdf',
-      },
-      created_at: new Date().toISOString(),
-    });
-  }
-
-  if (isGrade3 && !hasBasicScience) {
-    filteredNotes.unshift({
-      id: 'official_pub_p3_basic_science',
-      title: 'Primary 3 Basic Science Comprehensive Lesson Notes',
-      subject: 'Basic Science',
-      topic: 'Primary 3 Basic Science Comprehensive Lesson Notes',
-      grade: 'grade_3',
-      content_json: {
-        lesson_summary:
-          'Comprehensive lesson notes covering living processes, technology, measurement, forces, and environmental conservation.',
-        explanation:
-          'Comprehensive lesson notes covering living processes, technology, measurement, forces, and environmental conservation.',
-        key_points: [
-          'Complete term-by-term curriculum study note for Basic Science.',
-          'Covering core learning objectives, key vocabulary, and practice concepts.',
-        ],
-        official_file_url: '/curriculum/primary_3/PRIMARY 3 BASIC SCIENCE LESSON NOTES.pdf',
-        file_name: 'PRIMARY 3 BASIC SCIENCE LESSON NOTES.pdf',
-      },
-      created_at: new Date().toISOString(),
-    });
   }
 
   type NoteItem = {

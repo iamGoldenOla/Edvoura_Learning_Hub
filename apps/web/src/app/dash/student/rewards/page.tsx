@@ -27,14 +27,13 @@ export default async function RewardsPage() {
     );
   }
 
-  // Calculate dynamic metrics
+  // Calculate real metrics (0 until classes, assignments, and grades exist)
   const completedCount = dashboard.stats.completedAssignments;
   const classCount = dashboard.stats.activeClasses;
-  const stars = completedCount * 8 + classCount * 4;
+  const stars = completedCount * 8;
   const tokens = completedCount * 10;
-  const badgesCount = Math.max(1, dashboard.progress.length);
 
-  // Generate dynamic achievements list based on stats
+  // Generate dynamic achievements strictly from earned activity
   const dynamicBadges = [];
   if (completedCount > 0) {
     dynamicBadges.push({ icon: "🥇", name: "First Task", desc: "Completed first homework" });
@@ -43,12 +42,12 @@ export default async function RewardsPage() {
     dynamicBadges.push({ icon: "🏫", name: "Class Hero", desc: `Active in ${classCount} classes` });
   }
   if (Number(dashboard.stats.averageScore) > 70) {
-    dynamicBadges.push({ icon: "🌟", name: "Math Wizard", desc: "Average score above 70%" });
+    dynamicBadges.push({ icon: "🌟", name: "High Achiever", desc: "Average score above 70%" });
   }
   if (Number(dashboard.stats.assignmentCompletionRate) > 80) {
     dynamicBadges.push({ icon: "🚀", name: "Super Scholar", desc: "Over 80% completion rate" });
   }
-  dynamicBadges.push({ icon: "💎", name: "Resilient Learner", desc: "Signed up and learning!" });
+  const badgesCount = dynamicBadges.length;
 
   // Next Milestone calculations
   const nextTarget = stars < 500 ? 500 : Math.ceil((stars + 1) / 500) * 500;
@@ -99,11 +98,20 @@ export default async function RewardsPage() {
           Hall of Fame
         </h2>
         
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-          {dynamicBadges.map((badge, index) => (
-            <BadgeItem key={index} icon={badge.icon} name={badge.name} date={badge.desc} />
-          ))}
-        </div>
+        {dynamicBadges.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+            {dynamicBadges.map((badge, index) => (
+              <BadgeItem key={index} icon={badge.icon} name={badge.name} date={badge.desc} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border-[3px] border-dashed border-dark/20 bg-slate-50 p-10 text-center">
+            <p className="text-base font-black text-dark/60">No rewards unlocked yet.</p>
+            <p className="text-xs font-bold text-dark/45 mt-1">
+              Complete classes and tutor assignments to unlock stars, tokens, and badges here.
+            </p>
+          </div>
+        )}
 
         <div className="mt-12 p-8 rounded-[40px] bg-slate-900 text-white flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-6">

@@ -34,10 +34,26 @@ export function BankTransferPaymentCard({
     setTimeout(() => setCopied(false), 3000);
   };
 
-  const handleConfirmTransfer = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleConfirmTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     const randId = `INV-EDV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const refCode = reference || `TRF-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    await fetch('/api/billing/bank-transfer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: Number(amountPaid),
+        senderName: senderName || parentName,
+        plan: selectedPlan,
+        reference: refCode,
+        invoiceId: randId,
+      }),
+    }).catch(() => {});
 
     const invoice = {
       invoiceId: randId,
@@ -45,10 +61,11 @@ export function BankTransferPaymentCard({
       amount: Number(amountPaid).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }),
       sender: senderName || parentName,
       plan: selectedPlan,
-      ref: reference || `TRF-${Math.floor(100000 + Math.random() * 900000)}`,
+      ref: refCode,
     };
 
     setGeneratedInvoice(invoice);
+    setSubmitting(false);
     setShowConfirmModal(false);
     setShowInvoiceModal(true);
   };
@@ -243,11 +260,11 @@ export function BankTransferPaymentCard({
 
             <div id="edvoura-printable-invoice" className="space-y-6">
               {/* Status Banner */}
-              <div className="p-4 bg-emerald-100 border-[2.5px] border-dark rounded-2xl flex items-center justify-between">
+              <div className="p-4 bg-amber-100 border-[2.5px] border-dark rounded-2xl flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Payment Status</span>
-                  <p className="text-lg font-black text-emerald-950 flex items-center gap-1.5">
-                    <Check className="h-5 w-5 text-emerald-800" /> CONFIRMED &amp; PAID
+                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-950">Verification Status</span>
+                  <p className="text-lg font-black text-amber-950 flex items-center gap-1.5">
+                    <Check className="h-5 w-5 text-amber-900" /> PENDING ADMIN VERIFICATION
                   </p>
                 </div>
                 <span className="px-3 py-1 bg-white border border-dark rounded-xl text-[11px] font-black font-mono text-dark shadow-[2px_2px_0px_#060E1C]">

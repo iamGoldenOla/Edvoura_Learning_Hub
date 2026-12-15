@@ -21,11 +21,19 @@ export default async function AdminTutorsApprovalsPage() {
   const dashboard = await getAdminDashboardData();
 
   let queue: PendingTutor[] = [];
+  let suspendedCount = 0;
   try {
-    const { data: pendingTutors } = await supabase
-      .from('tutor_profiles')
-      .select('user_id, expertise_summary, approval_status')
-      .in('approval_status', ['pending', 'submitted']);
+    const [{ data: pendingTutors }, { count: suspendedTotal }] = await Promise.all([
+      supabase
+        .from('tutor_profiles')
+        .select('user_id, expertise_summary, approval_status')
+        .in('approval_status', ['pending', 'submitted']),
+      supabase
+        .from('tutor_profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('approval_status', 'suspended'),
+    ]);
+    suspendedCount = suspendedTotal ?? 0;
 
     const normalizedTutors = pendingTutors ?? [];
     const userIds = normalizedTutors.map(t => t.user_id);
@@ -84,7 +92,7 @@ export default async function AdminTutorsApprovalsPage() {
             <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Suspended</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">0</p>
+            <p className="text-5xl font-black text-dark">{suspendedCount}</p>
           </div>
         </div>
       </div>

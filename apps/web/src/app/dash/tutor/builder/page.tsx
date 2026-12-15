@@ -19,7 +19,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/client";
-import { createQuizOrResource, deleteAssignment, deleteQuiz, deleteResource, updateAssignment } from "./actions";
+import { createQuizOrResource, createScopedAssignmentAction, deleteAssignment, deleteQuiz, deleteResource, updateAssignment } from "./actions";
 import { PDFViewerModal } from "@/components/ui/PDFViewerModal";
 import { ComprehensionLibrary } from "./ComprehensionLibrary";
 import AIContentPreview from "@/components/dashboards/ai/AIContentPreview";
@@ -66,6 +66,7 @@ type AssignmentRow = {
 type AssignmentCard = {
   id: string;
   title: string;
+  instructions?: string | null;
   className: string;
   due: string;
   status: string;
@@ -732,7 +733,7 @@ export default function TutorBuilderPage() {
                       </h3>
                       {activeTool === "offline-activity" && (
                         <p className="text-xs font-bold text-dark/70 mt-1 mb-2">
-                          Upload lesson recaps, worked solutions, and PDF materials from offline tutoring sessions with Titomi or other pupils. This goes directly to the pupil&apos;s Off-Class Activities &amp; Notes page (NOT homework).
+                          Upload lesson recaps, worked solutions, and PDF materials from 1-on-1 tutoring sessions with any pupil. This goes directly to that pupil&apos;s Lesson Notes &amp; Library (NOT homework).
                         </p>
                       )}
                       <div className="mt-6 space-y-4">
@@ -741,11 +742,11 @@ export default function TutorBuilderPage() {
                           onChange={(event) => setFormTitle(event.target.value)}
                           placeholder={
                             activeTool === "offline-activity"
-                              ? "e.g. Titomi's Offline Class Recap: Long Division & Word Problems"
+                              ? "e.g. Offline Class Recap: Long Division & Word Problems"
                               : activeTool === "quiz"
                                 ? "Quiz title"
                                 : activeTool === "resources"
-                                  ? "Resource bundle name"
+                                  ? "Resource or reading material name"
                                   : "Assignment title"
                           }
                           className="w-full rounded-xl border-[3px] border-dark bg-white px-4 py-3 text-sm font-bold text-dark outline-none transition-all focus:border-yellow"
@@ -1031,42 +1032,23 @@ export default function TutorBuilderPage() {
                                   setIsSavingAssignment(false);
                                   return;
                                 } else {
-                                  // Legacy assignment logic — create new
                                   const supabase = createClient();
-                                  const { data, error } = await supabase.rpc(
-                                    "create_tutor_assignment",
-                                    {
-                                      assignment_title: safeTitle,
-                                      subject_name: formSubject,
-                                      grade_level_code: formGradeCode,
-                                      assignment_instructions:
-                                        formInstructions.trim() || null,
-                                      due_at: formDueAt
-                                        ? new Date(formDueAt).toISOString()
-                                        : null,
-                                      points_possible: 100,
-                                    },
-                                  );
-
-                                  if (error) {
-                                    setFeedback(error.message);
+                                  let created: { assignment_id?: string; class_id?: string | null } | null = null;
+                                  try {
+                                    const res = await createScopedAssignmentAction({
+                                      tutorId: userId,
+                                      title: safeTitle,
+                                      subjectName: formSubject,
+                                      gradeCode: formGradeCode,
+                                      instructions: formInstructions.trim() || null,
+                                      dueAt: formDueAt || null,
+                                      targetStudentId: formTargetStudentId || null,
+                                    });
+                                    created = { assignment_id: res.assignmentId, class_id: res.classId };
+                                  } catch (err: unknown) {
+                                    setFeedback((err instanceof Error ? err.message : null) || 'Failed to publish assignment.');
                                     setIsSavingAssignment(false);
                                     return;
-                                  }
-
-                                  const created = Array.isArray(data)
-                                    ? data[0]
-                                    : null;
-
-                                  if (formTargetStudentId && created?.class_id) {
-                                    await supabase.from("class_enrollments").upsert(
-                                      {
-                                        class_id: created.class_id,
-                                        student_user_id: formTargetStudentId,
-                                        status: "active",
-                                      },
-                                      { onConflict: "class_id,student_user_id" }
-                                    );
                                   }
 
                                   if (
@@ -1108,7 +1090,7 @@ export default function TutorBuilderPage() {
                                   setShowAssignmentForm(false);
                                   setFeedback(
                                     created
-                                      ? `Assignment published and shared with ${created.enrolled_students ?? 0} enrolled students.`
+                                      ? "Assignment published and delivered to targeted student/parent accounts."
                                       : "Assignment published successfully.",
                                   );
                                   await loadBuilderData();
@@ -1159,7 +1141,7 @@ export default function TutorBuilderPage() {
                                   className="h-10 w-10 p-0 rounded-xl border-[2px] border-dark bg-white hover:bg-yellow text-dark shadow-[2px_2px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
                                   onClick={() => {
                                     setFormTitle(item.title);
-                                    setFormInstructions('');
+                                    setFormInstructions(item.instructions || '');
                                     setEditingAssignmentId(item.id);
                                     setShowAssignmentForm(true);
                                     setFeedback(
@@ -1737,8 +1719,7 @@ export default function TutorBuilderPage() {
                     queue.
                   </p>
                   <p className="p-3 bg-white border-[2px] border-dark rounded-xl shadow-[2px_2px_0px_#060E1C]">
-                    Quizzes, lesson resource uploads, bucket-backed student
-                    work, and Google Meet links remain in the next phase.
+                    Quizzes, reading resources, worksheets, and live Google Meet links publish directly to targeted student dashboards.
                   </p>
                 </div>
               </div>
@@ -1761,10 +1742,10 @@ export default function TutorBuilderPage() {
                     Open grading queue <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
-                    href="/dash/student/assignments"
+                    href="/dash/tutor/schedule"
                     className="flex items-center justify-between gap-2 rounded-xl border-[2px] border-dark bg-off-white px-4 py-3 text-sm font-black text-dark hover:bg-yellow hover:translate-x-[2px] hover:translate-y-[2px] shadow-[3px_3px_0px_#060E1C] hover:shadow-none transition-all min-w-0"
                   >
-                    <span className="truncate">Check student view</span> <ArrowRight className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Open live schedule</span> <ArrowRight className="h-4 w-4 shrink-0" />
                   </Link>
                 </div>
               </div>

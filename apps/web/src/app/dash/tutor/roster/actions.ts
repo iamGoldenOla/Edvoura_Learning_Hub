@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import { sendDirectEmail } from '@/lib/sendEmail';
+import { notifyStudentsAndGuardians } from '@/lib/notifications/dispatch';
 
 async function requireTutorOrAdmin() {
   const supabase = await createClient();
@@ -129,8 +130,20 @@ export async function updateStudentPersonalLink(studentId: string, joinUrl: stri
     throw error;
   }
 
+  await notifyStudentsAndGuardians({
+    studentUserIds: [studentId],
+    type: 'personal_meet_updated',
+    title: 'Personal Classroom Google Meet Link Updated',
+    body: joinUrl
+      ? 'Your tutor updated your dedicated 1-on-1 Google Meet link.'
+      : 'Your tutor updated your personal classroom link.',
+    actionUrl: '/dash/student/live',
+  });
+
   revalidatePath('/dash/tutor/roster');
   revalidatePath('/dash/student/live');
+  revalidatePath('/dash/student/classes');
+  revalidatePath('/dash/student');
 }
 
 export async function quickOnboardPupil(data: {

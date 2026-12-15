@@ -21,11 +21,19 @@ export default async function QuizPage() {
   const supabase = await createClient();
   const dashboard = await getStudentDashboardData(viewer.accessToken).catch(() => null);
 
-  // 1. Fetch manual quizzes
-  const { data: quizzes } = await supabase
-    .from('quizzes')
-    .select('id, title, instructions, time_limit_minutes, status, created_at')
-    .order('created_at', { ascending: false });
+  const studentClassIds = Array.from(
+    new Set((dashboard?.enrollments ?? []).map((e) => e.classId).filter(Boolean)),
+  );
+
+  // 1. Fetch manual quizzes strictly scoped to this student's enrolled classes
+  const { data: quizzes } = studentClassIds.length > 0
+    ? await supabase
+        .from('quizzes')
+        .select('id, title, instructions, time_limit_minutes, status, created_at')
+        .in('class_id', studentClassIds)
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+    : { data: [] };
 
   // 2. Fetch published AI quizzes
   const { data: aiQuizzes } = await supabaseAdmin

@@ -3,61 +3,119 @@
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Flame, Trophy, Star, Zap, Calendar, TrendingUp, Gift, Target, Shield, Crown, Sparkles, BookOpen } from 'lucide-react';
+import { createClient } from '@/utils/supabase/client';
 
-/* ═══════════════════════ STREAK DATA (Mock - will connect to API) ═══════════════════════ */
-const MOCK_STREAK = {
-  currentStreak: 12,
-  longestStreak: 24,
-  totalActiveDays: 47,
-  todayCompleted: true,
-  weeklyGoal: 5,
-  weeklyCompleted: 4,
-};
-
-// Generate mock activity data for the last 35 days
-function generateActivityData(): { date: Date; active: boolean; score: number }[] {
+function buildEmptyActivityWindow(): { date: Date; key: string; active: boolean; score: number }[] {
   const days = [];
   const today = new Date();
   for (let i = 34; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    const active = i === 0 ? MOCK_STREAK.todayCompleted : Math.random() > 0.25;
     days.push({
       date: d,
-      active,
-      score: active ? Math.floor(Math.random() * 80) + 20 : 0,
+      key: d.toISOString().slice(0, 10),
+      active: false,
+      score: 0,
     });
   }
   return days;
 }
 
-const MILESTONES = [
-  { days: 3, label: '3-Day Spark', icon: Zap, color: '#fbbf24', earned: true, reward: '+10 XP' },
-  { days: 7, label: 'Week Warrior', icon: Shield, color: '#22c55e', earned: true, reward: '+25 XP' },
-  { days: 14, label: 'Fortnight Fire', icon: Flame, color: '#f97316', earned: false, reward: '+50 XP' },
-  { days: 30, label: 'Monthly Master', icon: Crown, color: '#8b5cf6', earned: false, reward: '+100 XP' },
-  { days: 60, label: 'Diamond Streak', icon: Star, color: '#3b82f6', earned: false, reward: '+250 XP' },
-  { days: 100, label: 'Century Legend', icon: Trophy, color: '#ef4444', earned: false, reward: '+500 XP' },
+const MILESTONE_THRESHOLDS = [
+  { days: 3, label: '3-Day Spark', icon: Zap, color: '#fbbf24', reward: '+10 XP' },
+  { days: 7, label: 'Week Warrior', icon: Shield, color: '#22c55e', reward: '+25 XP' },
+  { days: 14, label: 'Fortnight Fire', icon: Flame, color: '#f97316', reward: '+50 XP' },
+  { days: 30, label: 'Monthly Master', icon: Crown, color: '#8b5cf6', reward: '+100 XP' },
+  { days: 60, label: 'Diamond Streak', icon: Star, color: '#3b82f6', reward: '+250 XP' },
+  { days: 100, label: 'Century Legend', icon: Trophy, color: '#ef4444', reward: '+500 XP' },
 ];
 
 const DAY_NAMES = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export default function StreakPage() {
-  const [activityData] = useState(generateActivityData);
+  const [activityData, setActivityData] = useState(buildEmptyActivityWindow);
+  const [streak, setStreak] = useState({
+    currentStreak: 0,
+    longestStreak: 0,
+    totalActiveDays: 0,
+    weeklyGoal: 5,
+    weeklyCompleted: 0,
+  });
   const [flameSize, setFlameSize] = useState(1);
-  const [pulseActive, setPulseActive] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadStreak = async () => {
+      try {
+        const supabase = createClient();
+        const { data: userRes } = await supabase.auth.getUser();
+        const uid = userRes?.user?.id;
+        if (!uid) return;
+
+        const since = new Date();
+        since.setDate(since.getDate() - 35);
+        const sinceIso = since.toISOString();
+
+        const [{ data: profileRow }, { data: subRows }, { data: quizRows }] = await Promise.all([
+          supabase.from('student_profiles').select('daily_streak').eq('user_id', uid).maybeSingle(),
+          supabase
+            .from('assignment_submissions')
+            .select('created_at')
+            .eq('student_user_id', uid)
+            .gte('created_at', sinceIso),
+          supabase
+            .from('student_ai_practice_scores')
+            .select('created_at, score')
+            .eq('student_id', uid)
+            .gte('created_at', sinceIso),
+        ]);
+
+        const countsByDay = new Map<string, number>();
+        for (const s of subRows ?? []) {
+          const day = String(s.created_at ?? '').slice(0, 10);
+          if (day) countsByDay.set(day, (countsByDay.get(day) ?? 0) + 50);
+        }
+        for (const q of quizRows ?? []) {
+          const day = String(q.created_at ?? '').slice(0, 10);
+          if (day) countsByDay.set(day, (countsByDay.get(day) ?? 0) + Number(q.score || 30));
+        }
+
+        const windowDays = buildEmptyActivityWindow().map((d) => {
+          const pts = countsByDay.get(d.key) ?? 0;
+          return { ...d, active: pts > 0, score: Math.min(100, pts) };
+        });
+
+        const totalActiveDays = windowDays.filter((d) => d.active).length;
+        const weeklyCompleted = windowDays.slice(-7).filter((d) => d.active).length;
+        const current = Number(profileRow?.daily_streak ?? 0);
+
+        if (active) {
+          setActivityData(windowDays);
+          setStreak({
+            currentStreak: current,
+            longestStreak: Math.max(current, totalActiveDays),
+            totalActiveDays,
+            weeklyGoal: 5,
+            weeklyCompleted,
+          });
+        }
+      } catch {}
+    };
+    void loadStreak();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Flame breathing animation
   useEffect(() => {
     const interval = setInterval(() => {
       setFlameSize(s => s === 1 ? 1.08 : 1);
-      setPulseActive(p => !p);
     }, 1200);
     return () => clearInterval(interval);
   }, []);
 
-  const streak = MOCK_STREAK;
-  const streakIntensity = Math.min(streak.currentStreak / 30, 1); // 0 to 1
+  const streakIntensity = Math.min(streak.currentStreak / 30, 1);
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '24px 16px 64px', color: '#0f172a' }}>
@@ -238,21 +296,22 @@ export default function StreakPage() {
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-          {MILESTONES.map((m) => {
+          {MILESTONE_THRESHOLDS.map((m) => {
             const MIcon = m.icon;
+            const earned = streak.longestStreak >= m.days;
             const progress = Math.min(streak.currentStreak / m.days, 1);
 
             return (
               <div key={m.days} style={{
                 borderRadius: '20px',
-                border: m.earned ? `3px solid ${m.color}` : '3px solid #e2e8f0',
-                background: m.earned ? '#ffffff' : '#f8fafc',
+                border: earned ? `3px solid ${m.color}` : '3px solid #e2e8f0',
+                background: earned ? '#ffffff' : '#f8fafc',
                 padding: '20px 16px', textAlign: 'center',
-                boxShadow: m.earned ? `4px 4px 0px ${m.color}40` : 'none',
-                opacity: m.earned ? 1 : 0.7,
+                boxShadow: earned ? `4px 4px 0px ${m.color}40` : 'none',
+                opacity: earned ? 1 : 0.7,
                 position: 'relative',
               }}>
-                {m.earned && (
+                {earned && (
                   <div style={{
                     position: 'absolute', top: '-10px', right: '-6px',
                     fontSize: '18px',
@@ -263,13 +322,13 @@ export default function StreakPage() {
 
                 <div style={{
                   width: '48px', height: '48px', borderRadius: '14px',
-                  background: m.earned ? m.color : '#e2e8f0',
+                  background: earned ? m.color : '#e2e8f0',
                   border: '2.5px solid #0f172a',
-                  boxShadow: m.earned ? '2px 2px 0px #0f172a' : 'none',
+                  boxShadow: earned ? '2px 2px 0px #0f172a' : 'none',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   margin: '0 auto 10px',
                 }}>
-                  <MIcon style={{ width: '24px', height: '24px', color: m.earned ? '#ffffff' : '#94a3b8' }} />
+                  <MIcon style={{ width: '24px', height: '24px', color: earned ? '#ffffff' : '#94a3b8' }} />
                 </div>
 
                 <div style={{ fontSize: '13px', fontWeight: 950, color: '#0f172a' }}>{m.label}</div>
@@ -282,14 +341,14 @@ export default function StreakPage() {
                 }}>
                   <div style={{
                     width: `${progress * 100}%`, height: '100%',
-                    background: m.earned ? m.color : '#94a3b8',
+                    background: earned ? m.color : '#94a3b8',
                     borderRadius: '3px',
                     transition: 'width 0.5s ease',
                   }} />
                 </div>
 
                 <div style={{
-                  fontSize: '10px', fontWeight: 900, color: m.earned ? m.color : '#94a3b8',
+                  fontSize: '10px', fontWeight: 900, color: earned ? m.color : '#94a3b8',
                   marginTop: '6px',
                 }}>
                   <Gift style={{ width: '10px', height: '10px', display: 'inline', verticalAlign: 'middle', marginRight: '3px' }} />

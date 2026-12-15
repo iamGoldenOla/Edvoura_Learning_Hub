@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBand } from '@/components/dashboards/BandContext';
 import { BookOpen, Library, Star, X } from 'lucide-react';
+import { createClient } from '@/utils/supabase/client';
 
 interface Storybook {
   id: string;
@@ -29,14 +30,26 @@ export default function StudentLibraryPage() {
   const [language, setLanguage] = useState<string>('all');
   const [selectedBook, setSelectedBook] = useState<Storybook | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [studentId, setStudentId] = useState<string>('');
 
-  // Mock student ID for now, ideally fetch from auth session
-  const studentId = '11111111-1111-1111-1111-111111111111';
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user?.id) {
+        setStudentId(data.user.id);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     fetchBooks();
-    fetchProgress();
   }, [gradeBand, language]);
+
+  useEffect(() => {
+    if (studentId) {
+      fetchProgress(studentId);
+    }
+  }, [studentId]);
 
   const fetchBooks = async () => {
     setLoading(true);
@@ -52,9 +65,9 @@ export default function StudentLibraryPage() {
     setLoading(false);
   };
 
-  const fetchProgress = async () => {
+  const fetchProgress = async (uid: string) => {
     try {
-      const res = await fetch(`/api/library/progress?studentId=${studentId}`);
+      const res = await fetch(`/api/library/progress?studentId=${encodeURIComponent(uid)}`);
       const json = await res.json();
       if (json.data) {
         const progMap: Record<string, Progress> = {};
@@ -81,7 +94,9 @@ export default function StudentLibraryPage() {
           status,
         }),
       });
-      fetchProgress();
+      if (studentId) {
+        fetchProgress(studentId);
+      }
     } catch (err) {
       console.error('Failed to update progress', err);
     }

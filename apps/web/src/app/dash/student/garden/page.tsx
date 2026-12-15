@@ -50,8 +50,8 @@ export default function GardenPage() {
     };
   }, []);
 
-  const totalFlowers = Math.max(2, Math.min(16, 2 + completedCount + Math.floor(hydrationBonus / 2)));
-  const gardenLevel = Math.max(1, Math.floor(totalFlowers / 3) + 1);
+  const totalFlowers = Math.min(16, completedCount + Math.floor(hydrationBonus / 2));
+  const gardenLevel = totalFlowers === 0 ? 0 : Math.floor(totalFlowers / 3) + 1;
   const rareSeeds = Math.floor(completedCount / 2);
   const missionsToFountain = Math.max(0, 6 - completedCount);
 

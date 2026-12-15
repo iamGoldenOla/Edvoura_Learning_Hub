@@ -98,6 +98,24 @@ export default async function ParentBillingPage(props: {
       </div>
 
       {/* Official Bank Account Payment Card */}
+      {action === 'manage-subscription' && (
+        <div className="rounded-[20px] border-[3px] border-dark bg-amber-100 p-5 shadow-[4px_4px_0px_#060E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-dark/70">Subscription Management</p>
+            <p className="text-sm font-black text-dark mt-1">
+              {subscription?.planName
+                ? `Managing "${subscription.planName}" (${subscription.status}). Switch tier anytime using Checkout below.`
+                : 'No active recurring subscription found. Choose a plan below or submit a verified bank transfer receipt.'}
+            </p>
+          </div>
+          <Link
+            href="/dash/parent/billing?action=checkout"
+            className="bg-dark text-white border-[2.5px] border-dark rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider shrink-0"
+          >
+            Select / Switch Plan
+          </Link>
+        </div>
+      )}
       <BankTransferPaymentCard parentName={viewer.currentUser.profile.fullName || 'Parent'} userEmail={viewer.currentUser.email} />
 
       <div className="grid gap-8 lg:grid-cols-3">

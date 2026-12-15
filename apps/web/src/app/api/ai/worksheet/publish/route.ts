@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
+import { notifyStudentsAndGuardians } from '@/lib/notifications/dispatch';
 
 export async function POST(request: NextRequest) {
   try {
@@ -67,7 +69,7 @@ export async function POST(request: NextRequest) {
       created_at: new Date().toISOString(),
     };
 
-    const { error: eventError } = await supabase.from('learning_activity_events').insert({
+    const { error: eventError } = await supabaseAdmin.from('learning_activity_events').insert({
       event_type: 'lesson_resource_uploaded',
       actor_user_id: user.id,
       class_id: targetClassId,
@@ -75,21 +77,21 @@ export async function POST(request: NextRequest) {
     });
 
     if (eventError) {
-      console.warn('Error inserting activity event:', eventError);
+      return NextResponse.json({ error: eventError.message }, { status: 500 });
     }
 
-    // 4. Also insert into resources table so it reflects in general resources list
-    try {
-      await supabase.from('resources').insert({
-        title: worksheet.title,
-        file_path: '',
-        description: JSON.stringify(worksheet),
-      });
-    } catch (_) {}
+    await notifyStudentsAndGuardians({
+      studentUserIds: targetStudentId ? [targetStudentId] : undefined,
+      classId: targetClassId,
+      type: 'worksheet_published',
+      title: `New Worksheet: ${worksheet.title}`,
+      body: `Your tutor published a worksheet (${worksheet.subject || 'Practice'}) for your library.`,
+      actionUrl: '/dash/student/library',
+    });
 
     return NextResponse.json({
       success: true,
-      message: `Worksheet "${worksheet.title}" has been published to the Tutor Dashboard and pushed to ${pupilName || 'the student'}'s Library & Notes!`,
+      message: `Worksheet "${worksheet.title}" has been pushed to ${pupilName || 'the student'}'s Library & Notes.`,
       targetStudentId,
     });
   } catch (error: any) {

@@ -57,6 +57,7 @@ export default async function TutorRosterPage(props: {
 }) {
   const searchParams = (await props.searchParams) ?? {};
   const action = typeof searchParams.action === 'string' ? searchParams.action : null;
+  const view = typeof searchParams.view === 'string' ? searchParams.view : null;
 
   const supabase = await createClient();
   await supabase.rpc('sync_current_user_membership');
@@ -161,9 +162,11 @@ export default async function TutorRosterPage(props: {
 
         <div className="p-5 sm:p-8 md:p-12 space-y-6 sm:space-y-8 min-w-0">
           
-          {action ? (
+          {(action || view === 'insights') ? (
             <section className="rounded-[20px] sm:rounded-xl border-[3px] border-dark bg-blue-100 p-4 text-sm text-dark font-black shadow-[4px_4px_0px_#060E1C] sm:shadow-[5px_5px_0px_#060E1C] break-words">
-              Action Center: <strong>{action}</strong> mode is active.
+              {view === 'insights'
+                ? `Engagement Insights: ${learners.length} active student(s), ${attendanceMarkedCount ?? 0} attendance record(s), and ${weakEngagementCount} learner(s) needing closer attention.`
+                : <>Action Center: <strong>{action}</strong> mode is active.</>}
             </section>
           ) : null}
 
@@ -181,11 +184,14 @@ export default async function TutorRosterPage(props: {
               <div className="border-[3px] border-dark rounded-[20px] sm:rounded-3xl bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[8px_8px_0px_#060E1C] overflow-hidden min-w-0">
                 <div className="p-5 sm:p-6 border-b-[3px] border-dark bg-off-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 min-w-0">
                   <h2 className="text-xl sm:text-2xl font-black text-dark tracking-tight break-words">Student List</h2>
-                  <Link href="/dash/tutor/builder" className="w-full sm:w-auto">
-                    <Button className="w-full sm:w-auto bg-yellow border-[3px] border-dark text-dark font-black rounded-xl shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 text-xs py-3 sm:py-2 flex justify-center break-words">
-                      Create Assignment
-                    </Button>
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <QuickAddPupilButton />
+                    <Link href="/dash/tutor/builder" className="w-full sm:w-auto">
+                      <Button className="w-full sm:w-auto bg-yellow border-[3px] border-dark text-dark font-black rounded-xl shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 text-xs py-3 sm:py-2 flex justify-center break-words">
+                        Create Assignment
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
                 <div className="p-5 sm:p-6 space-y-4 min-w-0">
                   {learners.length > 0 ? (

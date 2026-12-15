@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/lib/toast';
@@ -12,8 +12,6 @@ import {
   Sparkles,
   UserCheck,
   UserX,
-  AlertCircle,
-  HelpCircle,
   Save,
   ArrowLeft,
 } from 'lucide-react';
@@ -28,26 +26,115 @@ interface StudentRosterItem {
   note?: string;
 }
 
-const MOCK_CLASSES = [
-  { id: 'cls-1', name: 'JSS 2 - Mathematics & Algebra', time: '10:00 AM - 11:00 AM' },
-  { id: 'cls-2', name: 'SS 3 - Physics & Mechanics', time: '02:00 PM - 03:30 PM' },
-  { id: 'cls-3', name: 'Primary 5 - Basic Science & Tech', time: '04:00 PM - 05:00 PM' },
-];
-
-const INITIAL_STUDENTS: StudentRosterItem[] = [
-  { id: 'std-1', name: 'Chinedu Eze', gradeBand: '7-9 (JSS 2)', avatarEmoji: '👦🏾', status: 'present' },
-  { id: 'std-2', name: 'Amina Bello', gradeBand: '7-9 (JSS 2)', avatarEmoji: '👧🏾', status: 'present' },
-  { id: 'std-3', name: 'Femi Olatunji', gradeBand: '7-9 (JSS 2)', avatarEmoji: '👦🏾', status: 'present' },
-  { id: 'std-4', name: 'Zara Okoro', gradeBand: '7-9 (JSS 2)', avatarEmoji: '👧🏾', status: 'late', note: 'Joined at 10:15 AM' },
-  { id: 'std-5', name: 'David Adebayo', gradeBand: '7-9 (JSS 2)', avatarEmoji: '👦🏾', status: 'absent', note: 'Sick leave reported' },
-  { id: 'std-6', name: 'Ngozi Nwosu', gradeBand: '7-9 (JSS 2)', avatarEmoji: '👧🏾', status: 'present' },
-];
+interface LessonOption {
+  id: string;
+  class_id: string;
+  title: string;
+  scheduled_start_at: string;
+  status: string;
+}
 
 export default function TutorAttendancePage() {
-  const [selectedClass, setSelectedClass] = useState(MOCK_CLASSES[0]);
+  const [lessons, setLessons] = useState<LessonOption[]>([]);
+  const [classNameMap, setClassNameMap] = useState<Record<string, { name: string; gradeName: string }>>({});
+  const [rosterByClass, setRosterByClass] = useState<Record<string, Array<{ studentId: string; name: string }>>>({});
+  const [selectedLessonId, setSelectedLessonId] = useState<string>('');
   const [lessonDate, setLessonDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [students, setStudents] = useState<StudentRosterItem[]>(INITIAL_STUDENTS);
+  const [students, setStudents] = useState<StudentRosterItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadRoster = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/tutor/attendance');
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Failed to load classes');
+
+        const cMap: Record<string, { name: string; gradeName: string }> = {};
+        for (const c of json.classes ?? []) {
+          cMap[c.id] = { name: c.name, gradeName: c.gradeName || 'Enrolled' };
+        }
+        const rMap: Record<string, Array<{ studentId: string; name: string }>> = {};
+        for (const e of json.enrollments ?? []) {
+          if (!rMap[e.classId]) rMap[e.classId] = [];
+          rMap[e.classId].push({ studentId: e.studentId, name: e.name });
+        }
+
+        const loadedLessons: LessonOption[] = json.lessons ?? [];
+        if (active) {
+          setClassNameMap(cMap);
+          setRosterByClass(rMap);
+          setLessons(loadedLessons);
+          if (loadedLessons[0]?.id) {
+            setSelectedLessonId(loadedLessons[0].id);
+          }
+        }
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Unable to load scheduled classes');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadRoster();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedLessonId) {
+      setStudents([]);
+      return;
+    }
+    const lesson = lessons.find((l) => l.id === selectedLessonId);
+    if (!lesson) return;
+    const classMeta = classNameMap[lesson.class_id];
+    const enrolled = rosterByClass[lesson.class_id] ?? [];
+
+    let active = true;
+    const loadExistingAttendance = async () => {
+      try {
+        const res = await fetch(`/api/tutor/attendance?lessonId=${encodeURIComponent(selectedLessonId)}`);
+        const json = await res.json();
+        const existingMap = new Map<string, string>();
+        for (const row of json.attendance ?? []) {
+          existingMap.set(row.student_user_id, row.status);
+        }
+        if (active) {
+          setStudents(
+            enrolled.map((st, idx) => ({
+              id: st.studentId,
+              name: st.name,
+              gradeBand: classMeta?.gradeName || 'Enrolled',
+              avatarEmoji: idx % 2 === 0 ? '👦🏾' : '👧🏾',
+              status: (existingMap.get(st.studentId) as StudentRosterItem['status']) || 'present',
+            })),
+          );
+        }
+      } catch {
+        if (active) {
+          setStudents(
+            enrolled.map((st, idx) => ({
+              id: st.studentId,
+              name: st.name,
+              gradeBand: classMeta?.gradeName || 'Enrolled',
+              avatarEmoji: idx % 2 === 0 ? '👦🏾' : '👧🏾',
+              status: 'present',
+            })),
+          );
+        }
+      }
+    };
+    void loadExistingAttendance();
+    return () => {
+      active = false;
+    };
+  }, [selectedLessonId, lessons, classNameMap, rosterByClass]);
+
+  const selectedLesson = lessons.find((l) => l.id === selectedLessonId) || null;
 
   const handleStatusChange = (studentId: string, newStatus: 'present' | 'absent' | 'late' | 'excused') => {
     setStudents((prev) =>
@@ -57,17 +144,21 @@ export default function TutorAttendancePage() {
 
   const handleMarkAllPresent = () => {
     setStudents((prev) => prev.map((s) => ({ ...s, status: 'present' })));
-    toast.success('Marked all students as Present!');
+    toast.success('Marked all enrolled students as Present.');
   };
 
   const handleSaveAttendance = async () => {
+    if (!selectedLesson || students.length === 0) {
+      toast.error('Select a scheduled session with enrolled learners first.');
+      return;
+    }
     setIsSaving(true);
     try {
       const res = await fetch('/api/tutor/attendance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          lessonId: selectedClass.id,
+          lessonId: selectedLesson.id,
           date: lessonDate,
           records: students.map((s) => ({
             studentId: s.id,
@@ -76,11 +167,11 @@ export default function TutorAttendancePage() {
           })),
         }),
       });
-
-      if (!res.ok) throw new Error('Save failed');
-      toast.success(`Saved attendance for ${selectedClass.name}!`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to save attendance');
+      toast.success(`Saved attendance for ${selectedLesson.title}!`);
     } catch (e) {
-      toast.success(`Saved attendance for ${selectedClass.name}! (Local confirmation)`);
+      toast.error(e instanceof Error ? e.message : 'Unable to save attendance.');
     } finally {
       setIsSaving(false);
     }
@@ -89,8 +180,7 @@ export default function TutorAttendancePage() {
   const presentCount = students.filter((s) => s.status === 'present').length;
   const lateCount = students.filter((s) => s.status === 'late').length;
   const absentCount = students.filter((s) => s.status === 'absent').length;
-  const excusedCount = students.filter((s) => s.status === 'excused').length;
-  const attendanceRate = Math.round(((presentCount + lateCount) / students.length) * 100);
+  const attendanceRate = students.length > 0 ? Math.round(((presentCount + lateCount) / students.length) * 100) : 0;
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 md:p-8 space-y-8 pb-32">
@@ -112,7 +202,7 @@ export default function TutorAttendancePage() {
                 Tutor Attendance Register
               </h1>
               <p className="text-sm font-bold text-gray-700">
-                Mark learner presence for live sessions, record late arrivals, and reconcile class rosters.
+                Mark learner presence for your live scheduled sessions and save to student records.
               </p>
             </div>
           </div>
@@ -122,14 +212,16 @@ export default function TutorAttendancePage() {
         <div className="flex items-center gap-3">
           <Button
             onClick={handleMarkAllPresent}
-            className="bg-yellow-300 hover:bg-yellow-400 text-black border-[3px] border-black font-black text-sm px-4 py-3 rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-y-1 hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all"
+            disabled={students.length === 0}
+            className="bg-yellow-300 hover:bg-yellow-400 text-black border-[3px] border-black font-black text-sm px-4 py-3 rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-y-1 hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all disabled:opacity-50"
           >
             <Sparkles className="w-4 h-4 mr-2" /> Mark All Present
           </Button>
           <Button
             onClick={handleSaveAttendance}
             isLoading={isSaving}
-            className="bg-emerald-400 hover:bg-emerald-500 text-black border-[3px] border-black font-black text-sm px-6 py-3 rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-y-1 hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all"
+            disabled={!selectedLesson || students.length === 0}
+            className="bg-emerald-400 hover:bg-emerald-500 text-black border-[3px] border-black font-black text-sm px-6 py-3 rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-y-1 hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all disabled:opacity-50"
           >
             <Save className="w-4 h-4 mr-2" /> Save Register
           </Button>
@@ -138,31 +230,36 @@ export default function TutorAttendancePage() {
 
       {/* Class & Date Selector Bar */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Class Selection */}
         <div className="md:col-span-2 border-[4px] border-black bg-blue-100 p-5 rounded-[20px] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Users className="w-6 h-6 text-black" />
             <div>
-              <p className="text-xs font-black uppercase text-gray-600">Select Active Class</p>
+              <p className="text-xs font-black uppercase text-gray-600">Select Scheduled Session</p>
               <select
-                value={selectedClass.id}
-                onChange={(e) => {
-                  const found = MOCK_CLASSES.find((c) => c.id === e.target.value);
-                  if (found) setSelectedClass(found);
-                }}
-                className="font-black text-lg bg-white border-[3px] border-black rounded-xl px-3 py-1.5 mt-1 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none cursor-pointer"
+                value={selectedLessonId}
+                onChange={(e) => setSelectedLessonId(e.target.value)}
+                disabled={lessons.length === 0}
+                className="font-black text-base sm:text-lg bg-white border-[3px] border-black rounded-xl px-3 py-1.5 mt-1 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none cursor-pointer"
               >
-                {MOCK_CLASSES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                {lessons.length === 0 ? (
+                  <option value="">No scheduled sessions yet</option>
+                ) : (
+                  lessons.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.title} ({new Date(l.scheduled_start_at).toLocaleDateString()})
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm font-bold bg-white border-[2px] border-black px-3 py-1.5 rounded-lg shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
             <Clock className="w-4 h-4 text-purple-600" />
-            <span>{selectedClass.time}</span>
+            <span>
+              {selectedLesson
+                ? new Date(selectedLesson.scheduled_start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : 'No time set'}
+            </span>
           </div>
         </div>
 
@@ -235,82 +332,59 @@ export default function TutorAttendancePage() {
           </div>
         </CardHeader>
         <CardContent className="p-0 divide-y-[3px] divide-black">
-          {students.map((student) => (
-            <div
-              key={student.id}
-              className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-3xl p-2 bg-slate-100 border-[2px] border-black rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  {student.avatarEmoji}
-                </span>
-                <div>
-                  <h3 className="text-lg font-black text-black">{student.name}</h3>
-                  <div className="flex items-center gap-2 mt-0.5">
+          {loading ? (
+            <div className="p-8 text-center font-bold text-gray-500">Loading your scheduled sessions...</div>
+          ) : students.length === 0 ? (
+            <div className="p-10 text-center space-y-2">
+              <p className="text-base font-black text-dark/70">No Enrolled Students for This Session Yet</p>
+              <p className="text-xs font-bold text-dark/50">
+                Schedule a live session in Live Schedule first; enrolled students will appear here automatically.
+              </p>
+            </div>
+          ) : (
+            students.map((student) => (
+              <div
+                key={student.id}
+                className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl p-2 bg-slate-100 border-[2px] border-black rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                    {student.avatarEmoji}
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-black text-black">{student.name}</h3>
                     <span className="text-xs font-bold text-gray-600 bg-gray-100 border border-black px-2 py-0.5 rounded">
                       {student.gradeBand}
                     </span>
-                    {student.note && (
-                      <span className="text-xs font-semibold text-red-600 italic">
-                        • {student.note}
-                      </span>
-                    )}
                   </div>
                 </div>
+
+                {/* Status Buttons */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {(['present', 'late', 'absent', 'excused'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => handleStatusChange(student.id, st)}
+                      className={`px-3 py-1.5 rounded-lg border-[2px] border-black text-xs font-black uppercase transition-all ${
+                        student.status === st
+                          ? st === 'present'
+                            ? 'bg-emerald-400 text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
+                            : st === 'late'
+                              ? 'bg-yellow-400 text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
+                              : st === 'absent'
+                                ? 'bg-red-400 text-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
+                                : 'bg-blue-400 text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
+                          : 'bg-white text-gray-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {st === 'present' ? '🟢 Present' : st === 'late' ? '🟡 Late' : st === 'absent' ? '🔴 Absent' : '🔵 Excused'}
+                    </button>
+                  ))}
+                </div>
               </div>
-
-              {/* Status Buttons */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(student.id, 'present')}
-                  className={`px-3 py-1.5 rounded-lg border-[2px] border-black text-xs font-black uppercase transition-all ${
-                    student.status === 'present'
-                      ? 'bg-emerald-400 text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
-                      : 'bg-white text-gray-600 hover:bg-emerald-50'
-                  }`}
-                >
-                  🟢 Present
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(student.id, 'late')}
-                  className={`px-3 py-1.5 rounded-lg border-[2px] border-black text-xs font-black uppercase transition-all ${
-                    student.status === 'late'
-                      ? 'bg-yellow-400 text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
-                      : 'bg-white text-gray-600 hover:bg-yellow-50'
-                  }`}
-                >
-                  🟡 Late
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(student.id, 'absent')}
-                  className={`px-3 py-1.5 rounded-lg border-[2px] border-black text-xs font-black uppercase transition-all ${
-                    student.status === 'absent'
-                      ? 'bg-red-400 text-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
-                      : 'bg-white text-gray-600 hover:bg-red-50'
-                  }`}
-                >
-                  🔴 Absent
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange(student.id, 'excused')}
-                  className={`px-3 py-1.5 rounded-lg border-[2px] border-black text-xs font-black uppercase transition-all ${
-                    student.status === 'excused'
-                      ? 'bg-blue-400 text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
-                      : 'bg-white text-gray-600 hover:bg-blue-50'
-                  }`}
-                >
-                  🔵 Excused
-                </button>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </CardContent>
       </Card>
     </div>

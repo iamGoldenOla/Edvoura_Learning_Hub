@@ -126,9 +126,9 @@ export function ComprehensionLibrary({ tutorId, initialGradeCode, gradeLevels }:
         ) : resources.length === 0 ? (
           <div className="rounded-[28px] border-[4px] border-dashed border-dark/20 bg-slate-50 p-12 text-center">
             <BookOpen className="mx-auto mb-4 h-12 w-12 text-dark/30" />
-            <p className="text-base font-bold text-dark/80">No preloaded texts found</p>
+            <p className="text-base font-bold text-dark/80">No curriculum reading texts available yet</p>
             <p className="mt-1 text-sm font-semibold text-dark/50">
-              Run the seed script `node scripts/seed_comprehension.js` to populate {selectedGradeName} resources.
+              No comprehension passages have been added for {selectedGradeName} yet. Create and publish a passage from the Lesson &amp; Resource Builder to distribute to students.
             </p>
           </div>
         ) : (

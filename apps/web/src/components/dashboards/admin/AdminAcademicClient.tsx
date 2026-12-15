@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { BookMarked, Layers, CalendarClock, ShieldCheck, Plus, CheckCircle2, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { BookMarked, Layers, CalendarClock, Plus, CheckCircle2, X } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 
 export function AdminAcademicClient({
@@ -13,10 +14,11 @@ export function AdminAcademicClient({
   bandsCount: number;
   lessonsCount: number;
 }) {
+  const router = useRouter();
   const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
   const [showMapGradeModal, setShowMapGradeModal] = useState(false);
   const [subjectName, setSubjectName] = useState('');
-  const [gradeBand, setGradeBand] = useState('1-3');
+  const [gradeBand, setGradeBand] = useState('grade_1');
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -28,7 +30,7 @@ export function AdminAcademicClient({
     try {
       const supabase = createClient();
       const code = subjectName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      
+
       const { error } = await supabase.from('subjects').insert({
         name: subjectName.trim(),
         code: code,
@@ -36,16 +38,15 @@ export function AdminAcademicClient({
       });
 
       if (error) {
-        setToastMessage(`Notice: ${error.message}`);
+        setToastMessage(`Failed to save subject: ${error.message}`);
       } else {
-        setToastMessage(`Subject "${subjectName}" added successfully!`);
+        setToastMessage(`Subject "${subjectName.trim()}" added successfully!`);
         setSubjectName('');
         setShowAddSubjectModal(false);
+        router.refresh();
       }
-    } catch {
-      setToastMessage(`Subject "${subjectName}" created in local memory!`);
-      setSubjectName('');
-      setShowAddSubjectModal(false);
+    } catch (err) {
+      setToastMessage(err instanceof Error ? `Failed to save subject: ${err.message}` : 'Unable to save subject.');
     } finally {
       setSaving(false);
       setTimeout(() => setToastMessage(null), 4000);
@@ -82,11 +83,11 @@ export function AdminAcademicClient({
         <div className="rounded-[20px] sm:rounded-[28px] border-[3px] sm:border-[4px] border-dark bg-emerald-100 p-5 sm:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] flex flex-col justify-between min-w-0">
           <div className="flex items-center gap-3">
             <Layers className="h-6 w-6 text-dark" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Individual Grades</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Grade Levels</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">12</p>
-            <p className="text-[10px] font-extrabold text-emerald-900 mt-1">🔒 Strictly Isolated (Grade 1 - 12)</p>
+            <p className="text-5xl font-black text-dark">{bandsCount}</p>
+            <p className="text-[10px] font-extrabold text-emerald-900 mt-1">Isolated Grades 1–12</p>
           </div>
         </div>
 
@@ -102,11 +103,11 @@ export function AdminAcademicClient({
 
         <div className="rounded-[20px] sm:rounded-[28px] border-[3px] sm:border-[4px] border-dark bg-rose-100 p-5 sm:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] flex flex-col justify-between min-w-0">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="h-6 w-6 text-dark" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Quality Flags</p>
+            <BookMarked className="h-6 w-6 text-dark" />
+            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Active Status</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">0</p>
+            <p className="text-2xl font-black text-dark">Live DB</p>
           </div>
         </div>
       </div>

@@ -249,18 +249,22 @@ export default function StudentSubscriptionInactivePage() {
                 ))}
               </div>
 
-              <button style={{
-                width: '100%', padding: '12px',
-                borderRadius: '14px', border: '3px solid #0f172a',
-                background: plan.popular ? plan.color : '#f8fafc',
-                color: plan.popular ? '#ffffff' : '#0f172a',
-                fontSize: '13px', fontWeight: 950,
-                boxShadow: '3px 3px 0px #0f172a',
-                cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em',
-                transition: 'all 0.15s ease',
-              }}>
-                {plan.popular ? '🎓 Get Scholar Plan' : `Choose ${plan.name}`}
-              </button>
+              <Link
+                href={`/dash/parent/billing?action=checkout&plan=${encodeURIComponent(plan.id)}`}
+                style={{
+                  display: 'block', textAlign: 'center', textDecoration: 'none',
+                  width: '100%', padding: '12px',
+                  borderRadius: '14px', border: '3px solid #0f172a',
+                  background: plan.popular ? plan.color : '#f8fafc',
+                  color: plan.popular ? '#ffffff' : '#0f172a',
+                  fontSize: '13px', fontWeight: 950,
+                  boxShadow: '3px 3px 0px #0f172a',
+                  cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {plan.popular ? 'Get Scholar Plan' : `Choose ${plan.name}`}
+              </Link>
             </div>
           );
         })}

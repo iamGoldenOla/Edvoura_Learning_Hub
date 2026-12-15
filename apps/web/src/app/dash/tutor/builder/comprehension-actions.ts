@@ -3,6 +3,7 @@
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { unstable_noStore as noStore } from 'next/cache';
+import { notifyStudentsAndGuardians } from '@/lib/notifications/dispatch';
 
 export type PreloadedResource = {
   id: string;
@@ -69,7 +70,7 @@ export async function pushResourceToStudents(
   const { data: classes } = await supabaseAdmin
     .from('classes')
     .select('id, subject_id')
-    .eq('tutor_id', tutorId)
+    .eq('primary_tutor_user_id', tutorId)
     .eq('grade_level_id', gradeLevel.id)
     .eq('status', 'active');
 
@@ -77,37 +78,40 @@ export async function pushResourceToStudents(
     return { success: false, message: 'No active classes found for this grade. Create a class first.' };
   }
 
-  // 4. Create a backing assignment for the resource
+  // 4. Create a backing resource assignment (0 points so it stays in Library & Reading Corner rather than graded Homework)
   const { data: assignment, error: assignmentError } = await supabaseAdmin
     .from('assignments')
     .insert({
       title: resource.title,
       instructions: resource.description || `Comprehension resource: ${resource.title}`,
       class_id: classes[0].id,
+      created_by_user_id: tutorId,
+      points_possible: 0,
       status: 'published',
     })
     .select('id')
     .single();
 
   if (assignmentError || !assignment) {
-    return { success: false, message: `Failed to create assignment: ${assignmentError?.message}` };
+    return { success: false, message: `Failed to create resource record: ${assignmentError?.message}` };
   }
 
-  // 5. Create a learning_activity_event for each class
+  // 5. Create a learning_activity_event for each class using valid schema columns
   const events = classes.map((cls) => ({
-    event_type: 'resource',
-    title: resource.title,
-    description: resource.description || `Comprehension resource for your grade`,
+    event_type: 'lesson_resource_uploaded',
+    actor_user_id: tutorId,
     class_id: cls.id,
     assignment_id: assignment.id,
-    tutor_id: tutorId,
-    grade_level_id: gradeLevel.id,
-    subject_id: cls.subject_id,
-    metadata: {
+    payload: {
+      title: resource.title,
+      description: resource.description || 'Comprehension reading passage for your grade',
+      resource_category: 'reading_material',
+      content_type: 'story',
       source: 'comprehension_library',
       preloaded_resource_id: resourceId,
       pdf_url: resource.public_url,
       file_name: resource.file_name,
+      reading_text: resource.description || resource.title,
     },
   }));
 
@@ -119,8 +123,20 @@ export async function pushResourceToStudents(
     return { success: false, message: `Failed to publish: ${eventError.message}` };
   }
 
+  for (const cls of classes) {
+    await notifyStudentsAndGuardians({
+      classId: cls.id,
+      type: 'reading_material_published',
+      title: `New Reading Material: ${resource.title}`,
+      body: 'Your tutor pushed a new comprehension passage to your Library and Reading Corner.',
+      actionUrl: '/dash/student/read',
+    });
+  }
+
   revalidatePath('/dash/tutor/builder');
   revalidatePath('/dash/student');
+  revalidatePath('/dash/student/library');
+  revalidatePath('/dash/student/read');
 
   return {
     success: true,

@@ -65,6 +65,49 @@ export default async function SpellingBeePage() {
     .eq('status', 'PUBLISHED')
     .order('created_at', { ascending: false });
 
+  const studentClassIds = Array.from(
+    new Set((dashboard?.enrollments ?? []).map((e) => e.classId).filter(Boolean)),
+  );
+  const { data: manualSpellingEvents } = await supabaseAdmin
+    .from('learning_activity_events')
+    .select('id, class_id, target_student_id, payload, occurred_at')
+    .eq('event_type', 'spelling_bee_created')
+    .order('occurred_at', { ascending: false })
+    .limit(50);
+
+  const scopedManualChallenges: StudentSpellingBeeChallenge[] = (manualSpellingEvents ?? [])
+    .filter((ev: any) => {
+      if (ev.target_student_id) return ev.target_student_id === viewer.currentUser.userId;
+      if (ev.class_id && studentClassIds.includes(ev.class_id)) return true;
+      const gradeCode = String(ev.payload?.gradeCode ?? '').toLowerCase();
+      return Boolean(gradeCode && dashboard?.profile.gradeLevelCode && gradeCode === dashboard.profile.gradeLevelCode.toLowerCase());
+    })
+    .map((ev: any) => {
+      const p = (ev.payload && typeof ev.payload === 'object' ? ev.payload : {}) as Record<string, unknown>;
+      const rawWords = String(p.words ?? p.wordList ?? '');
+      const parsedWords: StudentSpellingBeeWord[] = rawWords
+        .split(/[\n,;]+/)
+        .map((w) => w.trim())
+        .filter(Boolean)
+        .map((w) => ({
+          word: w,
+          pronunciation: '',
+          syllables: Math.max(1, w.split(/[\s-]+/).filter(Boolean).length),
+          definition: String(p.subject ? `${String(p.subject)} vocabulary word` : 'Tutor-assigned spelling word'),
+          exampleSentence: String(p.instructions ?? `Spell "${w}" carefully.`),
+          hint: `Starts with "${w.slice(0, 1).toUpperCase()}" (${w.length} letters)`,
+          difficulty: 'medium' as const,
+        }));
+      return {
+        id: ev.id,
+        title: String(p.title ?? 'Tutor Spelling Challenge'),
+        instructions: String(p.instructions ?? 'Master the words assigned by your tutor.'),
+        theme: String(p.subject ?? 'Tutor Assignment'),
+        words: parsedWords,
+      };
+    })
+    .filter((ch) => ch.words.length > 0);
+
   const filteredChallenges = filterPublishedContentForStudentAudience(
     (data ?? []) as Array<{ id: string; subject?: string | null; grade?: string | null; content_json: Record<string, unknown> | null }>,
     {
@@ -121,7 +164,7 @@ export default async function SpellingBeePage() {
 
   return (
     <SpellingBeeClient
-      challenges={challenges}
+      challenges={[...scopedManualChallenges, ...challenges]}
       practiceChallenges={getSpellingPracticeChallenges(gradeLevelName)}
       gradeLevelName={gradeLevelName}
     />

@@ -123,7 +123,7 @@ export default async function TutorEarningsPage(props: {
           {action === 'download-invoice' && (
             <section className="rounded-[20px] sm:rounded-2xl border-[3px] border-dark bg-blue-100 p-4 sm:p-5 text-sm font-bold text-dark shadow-[4px_4px_0px_#060E1C] break-words">
               <p className="font-black mb-1">Invoice Export</p>
-              <p>Detailed payout invoices will be available in a future update. For now, use the CSV export to download your payout records.</p>
+              <p>Use the CSV export action above to download your payout summary records.</p>
             </section>
           )}
           {action === 'report-issue' && (

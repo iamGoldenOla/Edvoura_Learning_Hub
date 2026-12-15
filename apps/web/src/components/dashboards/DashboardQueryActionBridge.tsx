@@ -7,8 +7,8 @@ import { emitDashboardToast } from '@/lib/dashboard-toast';
 
 const actionCopy: Record<string, { title: string; description: string }> = {
   'sync-calendar': {
-    title: 'Calendar sync queued',
-    description: 'Connect your Google calendar in the live sessions phase to sync tutor slots automatically.',
+    title: 'Schedule Overview Ready',
+    description: 'Scheduled classes and shared Google Meet links appear directly in your live schedule list.',
   },
   'open-slot': {
     title: 'Open slot panel ready',
@@ -20,11 +20,11 @@ const actionCopy: Record<string, { title: string; description: string }> = {
   },
   'review-requests': {
     title: 'Request review ready',
-    description: 'Pending tutor requests are loaded from the direct dashboard workflow.',
+    description: 'Pending tutor requests are loaded from your live dashboard queue.',
   },
   'view-summary': {
     title: 'Summary view ready',
-    description: 'Session summaries will open from live lesson records as this dashboard phase tightens.',
+    description: 'Session summaries load automatically from completed class records.',
   },
 };
 

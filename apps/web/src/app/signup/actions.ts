@@ -8,6 +8,11 @@ import { normalizeClassFormat } from '@/lib/school/classFormat'
 import { type FormState } from '../login/actions'
 import { assignLearnerToPod } from '@/lib/pods/autoAssign'
 import { getKeyStage } from '@/lib/school/keyStage'
+import {
+  generateCleanUniqueCode,
+  generateFriendlyWardEmail,
+  normalizeLoginEmailInput,
+} from '@/lib/auth/childCredentials'
 
 function escapeHtml(value: string): string {
   return value
@@ -59,6 +64,7 @@ function getAdminClient() {
 async function provisionParentWardsAtSignup(params: {
   adminClient: NonNullable<ReturnType<typeof getAdminClient>>
   parentUserId: string
+  parentFullName: string
   parentChildren: Array<{ fullName: string; grade: number | null; email: string | null }>
   parentExistingChildEmails: string[]
   fallbackChildName: string | null
@@ -81,10 +87,11 @@ async function provisionParentWardsAtSignup(params: {
 
     for (const child of drafts) {
       if (!child.fullName) continue
-      const gradeCode =
+      const childGradeNum =
         child.grade && child.grade >= 1 && child.grade <= 12
-          ? `grade_${child.grade}`
-          : 'grade_3'
+          ? child.grade
+          : 3
+      const gradeCode = `grade_${childGradeNum}`
 
       const { data: gradeLevel } = await adminClient
         .from('grade_levels')
@@ -94,10 +101,11 @@ async function provisionParentWardsAtSignup(params: {
 
       if (!gradeLevel) continue
 
+      const normalizedProvidedEmail = child.email ? normalizeLoginEmailInput(child.email) : null
       const childEmail =
-        child.email ||
-        `child-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@edvoura.internal`
-      const childUniqueCode = generateGuaranteedUniqueCode(child.fullName, 'student')
+        normalizedProvidedEmail ||
+        (await generateFriendlyWardEmail(adminClient, child.fullName, params.parentFullName))
+      const childUniqueCode = generateCleanUniqueCode(child.fullName, 'student', childGradeNum)
       const childTempPassword = `Edv@${Math.random().toString(36).slice(2, 10)}9!`
 
       const { data: newChildUser, error: childErr } =
@@ -207,18 +215,8 @@ async function provisionParentWardsAtSignup(params: {
   }
 }
 
-function generateGuaranteedUniqueCode(fullName: string, role = 'student'): string {
-  const prefix = role === 'admin' ? 'ADM' : role === 'parent' ? 'PAR' : role === 'tutor' ? 'TUT' : 'EDV';
-  const namePart = (fullName || 'USER')
-    .toUpperCase()
-    .replace(/[^A-Z]/g, '')
-    .slice(0, 5) || 'EXPLORER';
-  
-  const dateObj = new Date();
-  const datePart = dateObj.toISOString().slice(0, 10).replace(/-/g, '');
-  const randEntropy = Math.floor(1000 + Math.random() * 9000);
-
-  return `${prefix}-${namePart}-${datePart}-${randEntropy}`;
+function generateGuaranteedUniqueCode(fullName: string, role = 'student', gradeNum?: number | null): string {
+  return generateCleanUniqueCode(fullName, role, gradeNum)
 }
 
 function formatAuthError(err: { message?: string | null } | null | undefined, fallback: string): string {
@@ -368,7 +366,11 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
     const normalizedLearnerTrack = validLearnerTracks.has(learnerTrackRaw) ? learnerTrackRaw : 'k12_ward'
     const examTrack = normalizedLearnerTrack === 'exam_pod' && examTrackRaw ? examTrackRaw : null
 
-    const uniqueCode = generateGuaranteedUniqueCode(fullName, role)
+    const uniqueCode = generateGuaranteedUniqueCode(
+      fullName,
+      role,
+      Number.isFinite(parsedGrade) ? parsedGrade : null,
+    )
     const userMetadata = {
       full_name: fullName,
       role: role,
@@ -446,6 +448,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
           await provisionParentWardsAtSignup({
             adminClient,
             parentUserId: adminUserData.user.id,
+            parentFullName: fullName,
             parentChildren,
             parentExistingChildEmails,
             fallbackChildName: childName ? childName.trim() : null,
@@ -470,8 +473,8 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
                 learner_track: normalizedLearnerTrack,
                 audio_guidance_enabled: audioGuidance,
                 ...(parsedAvatarConfig ? { avatar_config: parsedAvatarConfig } : {}),
-                skill_points: 50,
-                daily_streak: 1,
+                skill_points: 0,
+                daily_streak: 0,
                 last_active_on: new Date().toISOString().slice(0, 10),
               })
               .eq('user_id', adminUserData.user.id)
@@ -538,6 +541,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
             await provisionParentWardsAtSignup({
               adminClient,
               parentUserId: signInRes.data.user.id,
+              parentFullName: fullName,
               parentChildren,
               parentExistingChildEmails,
               fallbackChildName: childName ? childName.trim() : null,
@@ -562,6 +566,7 @@ export async function signup(prevState: FormState, formData: FormData): Promise<
       await provisionParentWardsAtSignup({
         adminClient,
         parentUserId: signUpData.user.id,
+        parentFullName: fullName,
         parentChildren,
         parentExistingChildEmails,
         fallbackChildName: childName ? childName.trim() : null,

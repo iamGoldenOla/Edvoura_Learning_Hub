@@ -1,9 +1,11 @@
+import { requireAdminAccess } from '../_lib/role-guard';
 import { AdminNavHeader } from '@/components/dashboards/admin/AdminNavHeader';
 import { AdminAcademicClient } from '@/components/dashboards/admin/AdminAcademicClient';
-import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export default async function AdminAcademicSetupPage() {
-  const supabase = await createClient();
+  await requireAdminAccess();
+  const supabase = supabaseAdmin;
 
   const [
     { count: subjectsCount },

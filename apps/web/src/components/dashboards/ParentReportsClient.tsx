@@ -225,23 +225,42 @@ export default function ParentReportsClient({
         <ReportCardModal
           reportData={{
             studentName: activeChild.fullName || 'Student',
-            gradeLevel: activeChild.gradeLevelName || 'Grade 3',
-            studentPasscode: 'EDV-STU-2026-OK',
-            termName: 'Term 3 - 2026 Academic Session',
-            overallScore: averageScore ?? 91.2,
-            gradeClassification: (averageScore ?? 91) >= 80 ? 'Distinction (A+)' : 'Merit (B)',
-            tutorRemark: `${activeChild.fullName || 'Student'} exhibits outstanding analytical comprehension and proactive participation in class discussions.`,
-            aiStrength: 'Excells in problem-solving logic and vocabulary comprehension; targeted practice recommended in visual fractions.',
-            subjects: reports.length > 0 ? reports.map(r => ({
+            gradeLevel: activeChild.gradeLevelName || 'Grade Pending',
+            studentPasscode: (activeChild as { uniqueCode?: string | null }).uniqueCode || 'Not assigned',
+            termName: 'Current Academic Term',
+            overallScore: averageScore ?? 0,
+            gradeClassification:
+              reports.length === 0 || averageScore == null
+                ? 'Pending First Assessment'
+                : averageScore >= 80
+                  ? 'Distinction (A+)'
+                  : averageScore >= 70
+                    ? 'Merit (B)'
+                    : 'Pass (C)',
+            tutorRemark:
+              reports.length > 0
+                ? reports.map((r) => r.tutorFeedback).filter(Boolean).join(' • ') ||
+                  'Assessment records compiled from graded coursework.'
+                : 'No tutor assessment remarks recorded yet for this learner.',
+            aiStrength:
+              reports.length > 0
+                ? 'Insights update continuously as assignments and quizzes are graded.'
+                : 'Insights will generate once your child completes and receives grades on coursework.',
+            subjects: reports.map((r) => ({
               name: r.subject,
-              score: r.score ?? 88,
-              grade: (r.score ?? 88) >= 80 ? 'A' : 'B',
-              remark: r.tutorFeedback || 'Demonstrates steady academic diligence.',
-            })) : [
-              { name: 'Mathematics', score: 92, grade: 'A+', remark: 'Excellent understanding of algebraic word problems.' },
-              { name: 'English & Phonics', score: 90, grade: 'A', remark: 'High reading fluency and strong context vocabulary.' },
-              { name: 'Science & Robotics', score: 88, grade: 'A', remark: 'Proactive engagement in practical experiments.' },
-            ],
+              score: r.score ?? 0,
+              grade:
+                r.score == null
+                  ? 'N/A'
+                  : r.score >= 80
+                    ? 'A'
+                    : r.score >= 70
+                      ? 'B'
+                      : r.score >= 60
+                        ? 'C'
+                        : 'D',
+              remark: r.tutorFeedback || 'No tutor feedback recorded yet.',
+            })),
           }}
           onClose={() => setShowReportCardModal(false)}
         />

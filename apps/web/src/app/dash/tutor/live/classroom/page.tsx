@@ -37,7 +37,7 @@ export default async function TutorClassroomPage(props: PageProps) {
     const { data: upcomingLessons } = await supabase
       .from('lessons')
       .select('id, title, status, scheduled_start_at')
-      .eq('tutor_id', viewer.currentUser.userId)
+      .eq('tutor_user_id', viewer.currentUser.userId)
       .or(`status.eq.live,scheduled_start_at.gte.${nowIso}`)
       .order('scheduled_start_at', { ascending: true })
       .limit(1);
@@ -49,7 +49,7 @@ export default async function TutorClassroomPage(props: PageProps) {
       const { data: recentLessons } = await supabase
         .from('lessons')
         .select('id, title, status')
-        .eq('tutor_id', viewer.currentUser.userId)
+        .eq('tutor_user_id', viewer.currentUser.userId)
         .order('scheduled_start_at', { ascending: false })
         .limit(1);
 

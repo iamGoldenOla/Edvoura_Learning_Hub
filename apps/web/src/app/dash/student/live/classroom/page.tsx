@@ -26,10 +26,12 @@ export default async function StudentClassroomPage(props: PageProps) {
 
   const dashboard = await getStudentDashboardData(viewer.accessToken).catch(() => null);
   const userName = viewer.currentUser.profile?.fullName || 'Student';
+  const matchedLesson = dashboard?.upcomingLessons.find((item) => item.id === lessonId);
+  const meetUrl = matchedLesson?.joinUrl || dashboard?.profile.personalMeetUrl || null;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             href="/dash/student/live"
@@ -40,13 +42,23 @@ export default async function StudentClassroomPage(props: PageProps) {
           </Link>
           <h1 className="text-xl sm:text-2xl font-black text-dark tracking-tight uppercase">Live Classroom Hub</h1>
         </div>
+        {meetUrl && (
+          <a
+            href={meetUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-[2.5px] border-dark bg-emerald-400 text-dark font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+          >
+            Join Google Meet
+          </a>
+        )}
       </div>
 
       <ClassroomCinemaFrame
-        lessonTitle={dashboard?.profile.gradeLevelName ? `${dashboard.profile.gradeLevelName} Interactive Classroom` : 'Edvoura Live Session'}
+        lessonTitle={matchedLesson?.title || (dashboard?.profile.gradeLevelName ? `${dashboard.profile.gradeLevelName} Interactive Classroom` : 'Edvoura Live Session')}
         userName={userName}
-        skillPoints={dashboard?.skillPoints ?? 50}
-        dailyStreak={dashboard?.dailyStreak ?? 1}
+        skillPoints={dashboard?.skillPoints ?? 0}
+        dailyStreak={dashboard?.dailyStreak ?? 0}
       >
         <ClassroomWorkspace
           lessonId={lessonId}

@@ -34,31 +34,28 @@ export function LessonCapsuleSummary({
   pupilName,
   gradeLevel,
   role,
-  durationMinutes = 45,
+  durationMinutes,
   onRejoin,
   onReturnDashboard,
 }: LessonCapsuleSummaryProps) {
   const [copiedShareLink, setCopiedShareLink] = useState(false);
-  const [tutorNote, setTutorNote] = useState(
-    `${pupilName || 'The student'} demonstrated outstanding engagement and mastery during today's live session! Worked through chalkboard formulas accurately, asked insightful questions, and completed the check-for-understanding blitz with top marks.`
-  );
+  const [tutorNote, setTutorNote] = useState('');
   const [isEditingNote, setIsEditingNote] = useState(false);
 
   const competencies = [
-    'Concept Definition & Terminology',
-    'Chalkboard Step-by-Step Calculation',
-    'Interactive 3D / VR Model Exploration',
-    'Rapid Pop-Quiz Problem Solving',
+    'Session Check-In & Concept Review',
+    'Collaborative Whiteboard Practice',
+    'Seat Work & Guided Problem Solving',
   ];
 
   const handleShareToParent = () => {
-    const text = `*Edvoura Learning Hub - Lesson Mastery Capsule*\n\n` +
-      `🎓 *Student:* ${pupilName || 'Pupil'} (${gradeLevel || 'Primary'})\n` +
+    const durationText = durationMinutes ? `${durationMinutes} mins` : 'Live session';
+    const text = `*Edvoura Learning Hub - Lesson Summary*\n\n` +
+      `🎓 *Student:* ${pupilName || 'Scholar'} (${gradeLevel || 'Grade'})\n` +
       `📚 *Lesson:* ${lessonTitle || 'Live Coaching Session'}\n` +
-      `⏱️ *Duration:* ${durationMinutes} mins\n` +
-      `⭐ *Mastery Score:* 5/5 Stars (+150 XP)\n\n` +
-      `📝 *Tutor Commendation:*\n"${tutorNote}"\n\n` +
-      `View visual whiteboard notes & assignments at: https://www.edvouralearninghub.com/dash/parent`;
+      `⏱️ *Duration:* ${durationText}\n\n` +
+      (tutorNote.trim() ? `📝 *Tutor Note:*\n"${tutorNote.trim()}"\n\n` : '') +
+      `View notes & assignments at: https://www.edvouralearninghub.com/dash/parent`;
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text);

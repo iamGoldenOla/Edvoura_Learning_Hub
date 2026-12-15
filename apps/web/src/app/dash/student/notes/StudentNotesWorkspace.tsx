@@ -737,7 +737,7 @@ export default function StudentNotesWorkspace({
                       Open Class
                     </Link>
                     <Link
-                      href="/dash/student/exam-prep"
+                      href="/dash/student/quiz-bank"
                       className="inline-flex items-center justify-center px-3 py-2 border-[2px] border-dark bg-white text-dark font-black uppercase text-[10px] tracking-widest"
                     >
                       Open Drill

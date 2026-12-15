@@ -22,7 +22,7 @@ export default async function TutorMessagesPage() {
                 </div>
               </h1>
               <p className="max-w-xl text-sm font-semibold normal-case text-dark/70 md:text-base break-words">
-                Chat securely with parents and Grade 7-12 students. Student-to-student chat is permanently disabled for safety.
+                Message your assigned students, linked parents, and Edvoura Admin Support directly. Student-to-student chat is disabled for child safety.
               </p>
             </div>
           </div>
@@ -34,18 +34,7 @@ export default async function TutorMessagesPage() {
               title="Tutor Hub"
               senderRole="tutor"
               senderName={senderName}
-              channels={[
-                {
-                  id: 'tutor-parent',
-                  label: 'Tutor to Parent',
-                  description: 'Progress updates, attendance alerts, homework communication.',
-                },
-                {
-                  id: 'tutor-student-7-12',
-                  label: 'Tutor to Grade 7-12 Student',
-                  description: 'Academic support and lesson clarifications for Grade 7-12 learners.',
-                },
-              ]}
+              channels={[]}
             />
           </div>
         </div>

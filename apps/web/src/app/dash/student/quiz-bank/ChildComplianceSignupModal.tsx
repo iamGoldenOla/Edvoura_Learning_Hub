@@ -128,14 +128,14 @@ export default function ChildComplianceSignupModal({
         </div>
       ) : null}
 
-      {/* Legal Sign-Off Warning Banner */}
-      <div className="p-3 rounded-xl border-[2px] border-amber-600 bg-amber-50 text-amber-950 text-[11px] font-bold space-y-1">
-        <div className="flex items-center gap-1.5 font-black uppercase text-amber-900">
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />
-          <span>Legal Sign-off Warning</span>
+      {/* Guardian Consent Notice */}
+      <div className="p-3 rounded-xl border-[2px] border-sky-600 bg-sky-50 text-sky-950 text-[11px] font-bold space-y-1">
+        <div className="flex items-center gap-1.5 font-black uppercase text-sky-900">
+          <AlertCircle className="h-4 w-4 shrink-0 text-sky-700" />
+          <span>Guardian Privacy &amp; Safety</span>
         </div>
-        <p className="text-[10px] leading-tight text-amber-900/90">
-          Engineering infrastructure only. Formal legal review from a qualified privacy lawyer is required before opening public signups in each jurisdiction.
+        <p className="text-[10px] leading-tight text-sky-900/90">
+          Parents and verified guardians can manage consent settings and request child data removal at any time.
         </p>
       </div>
 

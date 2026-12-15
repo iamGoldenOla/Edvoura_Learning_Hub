@@ -3,6 +3,7 @@ import type { AppRole, CurrentUser, GradeBandCode } from '@edvoura/contracts';
 import { redirect } from 'next/navigation';
 
 import { createClient } from '@/utils/supabase/server';
+import { filterPublishedContentForStudentAudience } from '@/lib/dashboard/studentAudience';
 
 export type AppViewer = {
   accessToken: string;
@@ -569,7 +570,6 @@ async function getDirectStudentDashboardFromSupabase(
     .limit(6);
 
   const studentFirstName = profile?.full_name?.split(' ')[0]?.toLowerCase() || '';
-  const isTitomi = (profile?.full_name || '').toLowerCase().includes('titomi') || studentFirstName === 'titomi';
 
   // Fetch tutor-uploaded resources and offline class notes
   const { data: allResourceEvents = [] } = await supabase
@@ -583,11 +583,17 @@ async function getDirectStudentDashboardFromSupabase(
     const p = row.payload || {};
     const titleLower = String(p.title || '').toLowerCase();
     const descLower = String(p.description || '').toLowerCase();
-    const isTargeted = p.target_student_id === sessionUser.id;
-    const isNameMatch = studentFirstName && (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName));
-    const isTitomiMatch = isTitomi && (titleLower.includes('titomi') || descLower.includes('titomi'));
-    const isClassMatch = row.class_id && classIds.includes(row.class_id);
-    return isTargeted || isNameMatch || isTitomiMatch || isClassMatch;
+    const targetId = p.target_student_id;
+    const isTargeted = targetId === sessionUser.id;
+    const isExplicitlyOtherStudent = Boolean(targetId && targetId !== sessionUser.id);
+    if (isExplicitlyOtherStudent) return false;
+    const isNameMatch = Boolean(
+      studentFirstName &&
+      studentFirstName.length >= 3 &&
+      (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName)),
+    );
+    const isClassMatch = Boolean(row.class_id && classIds.includes(row.class_id));
+    return isTargeted || isNameMatch || isClassMatch;
   });
 
   const offlineNotesRows = studentResourceEvents.filter((row) => {
@@ -671,29 +677,69 @@ async function getDirectStudentDashboardFromSupabase(
     })
   );
 
-  // Fetch published AI & pushed lesson notes (e.g. Basic Science)
+  // Fetch published AI & pushed lesson notes strictly scoped to this student's grade & subjects
   const { data: publishedLessonNotes = [] } = await supabase
     .from('ai_generated_content')
-    .select('id, title, subject, topic, grade, created_at')
+    .select('id, title, subject, topic, grade, content_json, created_at')
     .in('task_type', ['GENERATE_LESSON_NOTE', 'GENERATE_LESSON', 'GENERATE_FINANCIAL_LITERACY', 'GENERATE_COMMUNICATION_SKILL', 'LESSON_NOTE_PUSHED'])
     .eq('status', 'PUBLISHED')
     .order('created_at', { ascending: false })
-    .limit(6);
+    .limit(24);
 
-  const formattedPushedLessonNotes = (publishedLessonNotes ?? []).map((note) => ({
-    id: note.id,
-    title: note.title || `${note.subject || 'Basic Science'}: ${note.topic || 'Pushed Resource'}`,
-    description: `Pushed Lesson Note for ${note.subject ?? 'Basic Science'} (${note.grade ?? 'Grade 3'})`,
-    className: note.subject ?? 'Basic Science',
-    createdAt: note.created_at,
-    files: [
-      {
-        id: `note_file_${note.id}`,
-        fileName: `${note.subject || 'Basic_Science'}_Lesson_Note.pdf`,
-        downloadUrl: `/dash/student/notes`,
-      },
-    ],
-  }));
+  const studentSubjectNames = normalizedSubjects.map((s) => s.name).filter(Boolean);
+  const audienceFilteredNotes = filterPublishedContentForStudentAudience(
+    (publishedLessonNotes ?? []) as Array<{
+      id: string;
+      title?: string | null;
+      subject?: string | null;
+      topic?: string | null;
+      grade?: string | null;
+      content_json?: Record<string, unknown> | null;
+      created_at: string;
+    }>,
+    {
+      gradeLevelName: gradeLevel?.display_name ?? '',
+      gradeLevelCode: gradeLevel?.code ?? '',
+      subjectNames: studentSubjectNames,
+    },
+  ).filter((note) => {
+    const cj = (note.content_json ?? {}) as Record<string, unknown>;
+    const targetScope = String(cj.target_scope ?? 'all_class');
+    const targetIds = Array.isArray(cj.target_student_ids) ? cj.target_student_ids : [];
+    const targetSingle = typeof cj.target_student_id === 'string' ? cj.target_student_id : null;
+    if (targetScope === 'one_on_one' || targetIds.length > 0 || targetSingle) {
+      if (targetSingle === sessionUser.id || targetIds.includes(sessionUser.id)) return true;
+      const targetName = String(cj.target_student_name ?? '').trim().toLowerCase();
+      return Boolean(
+        targetName &&
+        studentFirstName &&
+        targetName.includes(studentFirstName),
+      );
+    }
+    return true;
+  });
+
+  const formattedPushedLessonNotes = audienceFilteredNotes.slice(0, 6).map((note) => {
+    const cj = (note.content_json ?? {}) as Record<string, unknown>;
+    const officialUrl = typeof cj.official_file_url === 'string' ? cj.official_file_url : null;
+    const officialName = typeof cj.file_name === 'string' ? cj.file_name : `${note.subject || 'Lesson'}_Note.pdf`;
+    return {
+      id: note.id,
+      title: note.title || `${note.subject || 'Subject'}: ${note.topic || 'Published Lesson Note'}`,
+      description: `Lesson Note for ${note.subject ?? 'Core Subject'} (${note.grade ?? gradeLevel?.display_name ?? ''})`,
+      className: note.subject ?? 'General Studies',
+      createdAt: note.created_at,
+      files: officialUrl
+        ? [
+            {
+              id: `note_file_${note.id}`,
+              fileName: officialName,
+              downloadUrl: officialUrl,
+            },
+          ]
+        : [],
+    };
+  });
 
   const allSharedResources = [...sharedResourcesWithUrls, ...formattedPushedLessonNotes];
 
@@ -871,8 +917,8 @@ async function getDirectStudentDashboardFromSupabase(
       (optionalTrackRow?.learner_track as StudentDashboardData['learnerTrack']) ??
       (sessionUser.user_metadata?.learner_track as StudentDashboardData['learnerTrack']) ??
       'k12_ward',
-    skillPoints: Number(optionalTrackRow?.skill_points ?? gradedAssignments.length * 50 + 50),
-    dailyStreak: Number(optionalTrackRow?.daily_streak ?? Math.max(1, normalizedProgress.length)),
+    skillPoints: Number(optionalTrackRow?.skill_points ?? gradedAssignments.length * 50),
+    dailyStreak: Number(optionalTrackRow?.daily_streak ?? normalizedProgress.length),
     audioGuidanceEnabled:
       optionalTrackRow?.audio_guidance_enabled ??
       Boolean(sessionUser.user_metadata?.audio_guidance_enabled),
@@ -966,21 +1012,14 @@ async function getDirectBillingSummaryFromSupabase(
 
   let ownerIds = [sessionUser.id];
   if (roles.includes('student')) {
-    const [{ data: studentLinks }, { data: legacyLinks }] = await Promise.all([
-      supabase
-        .from('parent_student_links')
-        .select('parent_user_id')
-        .eq('student_user_id', sessionUser.id)
-        .eq('is_active', true),
-      supabase
-        .from('parent_child_links')
-        .select('parent_user_id')
-        .eq('child_user_id', sessionUser.id),
-    ]);
-    const mergedParents = [
-      ...(studentLinks ?? []).map((l) => l.parent_user_id),
-      ...(legacyLinks ?? []).map((l) => l.parent_user_id),
-    ].filter(Boolean);
+    const { data: studentLinks } = await supabase
+      .from('parent_student_links')
+      .select('parent_user_id')
+      .eq('student_user_id', sessionUser.id)
+      .eq('is_active', true);
+    const mergedParents = (studentLinks ?? [])
+      .map((l) => l.parent_user_id)
+      .filter(Boolean);
     if (mergedParents.length > 0) {
       ownerIds = [...new Set(mergedParents)];
     }
@@ -1212,9 +1251,19 @@ export async function getTutorDashboardData(): Promise<TutorDashboardData> {
     const normalizedLessons = lessonsData ?? [];
     const lessonIds = normalizedLessons.map(l => l.id);
     
-    const { data: liveSessions = [] } = lessonIds.length
-      ? await supabase.from('private.lesson_live_sessions').select('lesson_id, join_url, host_url').in('lesson_id', lessonIds)
-      : { data: [] as any[] };
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const privateReader =
+      supabaseUrl && serviceKey
+        ? createAdminSupabaseClient(supabaseUrl, serviceKey, {
+            auth: { autoRefreshToken: false, persistSession: false },
+          })
+        : null;
+
+    const { data: liveSessions = [] } =
+      lessonIds.length && privateReader
+        ? await privateReader.schema('private').from('lesson_live_sessions').select('lesson_id, join_url, host_url').in('lesson_id', lessonIds)
+        : { data: [] as any[] };
 
     const liveSessionByLessonId = new Map(liveSessions?.map(ls => [ls.lesson_id, ls]) ?? []);
     const classById = new Map(normalizedClasses.map((c) => [c.id, c]));
@@ -1358,27 +1407,13 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
         ? dbParentCode.trim().toUpperCase()
         : null) ?? metadataCode;
 
-    const [{ data: studentLinksData = [] }, { data: legacyLinksData = [] }] = await Promise.all([
-      supabase
-        .from('parent_student_links')
-        .select('student_user_id, relationship')
-        .eq('parent_user_id', userId)
-        .eq('is_active', true),
-      supabase
-        .from('parent_child_links')
-        .select('child_user_id, relationship')
-        .eq('parent_user_id', userId),
-    ]);
+    const { data: studentLinksData = [] } = await supabase
+      .from('parent_student_links')
+      .select('student_user_id, relationship')
+      .eq('parent_user_id', userId)
+      .eq('is_active', true);
 
     const linkByChildId = new Map<string, { child_user_id: string; relationship: string }>();
-    for (const row of legacyLinksData ?? []) {
-      if (row.child_user_id) {
-        linkByChildId.set(row.child_user_id, {
-          child_user_id: row.child_user_id,
-          relationship: row.relationship ?? 'guardian',
-        });
-      }
-    }
     for (const row of studentLinksData ?? []) {
       if (row.student_user_id) {
         linkByChildId.set(row.student_user_id, {
@@ -1460,7 +1495,7 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
 export async function getVerifiedChildStudentDashboard(parentUserId: string, childStudentId: string) {
   const supabase = await createClient();
 
-  const [{ data: studentLink }, { data: legacyLink }] = await Promise.all([
+  const [{ data: studentLink }, { data: adminRoleRow }] = await Promise.all([
     supabase
       .from('parent_student_links')
       .select('student_user_id')
@@ -1469,14 +1504,15 @@ export async function getVerifiedChildStudentDashboard(parentUserId: string, chi
       .eq('is_active', true)
       .maybeSingle(),
     supabase
-      .from('parent_child_links')
-      .select('child_user_id')
-      .eq('parent_user_id', parentUserId)
-      .eq('child_user_id', childStudentId)
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', parentUserId)
+      .in('role', ['admin', 'super_admin'])
+      .is('revoked_at', null)
       .maybeSingle(),
   ]);
 
-  if (!studentLink && !legacyLink) {
+  if (!studentLink && !adminRoleRow) {
     return null;
   }
 
@@ -1642,13 +1678,21 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       createdAt: p.created_at,
     }));
 
+    const [{ count: activeSubscriptionsCount }] = await Promise.all([
+      supabase
+        .schema('billing')
+        .from('subscriptions')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'active'),
+    ]);
+
     return {
       totalStudents: studentCount ?? 0,
       totalTutors: tutorCount ?? 0,
       totalParents: parentCount ?? 0,
       totalClasses: classCount ?? 0,
       pendingTutorApprovals: pendingTutorCount ?? 0,
-      activeSubscriptions: 0,
+      activeSubscriptions: activeSubscriptionsCount ?? 0,
       healthPanel: {
         openRouterKeysConfigured,
         geminiKeysConfigured,

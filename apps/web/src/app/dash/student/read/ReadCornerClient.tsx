@@ -1,13 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Book, Sparkles, Wand2, ArrowRight, Volume2, Bookmark, ArrowLeft } from 'lucide-react';
+import { Book, Sparkles, Wand2, ArrowRight, Volume2, Bookmark } from 'lucide-react';
+import { toast } from '@/lib/toast';
 
-const BOOKS = [
-  { id: 1, title: "The Little Blue Robot", author: "Edvoura AI", cover: "🤖", color: "bg-blue-100", content: "Once upon a time, there was a little blue robot named Bip. Bip lived in a house made of shiny metal. One day, Bip found a small green plant. He watered it every day. The plant grew into a beautiful flower. Bip was very happy!" },
-  { id: 2, title: "Sunny the Squirrel", author: "Edvoura AI", cover: "🐿️", color: "bg-orange-100", content: "Sunny the squirrel loved to collect nuts. He had a big pile of acorns in his oak tree. When winter came, Sunny stayed warm and full. He shared his nuts with his friend, Birdie. Sharing made Sunny feel warm inside." },
-  { id: 3, title: "The Magic Garden", author: "Edvoura AI", cover: "🌳", color: "bg-green-100", content: "In the magic garden, the trees could talk! One tree told a story about a dragon who liked to eat clouds. The clouds tasted like marshmallows. The dragon was very fluffy and kind. Everyone in the garden was friends." },
-];
+export type ReadingBookItem = {
+  id: string;
+  title: string;
+  author: string;
+  cover: string;
+  color: string;
+  content: string;
+};
 
 const THEMES = [
   { id: 'space', name: 'Space Adventure', icon: '🚀', prompt: 'A story about a space adventure' },
@@ -17,12 +21,44 @@ const THEMES = [
   { id: 'robot', name: 'Robot Friend', icon: '🤖', prompt: 'A story about a friendly robot learning something new' },
 ];
 
-export default function ReadCornerClient({ gradeLevel }: { gradeLevel: string }) {
-  const [selectedBook, setSelectedBook] = useState<typeof BOOKS[0] | null>(null);
+export default function ReadCornerClient({
+  gradeLevel,
+  studentId,
+  initialBooks,
+}: {
+  gradeLevel: string;
+  studentId: string;
+  initialBooks: ReadingBookItem[];
+}) {
+  const [selectedBook, setSelectedBook] = useState<ReadingBookItem | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSavingProgress, setIsSavingProgress] = useState(false);
   const [generatedStory, setGeneratedStory] = useState<{ title: string; content: string; moralLesson?: string } | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<string>('space');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSaveProgress = async () => {
+    if (!selectedBook && !generatedStory) return;
+    setIsSavingProgress(true);
+    try {
+      const res = await fetch('/api/library/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          student_id: studentId,
+          book_id: selectedBook?.id ?? null,
+          title: selectedBook?.title ?? generatedStory?.title ?? 'Reading Session',
+          progress_percent: 100,
+        }),
+      });
+      if (!res.ok) throw new Error('Unable to save reading progress.');
+      toast.success('Reading progress saved.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save reading progress.');
+    } finally {
+      setIsSavingProgress(false);
+    }
+  };
 
   const speak = (text: string) => {
     if ('speechSynthesis' in window) {
@@ -132,8 +168,13 @@ export default function ReadCornerClient({ gradeLevel }: { gradeLevel: string })
               >
                 <Volume2 className="h-5 w-5" /> Listen to Story
               </button>
-              <button className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border-[2px] border-dark bg-white text-slate-600 font-bold hover:bg-slate-50 transition-all shadow-[4px_4px_0px_#000]">
-                <Bookmark className="h-5 w-5" /> Save Progress
+              <button
+                type="button"
+                onClick={handleSaveProgress}
+                disabled={isSavingProgress}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border-[2px] border-dark bg-white text-slate-700 font-bold hover:bg-slate-50 transition-all shadow-[4px_4px_0px_#000] disabled:opacity-50"
+              >
+                <Bookmark className="h-5 w-5" /> {isSavingProgress ? 'Saving...' : 'Save Progress'}
               </button>
             </div>
           </div>
@@ -142,27 +183,36 @@ export default function ReadCornerClient({ gradeLevel }: { gradeLevel: string })
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Books List */}
           <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-8">
-            {BOOKS.map((book) => (
-              <div
-                key={book.id}
-                onClick={() => setSelectedBook(book)}
-                className="group cursor-pointer bg-white border-[4px] border-dark rounded-[32px] shadow-[8px_8px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all overflow-hidden"
-              >
-                <div className={`${book.color} h-48 flex items-center justify-center text-[80px] group-hover:scale-110 transition-transform`}>
-                  {book.cover}
-                </div>
-                <div className="p-6 border-t-[4px] border-dark">
-                  <h3 className="text-xl font-black text-dark">{book.title}</h3>
-                  <p className="text-sm font-bold text-dark/40 italic">By {book.author}</p>
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600">
-                      Read Now <ArrowRight className="h-3 w-3" />
-                    </span>
-                    <Book className="h-5 w-5 text-dark/10" />
+            {initialBooks.length > 0 ? (
+              initialBooks.map((book) => (
+                <div
+                  key={book.id}
+                  onClick={() => setSelectedBook(book)}
+                  className="group cursor-pointer bg-white border-[4px] border-dark rounded-[32px] shadow-[8px_8px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all overflow-hidden"
+                >
+                  <div className={`${book.color} h-48 flex items-center justify-center text-[80px] group-hover:scale-110 transition-transform`}>
+                    {book.cover}
+                  </div>
+                  <div className="p-6 border-t-[4px] border-dark">
+                    <h3 className="text-xl font-black text-dark">{book.title}</h3>
+                    <p className="text-sm font-bold text-dark/40 italic">By {book.author}</p>
+                    <div className="mt-4 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600">
+                        Read Now <ArrowRight className="h-3 w-3" />
+                      </span>
+                      <Book className="h-5 w-5 text-dark/10" />
+                    </div>
                   </div>
                 </div>
+              ))
+            ) : (
+              <div className="md:col-span-2 bg-white border-[4px] border-dashed border-dark/25 rounded-[32px] p-10 text-center space-y-2">
+                <p className="text-xl font-black text-dark/65">No Reading Materials Assigned Yet</p>
+                <p className="text-sm font-bold text-dark/45">
+                  When your tutor pushes reading books or story passages, they will appear here. You can also generate a practice story on the right.
+                </p>
               </div>
-            ))}
+            )}
           </div>
 
           {/* AI Generator controls */}

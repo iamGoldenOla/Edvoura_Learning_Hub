@@ -183,8 +183,10 @@ export function EdvouraOfflineBackpack({
           <div className="text-[10px] font-black uppercase tracking-wider text-white/60 mb-0.5 flex items-center gap-1">
             <Glasses className="w-3 h-3 text-purple-400" /> 3D VR Lab
           </div>
-          <p className="text-sm font-black text-white">8 Modules Cached</p>
-          <span className="text-[10px] font-semibold text-white/60">Heart, Solar, DNA +</span>
+          <p className="text-sm font-black text-white">
+            {summary.questionsCount > 0 ? 'Ready Offline' : 'Not Packed Yet'}
+          </p>
+          <span className="text-[10px] font-semibold text-white/60">Tap Pack Now to save</span>
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-2xl p-3">

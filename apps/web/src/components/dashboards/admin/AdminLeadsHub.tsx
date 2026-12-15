@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Mail, CheckCircle2, Search, Send, UserPlus, Sparkles, Phone, Eye } from 'lucide-react';
 import Link from 'next/link';
+import { createClient } from '@/utils/supabase/client';
 
 type LeadCaptureItem = {
   id: string;
@@ -15,38 +16,42 @@ type LeadCaptureItem = {
 };
 
 export function AdminLeadsHub() {
-  const [leads, setLeads] = useState<LeadCaptureItem[]>([
-    {
-      id: '1',
-      name: 'Sarah Jenkins',
-      email: 'sarah.jenkins@gmail.com',
-      topic: 'Book Free Introductory Session',
-      message: 'Looking for a math tutor for my Grade 3 daughter, Titomi.',
-      submittedAt: 'Today (8:15 PM)',
-      status: 'new'
-    },
-    {
-      id: '2',
-      name: 'David Adeleke',
-      email: 'david.a@outlook.com',
-      topic: 'Academic Support Enquiry',
-      message: 'Inquiring about SSS 2 Physics & Chemistry online classes.',
-      submittedAt: 'Yesterday',
-      status: 'new'
-    },
-    {
-      id: '3',
-      name: 'Dr. Elizabeth Lawson',
-      email: 'elawson@yahoo.com',
-      topic: 'School Partnerships',
-      message: 'Interested in implementing Edvoura AI learning for our primary grade school.',
-      submittedAt: 'Aug 14, 2026',
-      status: 'contacted'
-    }
-  ]);
-
+  const [leads, setLeads] = useState<LeadCaptureItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadLeads = async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase
+          .from('lead_captures')
+          .select('id, name, email, topic, message, status, created_at')
+          .order('created_at', { ascending: false })
+          .limit(30);
+        if (active && Array.isArray(data)) {
+          setLeads(
+            data.map((r: any) => ({
+              id: r.id,
+              name: r.name || 'Enquirer',
+              email: r.email || '',
+              topic: r.topic || 'General Enquiry',
+              message: r.message || '',
+              submittedAt: r.created_at ? new Date(r.created_at).toLocaleDateString() : '',
+              status: (r.status || 'new') as LeadCaptureItem['status'],
+            })),
+          );
+        }
+      } catch {}
+      if (active) setLoading(false);
+    };
+    void loadLeads();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredLeads = leads.filter(
     (l) =>
@@ -77,7 +82,7 @@ export function AdminLeadsHub() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-[2px] border-dark bg-white text-[10px] font-black uppercase tracking-widest text-dark mb-1">
             <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-            Native Supabase Lead Pipeline ($0 Cost)
+            Admissions Lead Pipeline
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-dark tracking-tight">
             Client Emails &amp; Parent Inquiries Hub 📬

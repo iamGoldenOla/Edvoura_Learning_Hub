@@ -1,5 +1,5 @@
-import StudentFeatureStubPage from '@/components/dashboards/StudentFeatureStubPage';
+import { redirect } from 'next/navigation';
 
 export default function MessagePage() {
-  return <StudentFeatureStubPage title="Message" scope="message" targetPath="/dash/student/tutor-chat" />;
+  redirect('/dash/student/tutor-chat');
 }

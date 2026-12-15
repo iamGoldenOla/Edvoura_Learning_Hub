@@ -19,7 +19,7 @@ interface WeakTopicsWidgetProps {
 }
 
 export default function WeakTopicsWidget({
-  studentId = 'james_jedidiahz',
+  studentId = '',
   onSelectTopicForPractice,
 }: WeakTopicsWidgetProps) {
   const [topics, setTopics] = useState<TopicMasteryItem[]>([]);
@@ -27,6 +27,10 @@ export default function WeakTopicsWidget({
   const [loading, setLoading] = useState(true);
 
   const fetchMastery = async () => {
+    if (!studentId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`/api/student/topic-mastery/list?studentId=${encodeURIComponent(studentId)}`);

@@ -16,10 +16,19 @@ export function AdminBroadcastComposer({ onSent }: { onSent?: () => void }) {
     setLoading(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/admin/broadcast', {
+      const targetRoles =
+        audience === 'students'
+          ? ['student']
+          : audience === 'tutors'
+            ? ['tutor']
+            : audience === 'parents'
+              ? ['parent']
+              : ['student', 'tutor', 'parent'];
+
+      const res = await fetch('/api/dashboard/notifications/broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ audience, title, body }),
+        body: JSON.stringify({ targetRoles, audienceKey: audience, title, body }),
       });
       if (res.ok) {
         setFeedback('Broadcast successfully sent to active users.');

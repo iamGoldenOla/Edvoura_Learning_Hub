@@ -29,17 +29,15 @@ export function AdminUsersClient({
 
   // Transfer Student Modal State
   const [transferStudent, setTransferStudent] = useState<{ id: string; name: string; currentTutor: string } | null>(null);
-  const [targetTutorId, setTargetTutorId] = useState<string>('3plef101');
-  const [transferReason, setTransferReason] = useState<string>('');
-  const [isTransferring, setIsTransferring] = useState<boolean>(false);
-
-  const availableTutors = [
-    { id: '3plef101', name: '3PLE F (3plef101@gmail.com)' },
-    { id: 'dr_adebayo', name: 'Dr. Adebayo (Mathematics)' },
-    { id: 'mrs_okonjo', name: 'Mrs. Okonjo (English & Phonics)' },
-    { id: 'mr_adeleke', name: 'Mr. Adeleke (Science & Robotics)' },
-    { id: 'prof_williams', name: 'Prof. Williams (Senior Physics)' },
-  ];
+  const availableTutors = recentSignups
+    .filter((u) => u.role.toLowerCase() === 'tutor')
+    .map((u) => ({
+      id: u.id,
+      name: `${u.fullName || 'Tutor'} (${u.email})`,
+    }));
+  const [targetTutorId, setTargetTutorId] = useState<string>(availableTutors[0]?.id ?? '');
+  const [transferReason, setTransferReason] = useState('');
+  const [isTransferring, setIsTransferring] = useState(false);
 
   const filteredUsers = recentSignups.filter((user) => {
     const matchesRole = activeTab === 'all' || user.role.toLowerCase() === activeTab;

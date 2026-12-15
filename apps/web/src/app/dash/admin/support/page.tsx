@@ -1,25 +1,28 @@
 import Link from 'next/link';
 import { Bell, LifeBuoy, MessageSquareWarning, ShieldAlert, UserRoundCheck } from 'lucide-react';
-import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAdminAccess } from '@/app/dash/admin/_lib/role-guard';
 import { AdminNavHeader } from '@/components/dashboards/admin/AdminNavHeader';
+import RoleChatBox from '@/components/dashboards/RoleChatBox';
 
 export default async function AdminSupportModerationPage() {
-  const supabase = await createClient();
+  const adminViewer = await requireAdminAccess();
+  const adminName = adminViewer.viewer.currentUser.profile.fullName ?? 'Edvoura Admin';
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
   const [{ count: unreadNotifications }, { count: notificationsToday }, { count: failedDeliveries }, { count: queuedDeliveries }] =
     await Promise.all([
-      supabase.from('notifications').select('*', { count: 'exact', head: true }).eq('status', 'unread'),
-      supabase
+      supabaseAdmin.from('notifications').select('*', { count: 'exact', head: true }).eq('status', 'unread'),
+      supabaseAdmin
         .from('notifications')
         .select('*', { count: 'exact', head: true })
         .gte('created_at', todayStart.toISOString()),
-      supabase
+      supabaseAdmin
         .from('notification_deliveries')
         .select('*', { count: 'exact', head: true })
         .eq('delivery_status', 'failed'),
-      supabase
+      supabaseAdmin
         .from('notification_deliveries')
         .select('*', { count: 'exact', head: true })
         .eq('delivery_status', 'queued'),
@@ -72,6 +75,15 @@ export default async function AdminSupportModerationPage() {
             <p className="text-5xl font-black text-dark">{unreadNotifications ?? 0}</p>
           </div>
         </div>
+      </div>
+
+      <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
+        <RoleChatBox
+          title="Direct Support Inbox"
+          senderRole="admin"
+          senderName={adminName}
+          channels={[]}
+        />
       </div>
 
       <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0 flex flex-col">

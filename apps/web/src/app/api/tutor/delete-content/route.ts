@@ -1,56 +1,49 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json();
-    const { contentId, title, itemType } = body;
+    const { contentId, title } = body;
 
     if (!contentId && !title) {
       return NextResponse.json({ error: 'Missing contentId or title parameter' }, { status: 400 });
     }
 
-    console.log(`[DELETE CONTENT API] Target contentId: ${contentId}, title: ${title}`);
-
-    // 1. Delete matching rows from ai_generated_content
-    if (contentId) {
-      const { error: errId } = await supabaseAdmin
+    const idStr = typeof contentId === 'string' ? contentId.trim() : '';
+    if (idStr && UUID_REGEX.test(idStr)) {
+      await Promise.all([
+        supabaseAdmin.from('ai_generated_content').delete().eq('id', idStr),
+        supabaseAdmin.from('quizzes').delete().eq('id', idStr),
+        supabaseAdmin.from('assignments').delete().eq('id', idStr),
+        supabaseAdmin.from('learning_activity_events').delete().eq('id', idStr),
+      ]);
+    } else if (idStr) {
+      // Match non-UUID curriculum official_note_id safely inside content_json
+      await supabaseAdmin
         .from('ai_generated_content')
         .delete()
-        .or(`id.eq.${contentId},id.eq.official_pub_${contentId}`);
-
-      if (errId) {
-        console.error('[DELETE CONTENT DB ERROR id]', errId);
-      }
-    }
-
-    if (title) {
-      const { error: errTitle } = await supabaseAdmin
+        .contains('content_json', { official_note_id: idStr });
+    } else if (typeof title === 'string' && title.trim()) {
+      await supabaseAdmin
         .from('ai_generated_content')
         .delete()
-        .ilike('title', `%${title}%`);
-
-      if (errTitle) {
-        console.error('[DELETE CONTENT DB ERROR title]', errTitle);
-      }
+        .eq('title', title.trim())
+        .eq('generated_by_user_id', user.id);
     }
 
-    // 2. Delete from quizzes table if applicable
-    if (contentId) {
-      await supabaseAdmin.from('quizzes').delete().eq('id', contentId);
-    }
-
-    // 3. Delete from assignments table if applicable
-    if (contentId) {
-      await supabaseAdmin.from('assignments').delete().eq('id', contentId);
-    }
-
-    // 4. Delete from learning_activity_events table if applicable
-    if (contentId) {
-      await supabaseAdmin.from('learning_activity_events').delete().eq('id', contentId);
-    }
-
-    return NextResponse.json({ success: true, message: 'Content deleted permanently across all student dashboards.' });
+    return NextResponse.json({ success: true, message: 'Content removed cleanly.' });
   } catch (err) {
     console.error('[DELETE CONTENT API ERROR]', err);
     return NextResponse.json(

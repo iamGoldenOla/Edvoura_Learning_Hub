@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 
 import type { CurrentUser } from '@edvoura/contracts';
 
@@ -750,9 +751,11 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
         <Button className="w-full sm:w-auto bg-emerald-400 border-[2px] sm:border-[3px] border-dark !text-dark font-black rounded-xl shadow-[3px_3px_0px_#060E1C] sm:shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-6 sm:px-8 py-3 sm:py-4 h-auto text-sm sm:text-base break-words" disabled={isSaving} onClick={handleSave}>
           {isSaving ? 'Saving...' : 'Save Profile Settings'}
         </Button>
-        <Button className="w-full sm:w-auto bg-white border-[2px] sm:border-[3px] border-dark !text-dark font-black rounded-xl shadow-[3px_3px_0px_#060E1C] sm:shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-6 sm:px-8 py-3 sm:py-4 h-auto text-sm sm:text-base break-words" onClick={() => alert('Use your account auth page to change password.')}>
-          Change Password
-        </Button>
+        <Link href="/reset-password" className="w-full sm:w-auto">
+          <Button className="w-full sm:w-auto bg-white border-[2px] sm:border-[3px] border-dark !text-dark font-black rounded-xl shadow-[3px_3px_0px_#060E1C] sm:shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-6 sm:px-8 py-3 sm:py-4 h-auto text-sm sm:text-base break-words">
+            Change Password
+          </Button>
+        </Link>
       </div>
       {statusMessage ? <div className="rounded-[20px] sm:rounded-xl border-[3px] border-dark bg-blue-100 p-4 text-xs sm:text-sm font-black !text-dark shadow-[4px_4px_0px_#060E1C] mt-4 break-words">{statusMessage}</div> : null}
     </div>

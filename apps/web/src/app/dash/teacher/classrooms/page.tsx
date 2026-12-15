@@ -12,19 +12,22 @@ interface ClassTopicAggregate {
 }
 
 export default function TeacherClassroomDashboardPage() {
-  const [classrooms, setClassrooms] = useState<any[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<string>('class_3a');
+  const [classrooms, setClassrooms] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [enrolledCount, setEnrolledCount] = useState<number>(0);
   const [weakSpots, setWeakSpots] = useState<ClassTopicAggregate[]>([]);
   const [allTopics, setAllTopics] = useState<ClassTopicAggregate[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchClassroomAnalytics = async () => {
+  const fetchClassroomAnalytics = async (targetClassId = selectedClassId) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/teacher/classrooms/aggregate?classroomId=${selectedClassId}`);
+      const qs = targetClassId ? `?classroomId=${encodeURIComponent(targetClassId)}` : '';
+      const res = await fetch(`/api/teacher/classrooms/aggregate${qs}`);
       const data = await res.json();
       if (data.success) {
+        if (Array.isArray(data.classrooms)) setClassrooms(data.classrooms);
+        if (!targetClassId && data.selectedClassId) setSelectedClassId(data.selectedClassId);
         setEnrolledCount(data.enrolledCount || 0);
         setWeakSpots(data.classWeakSpots || []);
         setAllTopics(data.topicAggregates || []);
@@ -58,7 +61,7 @@ export default function TeacherClassroomDashboardPage() {
 
         <button
           type="button"
-          onClick={fetchClassroomAnalytics}
+          onClick={() => void fetchClassroomAnalytics()}
           className="px-4 py-2.5 rounded-xl border-[2px] border-dark bg-slate-50 font-black text-xs uppercase text-dark shadow-[2px_2px_0px_#060E1C] hover:bg-slate-100 cursor-pointer flex items-center gap-1.5 shrink-0"
         >
           <RefreshCw className="h-4 w-4" />

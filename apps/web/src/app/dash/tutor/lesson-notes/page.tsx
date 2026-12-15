@@ -47,48 +47,11 @@ import {
   OFFICIAL_CURRICULUM_DATABASE,
 } from '@/lib/curriculumNotes';
 
-const basePlans: LessonPlan[] = [
-  {
-    id: 'ln-1',
-    className: 'JSS3 Mathematics',
-    topic: 'Linear Equations in One Variable',
-    duration: '60 mins',
-    lessonDate: '2026-04-15',
-    objective: 'Students solve 10 mixed equation questions independently.',
-    priorKnowledge: 'Basic operations and simple algebraic expressions.',
-    keyVocabulary: 'variable, coefficient, equation, isolate',
-    resources: 'Whiteboard, worksheet set A, mini quiz cards',
-    differentiation: 'Tiered problems for support/core/challenge groups.',
-    formativeAssessment: 'Cold-call checks + 5-item exit ticket.',
-    homework: 'Worksheet page 12 questions 1-8.',
-    safeguarding: 'Positive participation protocol and inclusive grouping.',
-    reflection: 'Increase modelling time for substitution method.',
-    status: 'Ready',
-  },
-  {
-    id: 'ln-2',
-    className: 'Grade 4 Basic Science',
-    topic: 'States of Matter',
-    duration: '45 mins',
-    lessonDate: '2026-04-16',
-    objective: 'Students identify and classify matter by properties.',
-    priorKnowledge: 'Solid, liquid, gas examples from daily life.',
-    keyVocabulary: 'evaporation, condensation, particles',
-    resources: 'Water cup demo, ice, visual cards',
-    differentiation: 'Sentence starters and challenge extension prompt.',
-    formativeAssessment: 'Think-pair-share and observation checklist.',
-    homework: 'Home observation chart for 3 state changes.',
-    safeguarding: 'Safe handling of warm water and clear movement rules.',
-    reflection: 'Add more examples from home context next lesson.',
-    status: 'Draft',
-  },
-];
-
 export default function TutorLessonNotesPage() {
   const searchParams = useSearchParams();
   const openFromQuery = searchParams.get('action') === 'new';
 
-  const [plans, setPlans] = useState<LessonPlan[]>(basePlans);
+  const [plans, setPlans] = useState<LessonPlan[]>([]);
   const [showForm, setShowForm] = useState<boolean>(openFromQuery);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   const [className, setClassName] = useState('');
@@ -108,7 +71,7 @@ export default function TutorLessonNotesPage() {
   const [targetScope, setTargetScope] = useState<'all_class' | 'specific_student'>('all_class');
   const [targetStudentName, setTargetStudentName] = useState<string>('');
   const [explainerMode, setExplainerMode] = useState<'simple' | 'harder_examples' | 'checks_for_understanding' | 'revision_notes'>('simple');
-  const [explainerPlanId, setExplainerPlanId] = useState<string | null>(basePlans[0]?.id ?? null);
+  const [explainerPlanId, setExplainerPlanId] = useState<string | null>(null);
   const [explainerResult, setExplainerResult] = useState<{
     title: string;
     explanation: string;
@@ -179,14 +142,52 @@ export default function TutorLessonNotesPage() {
 
       try {
         const supabase = createClient();
+        const { data: userRes } = await supabase.auth.getUser();
         const { data: pubRows } = await supabase
           .from('ai_generated_content')
-          .select('id')
-          .eq('status', 'PUBLISHED');
+          .select('id, title, subject, grade, status, content_json, created_at, generated_by_user_id')
+          .order('created_at', { ascending: false })
+          .limit(60);
 
         if (pubRows && pubRows.length > 0) {
-          const dbIds = pubRows.map((r) => r.id.replace('official_pub_', ''));
-          setPublishedOfficialNoteIds([...new Set([...localIds, ...dbIds])]);
+          const officialPublished = pubRows
+            .filter((r) => String(r.status).toUpperCase() === 'PUBLISHED')
+            .map((r) => {
+              const cj = (r.content_json ?? {}) as Record<string, unknown>;
+              return typeof cj.official_note_id === 'string' ? cj.official_note_id : r.id.replace('official_pub_', '');
+            });
+          setPublishedOfficialNoteIds([...new Set([...localIds, ...officialPublished])]);
+
+          const customPlans: LessonPlan[] = pubRows
+            .filter((r) => {
+              const cj = (r.content_json ?? {}) as Record<string, unknown>;
+              return r.generated_by_user_id === userRes?.user?.id && !cj.official_note_id;
+            })
+            .map((r) => {
+              const cj = (r.content_json ?? {}) as Record<string, unknown>;
+              return {
+                id: r.id,
+                className: `${r.grade || ''} ${r.subject || 'Subject'}`.trim(),
+                topic: r.title || 'Lesson Note',
+                duration: '45 mins',
+                lessonDate: String(r.created_at || '').slice(0, 10),
+                objective: Array.isArray(cj.key_points) ? String(cj.key_points[0] ?? '') : '',
+                priorKnowledge: '',
+                keyVocabulary: '',
+                resources: String(cj.resources ?? ''),
+                differentiation: '',
+                formativeAssessment: '',
+                homework: '',
+                safeguarding: '',
+                reflection: '',
+                status: String(r.status).toUpperCase() === 'PUBLISHED' ? 'Ready' : 'Draft',
+                targetScope: cj.target_scope === 'one_on_one' ? 'specific_student' : 'all_class',
+                targetStudentName: String(cj.target_student_name ?? ''),
+              };
+            });
+          if (customPlans.length > 0) {
+            setPlans(customPlans);
+          }
           return;
         }
       } catch (e) {
@@ -200,7 +201,10 @@ export default function TutorLessonNotesPage() {
     loadPublishedNotesFromDb();
   }, []);
 
-  const toggleOfficialNotePublish = async (noteId: string) => {
+  const toggleOfficialNotePublish = async (
+    noteId: string,
+    opts?: { selectedStudents?: string[]; notifyParents?: boolean },
+  ) => {
     const isCurrentlyPub = publishedOfficialNoteIds.includes(noteId);
     const willBePublished = !isCurrentlyPub;
 
@@ -212,7 +216,6 @@ export default function TutorLessonNotesPage() {
       return next;
     });
 
-    // Call server API route with admin privileges to guarantee DB persistence
     try {
       await fetch('/api/tutor/publish-note', {
         method: 'POST',
@@ -221,6 +224,9 @@ export default function TutorLessonNotesPage() {
           noteId,
           isPublished: willBePublished,
           gradeFilter: selectedGradeFilter,
+          targetScope: opts?.selectedStudents?.length ? 'one_on_one' : 'all_class',
+          targetStudentIds: opts?.selectedStudents ?? [],
+          notifyParents: opts?.notifyParents ?? true,
         }),
       });
     } catch (err) {
@@ -339,11 +345,11 @@ export default function TutorLessonNotesPage() {
       total: String(plans.length),
       ready: String(readyCount),
       draft: String(draftCount),
-      packs: String(Math.max(8, plans.length + 4)),
+      packs: String(publishedOfficialNoteIds.length),
     };
-  }, [plans]);
+  }, [plans, publishedOfficialNoteIds]);
 
-  const createLessonPlan = (status: 'Ready' | 'Draft') => {
+  const createLessonPlan = async (status: 'Ready' | 'Draft') => {
     const safeClass = className.trim();
     const safeTopic = topic.trim();
     const safeDuration = duration.trim();
@@ -396,6 +402,33 @@ export default function TutorLessonNotesPage() {
       targetScope,
       targetStudentName: targetScope === 'specific_student' ? targetStudentName.trim() : '',
     };
+
+    try {
+      const res = await fetch('/api/tutor/publish-note', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          isPublished: status === 'Ready',
+          gradeFilter: selectedGradeFilter,
+          targetScope: targetScope === 'specific_student' ? 'one_on_one' : 'all_class',
+          targetStudentName: targetScope === 'specific_student' ? targetStudentName.trim() : '',
+          customNote: {
+            topic: safeTopic,
+            subject: safeClass,
+            gradeBand: selectedGradeFilter || 'grade_3',
+            objectives: [safeObjective],
+            activities: `${safePriorKnowledge}\n\nDifferentiation: ${safeDifferentiation}\nAssessment: ${safeAssessment}\nHomework: ${safeHomework}`,
+            resources: safeResources,
+          },
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json?.id) {
+        newPlan.id = json.id;
+      }
+    } catch (err) {
+      console.error('Failed to persist custom lesson note:', err);
+    }
 
     if (editingPlanId) {
       setPlans((current) => current.map((item) => (item.id === editingPlanId ? newPlan : item)));
@@ -707,12 +740,12 @@ export default function TutorLessonNotesPage() {
                                 type="text"
                                 value={targetStudentName}
                                 onChange={(e) => setTargetStudentName(e.target.value)}
-                                placeholder="Enter student name (e.g. Titomi)..."
+                                placeholder="Enter enrolled student name..."
                                 className="w-full px-3.5 py-2.5 rounded-lg border-[2px] border-dark text-xs font-bold text-dark bg-white focus:outline-none"
                               />
                               <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold text-dark/80">
-                                <span>Quick Select Student:</span>
-                                {['Titomi Lawson (Grade 4 - UK)', 'Kendrick Agbagwa (Grade 2 - NG)', 'James Jedidiahz (Grade 3)'].map((name) => (
+                                <span className="hidden">Quick Select Student:</span>
+                                {([] as string[]).map((name) => (
                                   <button
                                     key={name}
                                     type="button"
@@ -1028,9 +1061,9 @@ export default function TutorLessonNotesPage() {
           gradeLevel={targetPublishNote.gradeLevel}
           unlockedWeek={unlockedNoteWeeks[targetPublishNote.id] || 1}
           isAlreadyPublished={publishedOfficialNoteIds.includes(targetPublishNote.id)}
-          onConfirmPublish={(selectedClass, _students, notifyParents) => {
+          onConfirmPublish={(selectedClass, selectedStudents, notifyParents) => {
             const isCurrentlyPublished = publishedOfficialNoteIds.includes(targetPublishNote.id);
-            toggleOfficialNotePublish(targetPublishNote.id);
+            void toggleOfficialNotePublish(targetPublishNote.id, { selectedStudents, notifyParents });
             const isNowPublished = !isCurrentlyPublished;
             const w = unlockedNoteWeeks[targetPublishNote.id] || 1;
             setFeedback(

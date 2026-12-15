@@ -1,18 +1,20 @@
 import Link from 'next/link';
 import { Bell, CreditCard, Users } from 'lucide-react';
 import { getAdminDashboardData } from '@/lib/app-context';
-import { createClient } from '@/utils/supabase/server';
+import { requireAdminAccess } from '../_lib/role-guard';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 import ParentAccessToggle from '@/components/dashboards/ParentAccessToggle';
 
 export default async function AdminParentsPage() {
+  await requireAdminAccess();
   const dashboard = await getAdminDashboardData();
-  const supabase = await createClient();
+  const supabase = supabaseAdmin;
 
   const [
     { count: linkedParentsCount },
     { data: parentProfiles },
   ] = await Promise.all([
-    supabase.from('parent_child_links').select('*', { count: 'exact', head: true }),
+    supabase.from('parent_student_links').select('*', { count: 'exact', head: true }),
     supabase.from('parent_profiles').select(`
       user_id,
       portal_access_blocked,
@@ -67,10 +69,10 @@ export default async function AdminParentsPage() {
         <div className="rounded-[20px] sm:rounded-[28px] border-[3px] sm:border-[4px] border-dark bg-emerald-100 p-5 sm:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] flex flex-col justify-between min-w-0">
           <div className="flex items-center gap-3">
             <CreditCard className="h-6 w-6 text-dark" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Billing Access</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Active Accounts</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">100%</p>
+            <p className="text-5xl font-black text-dark">{parentList.filter((p: any) => !p.portalAccessBlocked).length}</p>
           </div>
         </div>
       </div>

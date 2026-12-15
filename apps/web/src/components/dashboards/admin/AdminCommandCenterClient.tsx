@@ -30,14 +30,31 @@ export function AdminCommandCenterClient() {
     setTimeout(() => setToast(null), 5000);
   };
 
-  const handleSendBroadcast = (e: React.FormEvent) => {
+  const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!broadcastMessage.trim()) return;
-
-    setToast(`📢 Live Announcement Broadcast sent to ${broadcastTarget.toUpperCase()} dashboards!`);
-    setBroadcastTitle('');
-    setBroadcastMessage('');
-    setShowBroadcastModal(false);
+    try {
+      const targetRoles =
+        broadcastTarget === 'all'
+          ? ['student', 'tutor', 'parent']
+          : [broadcastTarget];
+      const res = await fetch('/api/dashboard/notifications/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: broadcastTitle.trim() || 'Platform Announcement',
+          body: broadcastMessage.trim(),
+          targetRoles,
+        }),
+      });
+      if (!res.ok) throw new Error('Broadcast failed');
+      setToast(`Announcement Broadcast delivered to ${broadcastTarget.toUpperCase()} dashboards!`);
+      setBroadcastTitle('');
+      setBroadcastMessage('');
+      setShowBroadcastModal(false);
+    } catch {
+      setToast('Unable to send announcement right now.');
+    }
     setTimeout(() => setToast(null), 5000);
   };
 
@@ -290,21 +307,9 @@ export function AdminCommandCenterClient() {
             </p>
 
             <div className="space-y-3">
-              {[
-                { name: 'St. Gregory International School', students: 142, status: 'Active' },
-                { name: 'Corona Secondary School', students: 98, status: 'Active' },
-                { name: 'Lekki British International', students: 215, status: 'Active' },
-              ].map((sch) => (
-                <div key={sch.name} className="p-3.5 rounded-xl border-[2px] border-dark bg-slate-50 flex items-center justify-between">
-                  <div>
-                    <p className="font-black text-xs text-dark">{sch.name}</p>
-                    <p className="text-[10px] font-bold text-dark/60">{sch.students} enrolled students</p>
-                  </div>
-                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-900 border border-dark rounded text-[10px] font-black">
-                    {sch.status}
-                  </span>
-                </div>
-              ))}
+              <div className="p-4 rounded-xl border-[2px] border-dashed border-dark/25 bg-slate-50 text-center text-xs font-bold text-dark/60">
+                No institutional school partner accounts provisioned yet.
+              </div>
             </div>
 
             <div className="mt-6 flex justify-end">

@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Activity, BarChart3, ChartSpline, Users } from 'lucide-react';
-import { createClient } from '@/utils/supabase/server';
+import { requireAdminAccess } from '../_lib/role-guard';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 import { getAdminDashboardData } from '@/lib/app-context';
 
 import { AdminNavHeader } from '@/components/dashboards/admin/AdminNavHeader';
 
 export default async function AdminAnalyticsPage() {
-  const supabase = await createClient();
+  await requireAdminAccess();
+  const supabase = supabaseAdmin;
   const dashboard = await getAdminDashboardData();
 
   const [{ data: averageProgressData }, { data: paidInvoices = [] }] = await Promise.all([
@@ -17,11 +19,11 @@ export default async function AdminAnalyticsPage() {
   let avgAttendance = 0;
   let avgCompletion = 0;
   const progressRows = averageProgressData ?? [];
-  const totalRevenueMinor = (paidInvoices ?? []).reduce((sum, row) => sum + (row.amount_paid_minor ?? 0), 0);
+  const totalRevenueMinor = (paidInvoices ?? []).reduce((sum: number, row: any) => sum + (row.amount_paid_minor ?? 0), 0);
 
   if (progressRows.length > 0) {
-    avgAttendance = progressRows.reduce((acc, row) => acc + (Number(row.attendance_rate) || 0), 0) / progressRows.length;
-    avgCompletion = progressRows.reduce((acc, row) => acc + (Number(row.assignment_completion_rate) || 0), 0) / progressRows.length;
+    avgAttendance = progressRows.reduce((acc: number, row: any) => acc + (Number(row.attendance_rate) || 0), 0) / progressRows.length;
+    avgCompletion = progressRows.reduce((acc: number, row: any) => acc + (Number(row.assignment_completion_rate) || 0), 0) / progressRows.length;
   }
 
   return (

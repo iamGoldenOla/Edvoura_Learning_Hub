@@ -35,15 +35,6 @@ export default function StudentLiveWaitingRoom({
   // Support persistent meet links if defined in the profile
   const personalMeetUrl = dashboard.profile.personalMeetUrl;
   const joinUrl = nextLesson?.joinUrl || personalMeetUrl;
-  
-  // Age-appropriate privacy-enhanced videos
-  const videos: Record<string, string> = {
-    '1-3': 'https://www.youtube-nocookie.com/embed/qNM0k522R_w', // Why is the sky blue?
-    '4-6': 'https://www.youtube-nocookie.com/embed/9G6u0RzR2m4', // How do volcanoes erupt?
-    '7-12': 'https://www.youtube-nocookie.com/embed/0_b7X9h-S3Y', // The science of everything
-  };
-
-  const videoUrl = videos[band] || videos['1-3'];
 
   // Periodic check for lesson start
   useEffect(() => {
@@ -54,12 +45,46 @@ export default function StudentLiveWaitingRoom({
     return () => clearInterval(interval);
   }, [nextLesson]);
 
-  if (!nextLesson) {
+  if (!nextLesson && !personalMeetUrl) {
     return (
-      <div className="py-24 text-center bg-white border-[4px] border-dark border-dashed rounded-[60px] shadow-[10px_10px_0px_#060E1C]">
-        <div className="text-7xl mb-6">🏜️</div>
-        <h3 className="text-3xl font-black text-dark">No Classes Right Now</h3>
-        <p className="text-xl font-semibold text-dark/40 italic">Check back later or explore your garden!</p>
+      <div className="py-24 text-center bg-white border-[4px] border-dark border-dashed rounded-[40px] shadow-[10px_10px_0px_#060E1C]">
+        <div className="text-6xl mb-4">📅</div>
+        <h3 className="text-3xl font-black text-dark">No Live Classes Scheduled Yet</h3>
+        <p className="text-lg font-semibold text-dark/60 mt-2">
+          When your tutor schedules a class or shares a Google Meet link, it will appear right here.
+        </p>
+      </div>
+    );
+  }
+
+  if (!nextLesson && personalMeetUrl) {
+    return (
+      <div className="bg-white border-[4px] border-dark rounded-[40px] p-10 sm:p-14 shadow-[12px_12px_0px_#060E1C] text-center space-y-6">
+        <div className="h-24 w-24 rounded-full bg-emerald-100 border-[4px] border-dark flex items-center justify-center text-5xl mx-auto">
+          🎥
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-3xl sm:text-4xl font-black text-dark tracking-tight">Your 1-on-1 Google Meet Classroom</h2>
+          <p className="text-base font-bold text-dark/60">
+            Your tutor assigned a dedicated live classroom link for your personal sessions.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <a
+            href={personalMeetUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-3 px-8 py-4 bg-emerald-400 text-dark border-[4px] border-dark rounded-2xl font-black uppercase text-base tracking-wider shadow-[6px_6px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+          >
+            <Video className="h-6 w-6" /> Join Google Meet
+          </a>
+          <Link
+            href={`/dash/student/live/classroom?lessonId=1on1-${dashboard.profile.userId}`}
+            className="inline-flex items-center gap-3 px-8 py-4 bg-yellow text-dark border-[4px] border-dark rounded-2xl font-black uppercase text-base tracking-wider shadow-[6px_6px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+          >
+            <PlayCircle className="h-6 w-6" /> Enter Interactive Classroom
+          </Link>
+        </div>
       </div>
     );
   }
@@ -87,36 +112,42 @@ export default function StudentLiveWaitingRoom({
       {isEarly ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
            <div className="lg:col-span-8 space-y-8">
-              <div className="bg-white border-[6px] border-dark rounded-[60px] overflow-hidden shadow-[16px_16px_0px_#060E1C]">
+              <div className="bg-white border-[6px] border-dark rounded-[40px] overflow-hidden shadow-[12px_12px_0px_#060E1C]">
                  <div className="bg-indigo-600 p-6 border-b-[4px] border-dark flex items-center justify-between">
                     <div className="flex items-center gap-3 text-white">
                        <Tv className="h-6 w-6" />
-                       <span className="text-xs font-black uppercase tracking-widest">Edvoura AI: Pre-Class Fun</span>
+                       <span className="text-xs font-black uppercase tracking-widest">Pre-Class Waiting Room</span>
                     </div>
                     <span className="px-4 py-1 bg-white/20 rounded-full text-[10px] font-black text-white uppercase tracking-widest">
-                       Tutor joins soon
+                       {nextLesson.tutorName ? `Tutor: ${nextLesson.tutorName}` : 'Tutor joins soon'}
                     </span>
                  </div>
-                 <div className="aspect-video bg-dark">
-                    <iframe 
-                      width="100%" 
-                      height="100%" 
-                      src={videoUrl}
-                      title="Educational Video"
-                      frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    ></iframe>
-                 </div>
-                 <div className="p-8 bg-slate-50 border-t-[4px] border-dark">
-                    <div className="flex items-start gap-4 text-left">
-                       <div className="h-12 w-12 rounded-2xl bg-white border-[3px] border-dark flex items-center justify-center text-2xl shrink-0">🤖</div>
-                       <div>
-                          <p className="text-sm font-black text-dark uppercase tracking-tight">Edvoura AI says:</p>
-                          <p className="text-sm font-bold text-dark/60 normal-case italic mt-1 leading-relaxed">
-                            "Hey explorer! While we wait for your tutor to open the classroom, I've found this fun video for you. Watch and learn!"
-                          </p>
-                       </div>
+                 <div className="p-8 sm:p-12 bg-slate-50 space-y-6 text-left">
+                    <div className="space-y-2">
+                       <h2 className="text-2xl sm:text-3xl font-black text-dark">
+                          Class Starts at {new Date(nextLesson.scheduledStartAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                       </h2>
+                       <p className="text-sm sm:text-base font-bold text-dark/65">
+                          Have your notebook ready. You can open the Google Meet room or step into the interactive classroom when your tutor begins.
+                       </p>
+                    </div>
+                    <div className="flex flex-wrap gap-4 pt-2">
+                       {joinUrl && (
+                         <a
+                           href={joinUrl}
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           className="inline-flex items-center gap-2.5 px-6 py-4 bg-emerald-400 text-dark border-[3px] border-dark rounded-2xl font-black uppercase text-sm tracking-wider shadow-[5px_5px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+                         >
+                            <Video className="h-5 w-5" /> Open Google Meet Link
+                         </a>
+                       )}
+                       <Link
+                         href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
+                         className="inline-flex items-center gap-2.5 px-6 py-4 bg-yellow text-dark border-[3px] border-dark rounded-2xl font-black uppercase text-sm tracking-wider shadow-[5px_5px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+                       >
+                          <PlayCircle className="h-5 w-5" /> Enter Interactive Classroom
+                       </Link>
                     </div>
                  </div>
               </div>
@@ -161,12 +192,24 @@ export default function StudentLiveWaitingRoom({
               <p className="text-2xl font-bold text-dark/60 italic">The classroom door is open. Step inside!</p>
            </div>
            
-           <Link 
-              href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
-              className="inline-flex items-center gap-4 px-12 py-6 bg-red-600 text-white border-[4px] border-dark rounded-[32px] font-black uppercase text-xl tracking-widest shadow-[12px_12px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
-            >
-               <PlayCircle className="h-10 w-10" /> Join Live Class
-            </Link>
+           <div className="flex flex-wrap items-center justify-center gap-4">
+              {joinUrl && (
+                <a
+                  href={joinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-4 px-10 py-5 bg-emerald-400 text-dark border-[4px] border-dark rounded-[28px] font-black uppercase text-lg tracking-widest shadow-[8px_8px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+                >
+                  <Video className="h-8 w-8" /> Open Google Meet
+                </a>
+              )}
+              <Link
+                href={`/dash/student/live/classroom?lessonId=${nextLesson.id}`}
+                className="inline-flex items-center gap-4 px-10 py-5 bg-red-600 text-white border-[4px] border-dark rounded-[28px] font-black uppercase text-lg tracking-widest shadow-[8px_8px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+              >
+                 <PlayCircle className="h-8 w-8" /> Join Interactive Room
+              </Link>
+           </div>
         </div>
       )}
     </div>

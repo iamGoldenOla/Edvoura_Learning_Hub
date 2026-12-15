@@ -73,7 +73,7 @@ export default function StudentAssignmentUploadCard(props: AssignmentCardProps) 
             className="mt-3 min-h-24 w-full rounded-xl border-[2px] border-dark bg-white px-3 py-2 text-xs text-dark/80 outline-none"
           />
           <p className="mt-2 text-[11px] text-dark/60">
-            Storage upload is the next phase. For now, the dashboard records your submission and the selected file name.
+            Upload your completed worksheet or add a written response for your tutor to review.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button

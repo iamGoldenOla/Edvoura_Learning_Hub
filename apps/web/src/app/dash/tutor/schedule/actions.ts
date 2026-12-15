@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
+import { notifyStudentsAndGuardians } from '@/lib/notifications/dispatch';
 
 export async function createTutorLiveSlot(formData: FormData) {
   const supabase = await createClient();
@@ -154,6 +156,23 @@ export async function createTutorLiveSlot(formData: FormData) {
       }
       classId = newClass.id;
     }
+
+    // Ensure target students in the selected grade (or all active students for school assembly) are enrolled so they see the live Google Meet link
+    const targetStudentsQuery =
+      sessionFormat === 'assembly'
+        ? supabaseAdmin.from('student_profiles').select('user_id')
+        : supabaseAdmin.from('student_profiles').select('user_id').eq('grade_level_id', gradeLevelId);
+    const { data: targetGradeStudents } = await targetStudentsQuery;
+    const enrollmentRows = (targetGradeStudents ?? []).map((row) => ({
+      class_id: classId!,
+      student_user_id: row.user_id,
+      status: 'active',
+    }));
+    if (enrollmentRows.length > 0) {
+      await supabaseAdmin
+        .from('class_enrollments')
+        .upsert(enrollmentRows, { onConflict: 'class_id,student_user_id' });
+    }
   }
 
   const startDateObj = new Date(scheduledStartAt);
@@ -220,6 +239,15 @@ export async function createTutorLiveSlot(formData: FormData) {
       end.setDate(end.getDate() + i * 7);
       await createSlot(start, end);
     }
+
+    await notifyStudentsAndGuardians({
+      studentUserIds: studentId ? [studentId] : undefined,
+      classId,
+      type: 'live_class_scheduled',
+      title: `Live Class Scheduled: ${title || 'Google Meet Session'}`,
+      body: `Your tutor shared a Google Meet classroom link for ${new Date(scheduledStartAt).toLocaleString()}.`,
+      actionUrl: '/dash/student/live',
+    });
   } catch (err: any) {
     console.error('Error creating live slot(s):', err);
     redirect(`/dash/tutor/schedule?error=${encodeURIComponent(err.message)}`);
@@ -235,16 +263,25 @@ export async function createTutorLiveSlot(formData: FormData) {
 
 export async function startLesson(lessonId: string) {
   const supabase = await createClient();
-  
-  // First, check if the lesson has a link
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Unauthorized');
+
+  // Verify tutor ownership of the lesson
   const { data: lesson } = await supabase
     .from('lessons')
-    .select('title, scheduled_start_at, scheduled_end_at, class_id')
+    .select('title, scheduled_start_at, scheduled_end_at, class_id, tutor_user_id')
     .eq('id', lessonId)
     .single();
 
-  const { data: liveSession } = await supabase
-    .from('private.lesson_live_sessions' as any)
+  if (!lesson || (lesson.tutor_user_id && lesson.tutor_user_id !== user.id)) {
+    throw new Error('Lesson not found or unauthorized');
+  }
+
+  const { data: liveSession } = await supabaseAdmin
+    .schema('private')
+    .from('lesson_live_sessions')
     .select('join_url, host_url')
     .eq('lesson_id', lessonId)
     .maybeSingle();
@@ -269,9 +306,9 @@ export async function startLesson(lessonId: string) {
       if (studentProfiles && studentProfiles.length === 1) {
         // Use the student's personal link for this lesson
         finalHostUrl = studentProfiles[0].personal_meet_host_url;
-        
+
         // Also update the live session table so the student sees it
-        await supabase.from('private.lesson_live_sessions' as any).upsert({
+        await supabaseAdmin.schema('private').from('lesson_live_sessions').upsert({
           lesson_id: lessonId,
           provider: 'google_meet',
           join_url: studentProfiles[0].personal_meet_url,
@@ -289,8 +326,8 @@ export async function startLesson(lessonId: string) {
           startTime: lesson.scheduled_start_at,
           endTime: lesson.scheduled_end_at,
         });
-        
-        await supabase.from('private.lesson_live_sessions' as any).upsert({
+
+        await supabaseAdmin.schema('private').from('lesson_live_sessions').upsert({
           lesson_id: lessonId,
           provider: 'google_meet',
           join_url: meetUrls.joinUrl,
@@ -309,9 +346,19 @@ export async function startLesson(lessonId: string) {
     throw error;
   }
 
+  await notifyStudentsAndGuardians({
+    classId: lesson.class_id,
+    type: 'live_class_started',
+    title: `Class is Live: ${lesson.title || 'Live Session'}`,
+    body: 'Your tutor has opened the live Google Meet session. Join now.',
+    actionUrl: '/dash/student/live',
+  });
+
   revalidatePath('/dash/tutor/schedule');
   revalidatePath('/dash/tutor');
   revalidatePath('/dash/student/live');
+  revalidatePath('/dash/student/classes');
+  revalidatePath('/dash/student');
 
   return { hostUrl: finalHostUrl || liveSession?.host_url || liveSession?.join_url };
 }
@@ -359,5 +406,5 @@ export async function deleteLesson(lessonId: string) {
   revalidatePath('/dash/student/live');
   revalidatePath('/dash/student/classes');
   revalidatePath('/dash/student');
-  revalidatePath('/dash/student/home-work');
+  revalidatePath('/dash/student/homework');
 }

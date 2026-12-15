@@ -427,35 +427,36 @@ export default function ParentDashboardClient({
                   </div>
 
                   <div className="mt-4 space-y-3">
-                    <div>
-                      <div className="flex justify-between text-xs font-bold text-dark mb-1">
-                        <span>Mathematics</span>
-                        <span className="font-black text-emerald-600">88% (Excellent)</span>
+                    {activeSummary?.aiPracticeScores && activeSummary.aiPracticeScores.length > 0 ? (
+                      Object.entries(
+                        activeSummary.aiPracticeScores.reduce<Record<string, { sum: number; count: number }>>((acc, s) => {
+                          const subj = s.subject_name || 'General Studies';
+                          const pct = s.total_questions > 0 ? Math.round((s.score / s.total_questions) * 100) : s.score;
+                          const prev = acc[subj] ?? { sum: 0, count: 0 };
+                          acc[subj] = { sum: prev.sum + pct, count: prev.count + 1 };
+                          return acc;
+                        }, {}),
+                      ).map(([subject, stat]) => {
+                        const pct = Math.round(stat.sum / Math.max(1, stat.count));
+                        const barColor = pct >= 80 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-400' : 'bg-rose-400';
+                        const labelColor = pct >= 80 ? 'text-emerald-600' : pct >= 60 ? 'text-amber-600' : 'text-rose-600';
+                        return (
+                          <div key={subject}>
+                            <div className="flex justify-between text-xs font-bold text-dark mb-1">
+                              <span>{subject}</span>
+                              <span className={`font-black ${labelColor}`}>{pct}%</span>
+                            </div>
+                            <div className="h-2.5 w-full rounded-full border border-dark bg-off-white overflow-hidden">
+                              <div className={`h-full ${barColor}`} style={{ width: `${Math.min(100, Math.max(4, pct))}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="rounded-xl border-[2px] border-dashed border-dark/20 bg-off-white p-4 text-center text-xs font-bold text-dark/55">
+                        No graded subject assessments recorded yet for {activeChild.fullName ?? 'your child'}.
                       </div>
-                      <div className="h-2.5 w-full rounded-full border border-dark bg-off-white overflow-hidden">
-                        <div className="h-full bg-emerald-500" style={{ width: '88%' }} />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-xs font-bold text-dark mb-1">
-                        <span>English Language</span>
-                        <span className="font-black text-emerald-600">92% (Mastered)</span>
-                      </div>
-                      <div className="h-2.5 w-full rounded-full border border-dark bg-off-white overflow-hidden">
-                        <div className="h-full bg-emerald-500" style={{ width: '92%' }} />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-xs font-bold text-dark mb-1">
-                        <span>Basic Science &amp; Tech</span>
-                        <span className="font-black text-amber-600">75% (Needs Practice)</span>
-                      </div>
-                      <div className="h-2.5 w-full rounded-full border border-dark bg-off-white overflow-hidden">
-                        <div className="h-full bg-amber-400" style={{ width: '75%' }} />
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -525,7 +526,7 @@ export default function ParentDashboardClient({
 
       {/* Edvoura AI Insights Section (Full Width) */}
       {activeChild && activeSummary && (
-        <div className="border-[3px] sm:border-[4px] border-dark rounded-[20px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
+        <div id="ai-insights" className="scroll-mt-24 border-[3px] sm:border-[4px] border-dark rounded-[20px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
           <div className="p-6 border-b-[4px] border-dark bg-yellow/20 flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 bg-white border-[3px] border-dark rounded-xl flex items-center justify-center shadow-[2px_2px_0px_#060E1C]">
@@ -547,8 +548,11 @@ export default function ParentDashboardClient({
                     body: JSON.stringify({
                       childName: activeChild.fullName ?? 'Your child',
                       reportPeriod: 'This Week',
-                      performanceSummary: `Attendance: ${activeSummary.attendanceRate}%, Avg Score: ${activeSummary.averageScore}%, Completed: ${activeSummary.completionRate}%`,
-                      highlights: ['Consistent attendance', 'Good quiz participation'],
+                      performanceSummary: `Attendance: ${activeSummary.attendanceRate ?? 0}%, Avg Score: ${activeSummary.averageScore ?? 0}%, Completed: ${activeSummary.completionRate ?? 0}%`,
+                      highlights:
+                        activeSummary.gradedSubmissions > 0
+                          ? [`${activeSummary.gradedSubmissions} graded submission(s) recorded`]
+                          : [],
                       concerns: activeSummary.alerts.map(a => a.detail)
                     }),
                   });
@@ -625,7 +629,7 @@ export default function ParentDashboardClient({
             className="group rounded-2xl border-[3px] border-dark bg-yellow/15 p-5 shadow-[4px_4px_0px_#060E1C] hover:bg-yellow/30 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="rounded-lg border-[2px] border-dark bg-yellow px-2.5 py-1 text-[10px] font-black uppercase text-dark">Phase 1</span>
+              <span className="rounded-lg border-[2px] border-dark bg-yellow px-2.5 py-1 text-[10px] font-black uppercase text-dark">Curriculum</span>
               <span className="text-xs font-black text-dark group-hover:translate-x-1 transition-transform">Explore →</span>
             </div>
             <h3 className="text-lg font-black text-dark">Curriculum Skill Roadmap</h3>
@@ -638,7 +642,7 @@ export default function ParentDashboardClient({
             className="group rounded-2xl border-[3px] border-dark bg-sky-50 p-5 shadow-[4px_4px_0px_#060E1C] hover:bg-sky-100 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="rounded-lg border-[2px] border-dark bg-sky-200 px-2.5 py-1 text-[10px] font-black uppercase text-dark">Phase 2</span>
+              <span className="rounded-lg border-[2px] border-dark bg-sky-200 px-2.5 py-1 text-[10px] font-black uppercase text-dark">Vocabulary</span>
               <span className="text-xs font-black text-dark group-hover:translate-x-1 transition-transform">Explore →</span>
             </div>
             <h3 className="text-lg font-black text-dark">Illustrated Vocabulary Atlas</h3>
@@ -662,7 +666,7 @@ export default function ParentDashboardClient({
 
       <DashboardFeedWidget
         title="Parent Inbox Lanes"
-        subtitle="These lanes define how child progress alerts, family communication, and broader announcements should reach the parent dashboard."
+        subtitle="Track live progress alerts, tutor messages, and school announcements for your family."
         lanes={parentFeedLanes}
       />
 

@@ -20,17 +20,17 @@ const grade46Challenges = [
   {
     title: 'Math Challenge Arena',
     description: 'Short timed rounds for speed and accuracy.',
-    launchHref: '/dash/student/exam-prep',
+    launchHref: '/dash/student/math-studio',
   },
   {
     title: 'Subject Challenge Games',
-    description: 'Science and social studies revision battles.',
-    launchHref: '/dash/student/past-questions',
+    description: 'Science and core subject practice drills.',
+    launchHref: '/dash/student/quiz-bank',
   },
   {
     title: 'Spelling Bee Ladder',
     description: 'Practice and challenge rounds with score tracking.',
-    launchHref: '/dash/student/quiz',
+    launchHref: '/dash/student/spelling-bee',
   },
 ];
 
@@ -43,8 +43,8 @@ export default function StudentGamesClient({
 }) {
   const { band } = useBand();
   const activeBand = band ?? fallbackBand;
-  const xp = dashboard.stats.completedAssignments * 20 + dashboard.progress.length * 8;
-  const streak = Math.max(1, dashboard.progress.length);
+  const xp = dashboard.skillPoints ?? dashboard.stats.completedAssignments * 20 + dashboard.progress.length * 8;
+  const streak = dashboard.dailyStreak ?? dashboard.progress.length;
   const wins = dashboard.assignments.filter(
     (assignment) =>
       assignment.submissionStatus === 'graded' || assignment.submissionStatus === 'returned',
@@ -85,7 +85,7 @@ export default function StudentGamesClient({
               <h2 className="text-2xl font-black text-dark">Quick Actions</h2>
               <div className="mt-4 grid grid-cols-1 gap-2">
                 <Link
-                  href="/dash/student/quiz"
+                  href="/dash/student/spelling-bee"
                   className="inline-flex items-center justify-center px-4 py-2.5 border-[3px] border-dark bg-yellow text-dark font-black uppercase text-xs tracking-widest"
                 >
                   Open Spelling Bee
@@ -157,16 +157,19 @@ export default function StudentGamesClient({
           <section className="border-[4px] border-dark bg-off-white rounded-[28px] shadow-[8px_8px_0px_#060E1C] p-6">
             <h2 className="text-2xl font-black text-dark">Leaderboard</h2>
             <div className="mt-4 space-y-3">
-              <InfoRow label="XP Rank Snapshot" value="Syncing" />
-              <InfoRow label="Weekly Challenge" value={wins > 0 ? `${wins} completed` : 'No result yet'} />
+              <InfoRow label="Current XP" value={`${xp} XP`} />
+              <InfoRow label="Weekly Challenge" value={wins > 0 ? `${wins} completed` : '0 completed'} />
               <InfoRow
-                label="Spelling Bee"
-                value={dashboard.stats.averageScore ? `${Number(dashboard.stats.averageScore).toFixed(0)}%` : '--'}
+                label="Average Score"
+                value={dashboard.stats.averageScore ? `${Number(dashboard.stats.averageScore).toFixed(0)}%` : '0%'}
               />
             </div>
-            <p className="mt-4 text-xs normal-case text-dark/60 font-semibold">
-              Full class rankings will show here when leaderboard feed is connected.
-            </p>
+            <Link
+              href="/dash/student/leaderboard"
+              className="mt-4 inline-flex text-xs font-black text-indigo-700 hover:underline"
+            >
+              View Class Standings →
+            </Link>
           </section>
         </section>
       </div>

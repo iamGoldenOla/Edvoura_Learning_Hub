@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createClient } from '@/utils/supabase/client';
 import {
-  Trophy, Star, Shield, Crown, Flame, Zap, BookOpen, Target,
+  Trophy, Star, Shield, Crown, Flame, BookOpen, Target,
   Gamepad2, Users, Award, Heart, Sparkles, Lock, Check, Medal,
   Brain, Rocket, GraduationCap, Clock, Pencil, Music
 } from 'lucide-react';
@@ -22,34 +23,16 @@ interface Badge {
   requirement: string;
 }
 
-const BADGES: Badge[] = [
-  // Academic
-  { id: 'first-task', name: 'First Steps', description: 'Completed your first assignment', icon: Pencil, color: '#22c55e', category: 'academic', earned: true, earnedDate: 'Jul 15, 2026', progress: 100, requirement: 'Complete 1 assignment' },
-  { id: 'quiz-ace', name: 'Quiz Ace', description: 'Scored 90%+ on a quiz', icon: Brain, color: '#8b5cf6', category: 'academic', earned: true, earnedDate: 'Jul 20, 2026', progress: 100, requirement: 'Score 90%+ on any quiz' },
-  { id: 'bookworm', name: 'Bookworm', description: 'Completed 10 assignments', icon: BookOpen, color: '#3b82f6', category: 'academic', earned: true, earnedDate: 'Jul 28, 2026', progress: 100, requirement: 'Complete 10 assignments' },
-  { id: 'math-wizard', name: 'Math Wizard', description: 'Perfect score on 3 math quizzes', icon: Sparkles, color: '#f59e0b', category: 'academic', earned: false, progress: 67, requirement: '3 perfect math quizzes (2/3)' },
-  { id: 'scholar', name: 'Super Scholar', description: 'Average score above 85%', icon: GraduationCap, color: '#ec4899', category: 'academic', earned: false, progress: 82, requirement: 'Maintain 85%+ average' },
-  { id: 'top-class', name: 'Top of Class', description: 'Ranked #1 in any subject', icon: Crown, color: '#fbbf24', category: 'academic', earned: false, progress: 0, requirement: 'Rank #1 in a subject' },
-
-  // Attendance
-  { id: 'early-bird', name: 'Early Bird', description: 'Joined a class 5 mins early', icon: Clock, color: '#22c55e', category: 'attendance', earned: true, earnedDate: 'Jul 12, 2026', progress: 100, requirement: 'Join class 5 mins early' },
-  { id: 'week-warrior', name: 'Week Warrior', description: '7-day login streak', icon: Shield, color: '#3b82f6', category: 'attendance', earned: true, earnedDate: 'Jul 22, 2026', progress: 100, requirement: '7-day streak' },
-  { id: 'iron-will', name: 'Iron Will', description: '30-day login streak', icon: Flame, color: '#f97316', category: 'attendance', earned: false, progress: 40, requirement: '30-day streak (12/30)' },
-  { id: 'perfect-month', name: 'Perfect Month', description: 'Attended every class in a month', icon: Target, color: '#ef4444', category: 'attendance', earned: false, progress: 75, requirement: '100% monthly attendance' },
-
-  // Games
-  { id: 'game-starter', name: 'Game Starter', description: 'Played your first game', icon: Gamepad2, color: '#22c55e', category: 'games', earned: true, earnedDate: 'Jul 18, 2026', progress: 100, requirement: 'Play 1 game' },
-  { id: 'millionaire', name: 'Millionaire', description: 'Won Who Wants to Be a Millionaire', icon: Award, color: '#fbbf24', category: 'games', earned: false, progress: 53, requirement: 'Reach level 15' },
-  { id: 'chess-master', name: 'Chess Master', description: 'Won 5 chess games', icon: Crown, color: '#8b5cf6', category: 'games', earned: false, progress: 40, requirement: 'Win 5 chess games (2/5)' },
-  { id: 'word-smith', name: 'Word Smith', description: 'Score 500+ in Scrabble', icon: Music, color: '#ec4899', category: 'games', earned: false, progress: 30, requirement: 'Score 500+ in Scrabble' },
-
-  // Social
-  { id: 'team-player', name: 'Team Player', description: 'Participated in a group activity', icon: Users, color: '#22c55e', category: 'social', earned: true, earnedDate: 'Jul 25, 2026', progress: 100, requirement: 'Join a group activity' },
-  { id: 'helpful-hand', name: 'Helpful Hand', description: 'Helped 3 classmates', icon: Heart, color: '#ef4444', category: 'social', earned: false, progress: 33, requirement: 'Help 3 classmates (1/3)' },
-
-  // Special
-  { id: 'founding', name: 'Founding Scholar', description: 'Joined EDVOURA in its first year', icon: Rocket, color: '#fbbf24', category: 'special', earned: true, earnedDate: 'Jul 10, 2026', progress: 100, requirement: 'Early adopter' },
-  { id: 'explorer', name: 'Explorer', description: 'Visited every section of the dashboard', icon: Star, color: '#8b5cf6', category: 'special', earned: false, progress: 70, requirement: 'Visit all dashboard sections' },
+const BASE_BADGE_TEMPLATES: Array<Omit<Badge, 'earned' | 'earnedDate' | 'progress'>> = [
+  { id: 'first-task', name: 'First Steps', description: 'Completed your first assignment', icon: Pencil, color: '#22c55e', category: 'academic', requirement: 'Complete 1 assignment' },
+  { id: 'quiz-ace', name: 'Quiz Ace', description: 'Scored 90%+ on a practice quiz', icon: Brain, color: '#8b5cf6', category: 'academic', requirement: 'Score 90%+ on any quiz' },
+  { id: 'bookworm', name: 'Bookworm', description: 'Completed 10 assignments', icon: BookOpen, color: '#3b82f6', category: 'academic', requirement: 'Complete 10 assignments' },
+  { id: 'scholar', name: 'Super Scholar', description: 'Maintain strong quiz mastery', icon: GraduationCap, color: '#ec4899', category: 'academic', requirement: 'Complete 5 quizzes at 80%+' },
+  { id: 'week-warrior', name: 'Week Warrior', description: '7-day learning streak', icon: Shield, color: '#3b82f6', category: 'attendance', requirement: 'Reach a 7-day streak' },
+  { id: 'iron-will', name: 'Iron Will', description: '30-day learning streak', icon: Flame, color: '#f97316', category: 'attendance', requirement: 'Reach a 30-day streak' },
+  { id: 'game-starter', name: 'Game Starter', description: 'Played an educational challenge', icon: Gamepad2, color: '#22c55e', category: 'games', requirement: 'Play 1 learning game' },
+  { id: 'team-player', name: 'Team Player', description: 'Joined an interactive pod or class', icon: Users, color: '#22c55e', category: 'social', requirement: 'Enroll in an active class' },
+  { id: 'founding', name: 'Active Scholar', description: 'Submitted work and earned Skill Points', icon: Rocket, color: '#fbbf24', category: 'special', requirement: 'Earn 50+ Skill Points' },
 ];
 
 const CATEGORIES = [
@@ -64,14 +47,114 @@ const CATEGORIES = [
 export default function BadgesPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [hoveredBadge, setHoveredBadge] = useState<string | null>(null);
+  const [stats, setStats] = useState({
+    completedAssignments: 0,
+    quizCount: 0,
+    highQuizCount: 0,
+    maxQuizPct: 0,
+    streak: 0,
+    skillPoints: 0,
+    activeClasses: 0,
+    gamesPlayed: 0,
+  });
+
+  useEffect(() => {
+    let active = true;
+    const loadStats = async () => {
+      try {
+        const supabase = createClient();
+        const { data: userRes } = await supabase.auth.getUser();
+        const uid = userRes?.user?.id;
+        if (!uid) return;
+
+        const [
+          { count: subCount },
+          { data: quizRows },
+          { data: profileRow },
+          { count: classCount },
+          { count: gameCount },
+        ] = await Promise.all([
+          supabase
+            .from('assignment_submissions')
+            .select('*', { count: 'exact', head: true })
+            .eq('student_user_id', uid)
+            .in('status', ['submitted', 'graded', 'returned']),
+          supabase
+            .from('student_ai_practice_scores')
+            .select('score, total_questions')
+            .eq('student_id', uid),
+          supabase
+            .from('student_profiles')
+            .select('daily_streak, skill_points')
+            .eq('user_id', uid)
+            .maybeSingle(),
+          supabase
+            .from('class_enrollments')
+            .select('*', { count: 'exact', head: true })
+            .eq('student_user_id', uid)
+            .eq('status', 'active'),
+          supabase
+            .from('learning_activity_events')
+            .select('*', { count: 'exact', head: true })
+            .eq('actor_user_id', uid)
+            .ilike('event_type', '%game%'),
+        ]);
+
+        const pcts = (quizRows ?? []).map((q) => {
+          const total = Number(q.total_questions || 0);
+          return total > 0 ? Math.round((Number(q.score || 0) / total) * 100) : Number(q.score || 0);
+        });
+
+        if (active) {
+          setStats({
+            completedAssignments: subCount ?? 0,
+            quizCount: (quizRows ?? []).length,
+            highQuizCount: pcts.filter((p) => p >= 80).length,
+            maxQuizPct: pcts.length > 0 ? Math.max(...pcts) : 0,
+            streak: Number(profileRow?.daily_streak ?? 0),
+            skillPoints: Number(profileRow?.skill_points ?? 0),
+            activeClasses: classCount ?? 0,
+            gamesPlayed: gameCount ?? 0,
+          });
+        }
+      } catch {}
+    };
+    void loadStats();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const badges: Badge[] = useMemo(() => {
+    const mapProgress: Record<string, { earned: boolean; progress: number }> = {
+      'first-task': { earned: stats.completedAssignments >= 1, progress: Math.min(100, stats.completedAssignments * 100) },
+      'quiz-ace': { earned: stats.maxQuizPct >= 90, progress: Math.min(100, Math.round((stats.maxQuizPct / 90) * 100)) },
+      bookworm: { earned: stats.completedAssignments >= 10, progress: Math.min(100, Math.round((stats.completedAssignments / 10) * 100)) },
+      scholar: { earned: stats.highQuizCount >= 5, progress: Math.min(100, Math.round((stats.highQuizCount / 5) * 100)) },
+      'week-warrior': { earned: stats.streak >= 7, progress: Math.min(100, Math.round((stats.streak / 7) * 100)) },
+      'iron-will': { earned: stats.streak >= 30, progress: Math.min(100, Math.round((stats.streak / 30) * 100)) },
+      'game-starter': { earned: stats.gamesPlayed >= 1, progress: Math.min(100, stats.gamesPlayed * 100) },
+      'team-player': { earned: stats.activeClasses >= 1, progress: Math.min(100, stats.activeClasses * 100) },
+      founding: { earned: stats.skillPoints >= 50, progress: Math.min(100, Math.round((stats.skillPoints / 50) * 100)) },
+    };
+
+    return BASE_BADGE_TEMPLATES.map((tpl) => {
+      const m = mapProgress[tpl.id] ?? { earned: false, progress: 0 };
+      return {
+        ...tpl,
+        earned: m.earned,
+        progress: m.progress,
+      };
+    });
+  }, [stats]);
 
   const filtered = selectedCategory === 'all'
-    ? BADGES
-    : BADGES.filter(b => b.category === selectedCategory);
+    ? badges
+    : badges.filter(b => b.category === selectedCategory);
 
-  const earnedCount = BADGES.filter(b => b.earned).length;
-  const totalCount = BADGES.length;
-  const completionPercent = Math.round((earnedCount / totalCount) * 100);
+  const earnedCount = badges.filter(b => b.earned).length;
+  const totalCount = badges.length;
+  const completionPercent = totalCount > 0 ? Math.round((earnedCount / totalCount) * 100) : 0;
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '24px 16px 64px', color: '#0f172a' }}>
@@ -139,7 +222,7 @@ export default function BadgesPage() {
         {CATEGORIES.map(cat => {
           const CatIcon = cat.icon;
           const isActive = selectedCategory === cat.key;
-          const count = cat.key === 'all' ? BADGES.length : BADGES.filter(b => b.category === cat.key).length;
+          const count = cat.key === 'all' ? badges.length : badges.filter(b => b.category === cat.key).length;
 
           return (
             <button

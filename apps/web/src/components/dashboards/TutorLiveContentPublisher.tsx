@@ -5,11 +5,11 @@ import { createClient } from '@/utils/supabase/client';
 
 export default function TutorLiveContentPublisher() {
   const supabase = useMemo(() => createClient(), []);
-  const [headline, setHeadline] = useState('Today we are learning fractions with visual models.');
-  const [agenda, setAgenda] = useState('1) Starter drill 2) Worked examples 3) Guided practice 4) Exit ticket');
-  const [explanation, setExplanation] = useState('Focus on finding common denominators before adding fractions.');
-  const [classTask, setClassTask] = useState('Solve worksheet A, questions 1 to 8. Submit before class ends.');
-  const [homework, setHomework] = useState('Worksheet A, questions 9 to 15.');
+  const [headline, setHeadline] = useState('');
+  const [agenda, setAgenda] = useState('');
+  const [explanation, setExplanation] = useState('');
+  const [classTask, setClassTask] = useState('');
+  const [homework, setHomework] = useState('');
   const [resourceUrl, setResourceUrl] = useState('');
   const [feedback, setFeedback] = useState('');
   const [isSaving, setIsSaving] = useState(false);

@@ -4,7 +4,18 @@ import { supabaseAdmin } from '@/utils/supabase/admin';
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const studentId = searchParams.get('studentId') || 'james_jedidiahz';
+    const studentId = searchParams.get('studentId')?.trim();
+
+    if (!studentId) {
+      return NextResponse.json({
+        success: true,
+        studentId: null,
+        totalTopics: 0,
+        weakTopicsCount: 0,
+        topics: [],
+        weakTopics: [],
+      });
+    }
 
     const { data: records, error } = await supabaseAdmin
       .from('topic_mastery')

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MessageCircle, Send, ShieldCheck } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { createClient } from '@/utils/supabase/client';
 
 type ChatChannel = {
   id: string;
@@ -15,7 +14,7 @@ type ChatChannel = {
 type ChatMessage = {
   id: string;
   channelId: string;
-  senderRole: 'tutor' | 'parent' | 'student';
+  senderRole: 'tutor' | 'parent' | 'student' | 'admin';
   senderName: string;
   text: string;
   createdAt: string;
@@ -28,11 +27,11 @@ export default function RoleChatBox({
   title,
 }: {
   channels: ChatChannel[];
-  senderRole: 'tutor' | 'parent' | 'student';
+  senderRole: 'tutor' | 'parent' | 'student' | 'admin';
   senderName: string;
   title: string;
 }) {
-  const supabase = useMemo(() => createClient(), []);
+  const [liveChannels, setLiveChannels] = useState<ChatChannel[]>(channels);
   const [activeChannelId, setActiveChannelId] = useState<string>(channels[0]?.id ?? '');
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -42,7 +41,9 @@ export default function RoleChatBox({
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const shouldStickToBottomRef = useRef(true);
 
-  const activeChannel = channels.find((channel) => channel.id === activeChannelId) ?? channels[0];
+  const displayedChannels = liveChannels.length > 0 ? liveChannels : channels;
+  const activeChannel =
+    displayedChannels.find((channel) => channel.id === activeChannelId) ?? displayedChannels[0];
 
   const channelMessages = useMemo(
     () => messages.filter((message) => message.channelId === activeChannel?.id),
@@ -50,7 +51,6 @@ export default function RoleChatBox({
   );
 
   useEffect(() => {
-    if (!activeChannel?.id) return;
     shouldStickToBottomRef.current = true;
 
     const fetchMessages = async () => {
@@ -61,23 +61,24 @@ export default function RoleChatBox({
           shouldStickToBottomRef.current = distanceFromBottom < 48;
         }
 
-        const { data, error } = await supabase
-          .from('dashboard_chat_messages')
-          .select('id, channel_id, sender_role, sender_name, text, created_at')
-          .eq('channel_id', activeChannel.id)
-          .order('created_at', { ascending: true })
-          .limit(120);
+        const qs = new URLSearchParams({ role: senderRole });
+        if (activeChannel?.id) {
+          qs.set('channelId', activeChannel.id);
+        }
+        const res = await fetch(`/api/messages?${qs.toString()}`, { cache: 'no-store' });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(json.error || 'Unable to load messages.');
+        }
 
-        if (error) throw error;
+        if (Array.isArray(json.channels) && json.channels.length > 0) {
+          setLiveChannels(json.channels);
+          if (!activeChannel?.id && json.channels[0]?.id) {
+            setActiveChannelId(json.channels[0].id);
+          }
+        }
 
-        const mapped: ChatMessage[] = (data ?? []).map((message) => ({
-          id: message.id,
-          channelId: message.channel_id,
-          senderRole: message.sender_role,
-          senderName: message.sender_name,
-          text: message.text,
-          createdAt: message.created_at,
-        }));
+        const mapped: ChatMessage[] = Array.isArray(json.messages) ? json.messages : [];
         setMessages((current) => {
           const unchanged =
             current.length === mapped.length &&
@@ -102,7 +103,7 @@ export default function RoleChatBox({
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [activeChannel?.id, supabase]);
+  }, [activeChannel?.id, senderRole]);
 
   useEffect(() => {
     if (!shouldStickToBottomRef.current) {
@@ -125,38 +126,24 @@ export default function RoleChatBox({
     setIsSending(true);
     setErrorMessage('');
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { data: created, error } = await supabase
-        .from('dashboard_chat_messages')
-        .insert({
-          channel_id: activeChannel.id,
-          sender_user_id: user.id,
-          sender_role: senderRole,
-          sender_name: senderName,
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channelId: activeChannel.id,
+          senderRole,
+          senderName,
           text,
-        })
-        .select('id, channel_id, sender_role, sender_name, text, created_at')
-        .single();
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Unable to send message.');
+      }
 
-      if (error) throw error;
-
-      if (created) {
+      if (json.message) {
         shouldStickToBottomRef.current = true;
-        setMessages((current) => [
-          ...current,
-          {
-            id: created.id,
-            channelId: created.channel_id,
-            senderRole: created.sender_role,
-            senderName: created.sender_name,
-            text: created.text,
-            createdAt: created.created_at,
-          },
-        ]);
+        setMessages((current) => [...current, json.message]);
       }
       setDraft('');
     } catch (error) {
@@ -180,24 +167,30 @@ export default function RoleChatBox({
         </div>
 
         <div className="space-y-3 p-3 sm:p-4">
-          {channels.map((channel) => {
-            const isActive = channel.id === activeChannel?.id;
-            return (
-              <button
-                key={channel.id}
-                type="button"
-                onClick={() => setActiveChannelId(channel.id)}
-                className={`w-full rounded-xl border-[3px] p-3 text-left shadow-[3px_3px_0px_#060E1C] transition-all ${
-                  isActive
-                    ? 'border-dark bg-yellow text-dark'
-                    : 'border-dark bg-off-white text-dark hover:bg-white'
-                }`}
-              >
-                <p className="text-sm font-black leading-tight">{channel.label}</p>
-                <p className="mt-1 text-[11px] font-bold text-dark/60">{channel.description}</p>
-              </button>
-            );
-          })}
+          {displayedChannels.length > 0 ? (
+            displayedChannels.map((channel) => {
+              const isActive = channel.id === activeChannel?.id;
+              return (
+                <button
+                  key={channel.id}
+                  type="button"
+                  onClick={() => setActiveChannelId(channel.id)}
+                  className={`w-full rounded-xl border-[3px] p-3 text-left shadow-[3px_3px_0px_#060E1C] transition-all ${
+                    isActive
+                      ? 'border-dark bg-yellow text-dark'
+                      : 'border-dark bg-off-white text-dark hover:bg-white'
+                  }`}
+                >
+                  <p className="text-sm font-black leading-tight">{channel.label}</p>
+                  <p className="mt-1 text-[11px] font-bold text-dark/60">{channel.description}</p>
+                </button>
+              );
+            })
+          ) : (
+            <div className="rounded-xl border-[2px] border-dashed border-dark/25 p-4 text-center text-xs font-bold text-dark/55">
+              No active conversations yet. Conversations appear automatically once classes or guardian links exist.
+            </div>
+          )}
         </div>
       </aside>
 

@@ -38,10 +38,11 @@ export async function saveTutorProfileAction(form: {
 
   const now = new Date().toISOString();
 
-  // Update profiles table
+  // Update profiles table including phone_number
   await supabase.from('profiles').update({
     full_name: form.fullName.trim(),
     date_of_birth: form.dateOfBirth?.trim() || null,
+    phone_number: form.phoneNumber?.trim() || null,
     timezone: form.timezone?.trim() || 'Africa/Lagos',
     updated_at: now,
   }).eq('id', user.id);
@@ -72,6 +73,7 @@ export async function saveTutorProfileAction(form: {
 export async function saveStudentProfileAction(form: {
   fullName: string;
   dateOfBirth?: string;
+  phoneNumber?: string;
   gradeLevelCode?: string;
   schoolName?: string;
   academicGoalNotes?: string;
@@ -114,10 +116,11 @@ export async function saveStudentProfileAction(form: {
 
   const now = new Date().toISOString();
 
-  // Update profiles table
+  // Update profiles table including phone_number
   await supabase.from('profiles').update({
     full_name: form.fullName.trim(),
     date_of_birth: form.dateOfBirth?.trim() || null,
+    phone_number: form.phoneNumber?.trim() || null,
     timezone: form.timezone?.trim() || 'Africa/Lagos',
     updated_at: now,
   }).eq('id', user.id);

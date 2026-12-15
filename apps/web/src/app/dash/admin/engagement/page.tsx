@@ -1,9 +1,11 @@
+import { requireAdminAccess } from '../_lib/role-guard';
 import { AdminNavHeader } from '@/components/dashboards/admin/AdminNavHeader';
 import { AdminEngagementClient } from '@/components/dashboards/admin/AdminEngagementClient';
-import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export default async function AdminEngagementPage() {
-  const supabase = await createClient();
+  await requireAdminAccess();
+  const supabase = supabaseAdmin;
 
   const [
     { count: activitiesCount },

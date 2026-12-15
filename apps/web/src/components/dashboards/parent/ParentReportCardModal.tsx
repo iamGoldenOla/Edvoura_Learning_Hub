@@ -90,7 +90,7 @@ export function ParentReportCardModal({
                 ))
               ) : (
                 <div className="p-6 text-center text-xs font-bold text-dark/50">
-                  Default subjects (Mathematics, English, Basic Science) mapped for {childName}.
+                  No graded subject breakdown recorded yet for {childName}.
                 </div>
               )}
             </div>
@@ -98,9 +98,11 @@ export function ParentReportCardModal({
 
           {/* Guardian Remark */}
           <div className="p-4 bg-yellow/20 border-[2.5px] border-dark rounded-2xl">
-            <p className="text-[10px] font-black uppercase tracking-widest text-dark/60 mb-1">Guardian Recommendation</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-dark/60 mb-1">Academic Status</p>
             <p className="text-xs font-bold text-dark/80">
-              {childName} is demonstrating strong academic progress in core topics. Continued engagement with retention practice quizzes is highly recommended.
+              {subjectBreakdown.length > 0
+                ? `${childName}'s academic report reflects graded quizzes and tutor assessments completed so far.`
+                : `Once ${childName}'s tutor grades assignments or quizzes, official scores and tutor remarks will appear here.`}
             </p>
           </div>
         </div>

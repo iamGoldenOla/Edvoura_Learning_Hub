@@ -1,10 +1,12 @@
 import React from 'react';
-import { createClient } from '@/utils/supabase/server';
+import { requireAdminAccess } from '../../_lib/role-guard';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 import { Button } from '@/components/ui/button';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 
 export default async function AdminPlansPage() {
-  const supabase = await createClient();
+  await requireAdminAccess();
+  const supabase = supabaseAdmin;
 
   const { data: rawPlans } = await supabase
     .schema('billing')
@@ -33,7 +35,7 @@ export default async function AdminPlansPage() {
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {plans.map((plan) => (
+        {plans.map((plan: any) => (
           <div key={plan.id} className="rounded-[28px] border-[4px] border-dark bg-white p-8 shadow-[8px_8px_0px_#060E1C] flex flex-col h-full">
             <div className="flex justify-between items-start mb-6">
               <span className={`px-4 py-1.5 rounded-full border-[3px] border-dark text-[10px] font-black uppercase tracking-widest ${plan.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-500'}`}>

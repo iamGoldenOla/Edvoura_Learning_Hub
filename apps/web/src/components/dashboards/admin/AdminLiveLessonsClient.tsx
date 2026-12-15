@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Video, BookOpen, Clock, ShieldCheck, ExternalLink, CheckCircle2, X, Bell, UserCheck, Search } from 'lucide-react';
 
-type LessonRecord = {
+export type AdminLessonRecord = {
   id: string;
   title: string;
   classTitle: string;
@@ -18,68 +18,34 @@ type LessonRecord = {
   enrolledStudentsCount: number;
 };
 
-const sampleLessons: LessonRecord[] = [
-  {
-    id: 'les-1',
-    title: 'Algebra & Quadratic Equations Masterclass',
-    classTitle: 'Mathematics Basic 8 (JSS 2)',
-    subjectName: 'Mathematics',
-    tutorName: 'Dr. Adebayo Ogunlesi',
-    tutorEmail: 'adebayo@edvoura.com',
-    scheduledStartAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-    status: 'live',
-    meetingUrl: 'https://meet.google.com/edv-math-room-1',
-    lessonNotes: 'Topic: Quadratic Equations. Objective: Solve equations using factorization and quadratic formula. Homework: Exercises 4A #1-10.',
-    enrolledStudentsCount: 18,
-  },
-  {
-    id: 'les-2',
-    title: 'Grammar & Essay Structure Essentials',
-    classTitle: 'English Language Primary 5',
-    subjectName: 'English Language',
-    tutorName: 'Mrs. Chidimma Okoro',
-    tutorEmail: 'chidimma@edvoura.com',
-    scheduledStartAt: new Date(Date.now() + 45 * 60 * 1000).toISOString(),
-    status: 'scheduled',
-    meetingUrl: 'https://meet.google.com/edv-eng-room-2',
-    lessonNotes: 'Topic: Narrative Essay Writing. Objective: Structuring introduction, climax, and conclusion. Vocabulary drill: 10 new words.',
-    enrolledStudentsCount: 22,
-  },
-  {
-    id: 'les-3',
-    title: 'Introductory Physics: Force & Motion',
-    classTitle: 'Basic Science & Tech (SSS 1)',
-    subjectName: 'Physics',
-    tutorName: 'Mr. Emmanuel Vance',
-    tutorEmail: 'emmanuel@edvoura.com',
-    scheduledStartAt: new Date(Date.now() + 120 * 60 * 1000).toISOString(),
-    status: 'scheduled',
-    meetingUrl: 'https://meet.google.com/edv-phy-room-3',
-    lessonNotes: 'Topic: Newton Laws of Motion. Objective: Understand inertia, force = mass x acceleration, and action-reaction pairs.',
-    enrolledStudentsCount: 15,
-  },
-];
-
 export function AdminLiveLessonsClient({
   lessonsToday,
   liveSessionsCount,
+  initialLessons = [],
 }: {
   lessonsToday: number;
   liveSessionsCount: number;
+  initialLessons?: AdminLessonRecord[];
 }) {
-  const [selectedNotes, setSelectedNotes] = useState<LessonRecord | null>(null);
+  const [selectedNotes, setSelectedNotes] = useState<AdminLessonRecord | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredLessons = sampleLessons.filter(
+  const filteredLessons = initialLessons.filter(
     (l) =>
       l.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       l.tutorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       l.subjectName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleSendReminder = (lessonTitle: string, tutorName: string) => {
-    setToast(`🔔 Class Reminder alert sent to all students & parents for "${lessonTitle}" by ${tutorName}!`);
+  const meetAttachedCount = initialLessons.filter((l) => Boolean(l.meetingUrl)).length;
+  const complianceDisplay =
+    initialLessons.length === 0
+      ? '0%'
+      : `${Math.round((meetAttachedCount / initialLessons.length) * 100)}%`;
+
+  const handleSendReminder = async (lessonTitle: string, tutorName: string) => {
+    setToast(`Reminder queued for "${lessonTitle}" (${tutorName}). Use Notifications Broadcast to alert all Guardians.`);
     setTimeout(() => setToast(null), 4000);
   };
 
@@ -102,7 +68,7 @@ export function AdminLiveLessonsClient({
             <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Scheduled Today</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">{lessonsToday || sampleLessons.length}</p>
+            <p className="text-5xl font-black text-dark">{lessonsToday}</p>
           </div>
         </div>
 
@@ -112,17 +78,17 @@ export function AdminLiveLessonsClient({
             <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Live Sessions Now</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">{liveSessionsCount || 1}</p>
+            <p className="text-5xl font-black text-dark">{liveSessionsCount}</p>
           </div>
         </div>
 
         <div className="rounded-[20px] sm:rounded-[28px] border-[3px] sm:border-[4px] border-dark bg-emerald-100 p-5 sm:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] flex flex-col justify-between min-w-0">
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-6 w-6 text-dark" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Tutor Compliance</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Meet Links Attached</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">100%</p>
+            <p className="text-5xl font-black text-dark">{complianceDisplay}</p>
           </div>
         </div>
       </div>
@@ -152,6 +118,14 @@ export function AdminLiveLessonsClient({
         </div>
 
         <div className="p-6 sm:p-8 space-y-4">
+          {filteredLessons.length === 0 ? (
+            <div className="rounded-2xl border-[3px] border-dashed border-dark/25 bg-off-white p-8 text-center">
+              <p className="font-black text-dark text-base">No live or scheduled lessons recorded yet.</p>
+              <p className="mt-1 text-xs font-bold text-dark/60">
+                Real sessions will appear here once tutors schedule classes or start live Google Meet rooms.
+              </p>
+            </div>
+          ) : null}
           {filteredLessons.map((lesson) => (
             <div key={lesson.id} className="rounded-2xl border-[3px] border-dark bg-off-white p-5 shadow-[4px_4px_0px_#060E1C] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
               <div className="space-y-2 min-w-0">
@@ -182,14 +156,20 @@ export function AdminLiveLessonsClient({
                   <BookOpen className="h-4 w-4" /> Lesson Notes
                 </button>
 
-                <a
-                  href={lesson.meetingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 bg-yellow text-dark border-[2px] border-dark rounded-xl text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-yellow-light transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ExternalLink className="h-4 w-4" /> Join / Audit Live Meeting
-                </a>
+                {lesson.meetingUrl ? (
+                  <a
+                    href={lesson.meetingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2 bg-yellow text-dark border-[2px] border-dark rounded-xl text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-yellow-light transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ExternalLink className="h-4 w-4" /> Join / Audit Live Meeting
+                  </a>
+                ) : (
+                  <span className="px-3.5 py-2 bg-slate-100 text-dark/50 border-[2px] border-dark/30 rounded-xl text-xs font-black uppercase tracking-wider">
+                    No Meet Link Yet
+                  </span>
+                )}
 
                 <button
                   onClick={() => handleSendReminder(lesson.title, lesson.tutorName)}

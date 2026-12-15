@@ -21,11 +21,9 @@ interface StudentDeskManagerProps {
 }
 
 export function StudentDeskManager({ lessonId, role, userName, studentName }: StudentDeskManagerProps) {
-  const primaryStudentName = role === 'student' ? userName : (studentName || 'Titomi Lawson');
+  const primaryStudentName = role === 'student' ? userName : (studentName || 'Active Scholar');
   const [students, setStudents] = useState<DeskStudent[]>([
-    { id: 'student-1', name: primaryStudentName, grade: 'Grade 5', hasActivity: true, stamps: [] },
-    { id: 'student-2', name: 'Amina Bello', grade: 'Grade 5', hasActivity: false, stamps: [] },
-    { id: 'student-3', name: 'Chidi Okafor', grade: 'Grade 5', hasActivity: false, stamps: [] },
+    { id: 'student-1', name: primaryStudentName, grade: 'Class Session', hasActivity: false, stamps: [] },
   ]);
 
   useEffect(() => {
@@ -35,9 +33,7 @@ export function StudentDeskManager({ lessonId, role, userName, studentName }: St
   }, [studentName]);
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>('student-1');
-  const [activeTaskPrompt, setActiveTaskPrompt] = useState<string>(
-    'Practice Exercise: Calculate the Profit and Percentage Profit when Cost Price = $150 and Selling Price = $210.'
-  );
+  const [activeTaskPrompt, setActiveTaskPrompt] = useState<string>('');
   const [isHandedIn, setIsHandedIn] = useState(false);
   const [recentStamp, setRecentStamp] = useState<string | null>(null);
 

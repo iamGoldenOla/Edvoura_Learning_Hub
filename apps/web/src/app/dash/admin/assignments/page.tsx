@@ -1,16 +1,20 @@
 import Link from 'next/link';
 import { ClipboardCheck, FileText, Timer } from 'lucide-react';
-import { createClient } from '@/utils/supabase/server';
+import { requireAdminAccess } from '../_lib/role-guard';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export default async function AdminAssignmentsPage() {
-  const supabase = await createClient();
+  await requireAdminAccess();
+  const supabase = supabaseAdmin;
 
   const [
     { count: activeAssignments },
     { count: pendingGrading },
+    { count: overdueSubmissions },
   ] = await Promise.all([
     supabase.from('assignments').select('*', { count: 'exact', head: true }).eq('status', 'published'),
     supabase.from('assignment_submissions').select('*', { count: 'exact', head: true }).in('status', ['submitted', 'late']),
+    supabase.from('assignment_submissions').select('*', { count: 'exact', head: true }).eq('status', 'late'),
   ]);
 
   return (
@@ -53,7 +57,7 @@ export default async function AdminAssignmentsPage() {
             <p className="text-[10px] font-black uppercase tracking-widest text-dark/80">Overdue Reviews</p>
           </div>
           <div className="mt-6">
-            <p className="text-5xl font-black text-dark">0</p>
+            <p className="text-5xl font-black text-dark">{overdueSubmissions ?? 0}</p>
           </div>
         </div>
       </div>

@@ -2,6 +2,11 @@
 
 import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import {
+  generateCleanUniqueCode,
+  generateFriendlyWardEmail,
+  normalizeLoginEmailInput,
+} from '@/lib/auth/childCredentials';
 
 export async function addChildAction(payload: {
   fullName: string;
@@ -36,13 +41,28 @@ export async function addChildAction(payload: {
 
   if (!gradeLevel) throw new Error(`Grade level '${payload.gradeLevelCode}' not found.`);
 
-  // Create child auth user via Supabase Admin API
+  // Resolve parent's name for disambiguating duplicate ward first names if needed
+  const { data: parentProfileRow } = await supabase
+    .from('profiles')
+    .select('full_name')
+    .eq('user_id' in parentProfile ? 'id' : 'id', user.id)
+    .maybeSingle();
+
+  // Create child auth user via Supabase Admin API with friendly Grade 1-6 email & pass code
+  const numericGrade = Number.parseInt(payload.gradeLevelCode.replace(/[^0-9]/g, ''), 10);
+  const customEmail = payload.email?.trim() ? normalizeLoginEmailInput(payload.email.trim()) : null;
   const childEmail =
-    payload.email?.trim() ||
-    `child-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@edvoura.internal`;
-  const cleanFirst = (payload.fullName || 'USER').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'WARD';
-  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const childUniqueCode = `EDV-${cleanFirst}-${datePart}-${Math.floor(1000 + Math.random() * 9000)}`;
+    customEmail ||
+    (await generateFriendlyWardEmail(
+      supabaseAdmin,
+      payload.fullName,
+      (parentProfileRow?.full_name as string | null) ?? null,
+    ));
+  const childUniqueCode = generateCleanUniqueCode(
+    payload.fullName,
+    'student',
+    Number.isFinite(numericGrade) ? numericGrade : null,
+  );
   const childTempPassword =
     payload.password && payload.password.trim().length >= 6
       ? payload.password.trim()
