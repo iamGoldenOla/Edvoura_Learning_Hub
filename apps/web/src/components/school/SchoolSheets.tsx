@@ -16,10 +16,14 @@ import {
   HelpCircle,
   Home,
   Lock,
+  Map as MapIcon,
+  Minus,
   Moon,
   Pause,
   Play,
+  Plus,
   RotateCcw,
+  RotateCw,
   Sparkles,
   Sun,
   User,
@@ -38,7 +42,7 @@ import {
   type GradeBuilding,
   type StudentLandPlot,
 } from '@/lib/school/grades';
-import type { ProjectedWaypoint } from '@/components/school/SchoolBackdrop3D';
+import type { CameraAngleId, ProjectedWaypoint, SchoolCameraControls } from '@/components/school/SchoolBackdrop3D';
 const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
   ssr: false,
   loading: () => (
@@ -225,6 +229,8 @@ export default function SchoolSheets() {
   const [isSceneActive, setIsSceneActive] = useState(true);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
   const [autoTour, setAutoTour] = useState(true);
+  const [cameraAngle, setCameraAngle] = useState<CameraAngleId>('story');
+  const cameraControlRef = useRef<SchoolCameraControls | null>(null);
   const [pureView, setPureView] = useState(false);
   const [welcomeCollapsed, setWelcomeCollapsed] = useState(false);
   const [gradeTab, setGradeTab] = useState<'grid' | 'plots' | 'directory'>('grid');
@@ -424,6 +430,7 @@ export default function SchoolSheets() {
       setFocusedComplexId(null);
       return;
     }
+    setCameraAngle('story');
     const isComplex = CAMPUS_COMPLEXES.some((c) => c.id === id);
     if (isComplex) {
       setSelectedFacility(null);
@@ -485,7 +492,8 @@ export default function SchoolSheets() {
       {/* Interactive 3D Campus Stage */}
       {hasWebGL && mount3D ? (
         <SchoolBackdrop3D
-          cameraAngle="story"
+          cameraAngle={cameraAngle}
+          cameraControlRef={cameraControlRef}
           focusedComplexId={focusedComplexId}
           selectedGradeId={selectedGrade?.id ?? null}
           selectedFacilityId={selectedFacility?.id ?? null}
@@ -556,6 +564,25 @@ export default function SchoolSheets() {
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  setFocusedComplexId(null);
+                  setSelectedGrade(null);
+                  setSelectedFacility(null);
+                  setSelectedPlot(null);
+                  setCameraAngle((prev) => (prev === 'birdseye' ? 'story' : 'birdseye'));
+                }}
+                aria-label={cameraAngle === 'birdseye' ? 'Return to street-level tour' : 'Switch to Eagle Bird’s-Eye Sky View'}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
+                  cameraAngle === 'birdseye'
+                    ? 'campus-btn-3d-gold'
+                    : 'campus-btn-3d'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{cameraAngle === 'birdseye' ? 'Campus Tour' : 'Eagle View'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setPureView((v) => !v)}
                 aria-label={pureView ? 'Show info cards' : 'Hide info cards for pure campus view'}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer ${
@@ -578,7 +605,7 @@ export default function SchoolSheets() {
             {forceDusk === true ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{forceDusk === true ? 'Morning Light' : 'Golden Dusk'}</span>
           </button>
-          {(isInspecting || focusedComplexId) && (
+          {(isInspecting || focusedComplexId || cameraAngle !== 'story') && (
             <button
               type="button"
               onClick={() => {
@@ -586,6 +613,8 @@ export default function SchoolSheets() {
                 setSelectedFacility(null);
                 setSelectedPlot(null);
                 setFocusedComplexId(null);
+                setCameraAngle('story');
+                cameraControlRef.current?.resetView();
               }}
               title="Return to full campus overview"
               aria-label="Return to campus overview"
@@ -597,6 +626,72 @@ export default function SchoolSheets() {
           )}
         </div>
       </div>
+
+      {/* Floating Zoom, Orbit & Eagle Bird's-Eye Camera Stack (Bottom-Right, clear of chat button) */}
+      {hasWebGL && curtainOpen && !hideDotsNearFooter && (
+        <div
+          aria-label="Camera zoom and orbit controls"
+          className="fixed bottom-[92px] right-4 z-40 flex flex-col items-center gap-1.5"
+        >
+          <div className="campus-glass-card flex flex-col p-1 rounded-2xl gap-1">
+            <button
+              type="button"
+              onClick={() => cameraControlRef.current?.zoomBy(-8)}
+              aria-label="Zoom in"
+              title="Zoom in"
+              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => cameraControlRef.current?.zoomBy(8)}
+              aria-label="Zoom out"
+              title="Zoom out"
+              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="campus-glass-card flex items-center p-1 rounded-2xl gap-1">
+            <button
+              type="button"
+              onClick={() => cameraControlRef.current?.rotateBy(0.35)}
+              aria-label="Rotate camera left"
+              title="Rotate left"
+              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => cameraControlRef.current?.rotateBy(-0.35)}
+              aria-label="Rotate camera right"
+              title="Rotate right"
+              className="campus-btn-3d w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFocusedComplexId(null);
+              setSelectedGrade(null);
+              setSelectedFacility(null);
+              setSelectedPlot(null);
+              setCameraAngle((prev) => (prev === 'birdseye' ? 'story' : 'birdseye'));
+            }}
+            aria-label={cameraAngle === 'birdseye' ? 'Exit Eagle Sky View' : 'Eagle Sky View'}
+            title={cameraAngle === 'birdseye' ? 'Exit Eagle Sky View' : 'Eagle Sky View'}
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center cursor-pointer ${
+              cameraAngle === 'birdseye' ? 'campus-btn-3d-gold' : 'campus-btn-3d'
+            }`}
+          >
+            <MapIcon className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Sticky 3-Second "Who Is This For?" Bottom Audience Switcher & Focused Complex Preview */}
       <div

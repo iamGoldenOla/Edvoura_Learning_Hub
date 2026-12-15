@@ -57,8 +57,15 @@ export interface ProjectedWaypoint {
   accentColor: string;
 }
 
+export interface SchoolCameraControls {
+  zoomBy: (delta: number) => void;
+  rotateBy: (yawDelta: number) => void;
+  resetView: () => void;
+}
+
 export interface SchoolBackdrop3DProps {
   cameraAngle?: CameraAngleId;
+  cameraControlRef?: React.MutableRefObject<SchoolCameraControls | null>;
   focusedComplexId?: string | null;
   selectedGradeId?: string | null;
   selectedFacilityId?: string | null;
@@ -359,6 +366,7 @@ function createContactAOTexture(): THREE.CanvasTexture {
 
 export default function SchoolBackdrop3D({
   cameraAngle = 'story',
+  cameraControlRef,
   focusedComplexId = null,
   selectedGradeId = null,
   selectedFacilityId = null,
@@ -400,6 +408,10 @@ export default function SchoolBackdrop3D({
   const onReadyRef = useRef(onReady);
   const onWebGLErrorRef = useRef(onWebGLError);
   const resetOrbitRef = useRef<(() => void) | null>(null);
+  const cameraControlCallbackRef = useRef(cameraControlRef);
+  useEffect(() => {
+    cameraControlCallbackRef.current = cameraControlRef;
+  }, [cameraControlRef]);
 
   useEffect(() => {
     angleRef.current = cameraAngle;
@@ -523,9 +535,9 @@ export default function SchoolBackdrop3D({
 
     const dayFog = new THREE.Color('#ddeae7');
     const duskFog = new THREE.Color('#18233a');
-    scene.fog = new THREE.FogExp2(dayFog.getHex(), 0.0034);
+    scene.fog = new THREE.FogExp2(dayFog.getHex(), 0.0022);
 
-    const camera = new THREE.PerspectiveCamera(width < 768 ? 48 : 42, width / height, 0.4, 900);
+    const camera = new THREE.PerspectiveCamera(width < 768 ? 48 : 42, width / height, 0.4, 1150);
     camera.position.set(-14, 24, 54);
 
     // Lighting — Crisp Architectural Sun & Sky Fill
@@ -630,16 +642,16 @@ export default function SchoolBackdrop3D({
     };
 
     // 1. VAST SCALABLE MASTER-PLANNED TERRAIN (1600 x 1600)
-    const groundGeo = track(new THREE.PlaneGeometry(1600, 1600, 24, 24));
+    const groundGeo = track(new THREE.PlaneGeometry(1600, 1600, 32, 32));
     groundGeo.rotateX(-Math.PI / 2);
     const posAttr = groundGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
       const x = posAttr.getX(i);
       const z = posAttr.getZ(i);
       const dist = Math.hypot(x, z + 6);
-      if (dist > 66) {
-        const t = Math.min(1, (dist - 66) / 180);
-        const undulation = (Math.sin(x * 0.025) * Math.cos(z * 0.022) + 1) * 6.5;
+      if (dist > 176) {
+        const t = Math.min(1, (dist - 176) / 200);
+        const undulation = (Math.sin(x * 0.022) * Math.cos(z * 0.02) + 1) * 7.5;
         const roadClear = Math.abs(x) < 20 && z > 20 ? 0.12 : 1;
         posAttr.setY(i, t * undulation * roadClear);
       }
@@ -1164,7 +1176,16 @@ export default function SchoolBackdrop3D({
       addRoofPitched(wRoof, 10.8, 1.4, 7.2, 4.28, slateRoofMat);
       waec.add(wRoof);
       roofCutawayMap.set(cid, { roofGroup: wRoof });
-      attachComplexSign(waec, cid, 'WAEC · NECO · GCE · JAMB', 'NATIONAL EXAMS & CBT HALL', '#B45309', 0, 6.3, 0, 5.6);
+      // Oversized Signature Golden Trophy atop WAEC / Exam Honours Hall Roof
+    const trophyMat = goldMat;
+    makeMesh(waec, new THREE.CylinderGeometry(0.95, 1.15, 0.45, 16), darkSteelMat).position.set(-2.6, 4.55, -0.5);
+    makeMesh(waec, new THREE.CylinderGeometry(0.28, 0.42, 0.75, 12), trophyMat).position.set(-2.6, 5.1, -0.5);
+    makeMesh(waec, new THREE.CylinderGeometry(0.95, 0.45, 1.15, 16), trophyMat).position.set(-2.6, 5.95, -0.5);
+    for (const hSide of [-1, 1]) {
+      const handle = makeMesh(waec, new THREE.TorusGeometry(0.45, 0.1, 8, 14), trophyMat);
+      handle.position.set(-2.6 + hSide * 0.92, 6.0, -0.5);
+    }
+    attachComplexSign(waec, cid, 'WAEC · NECO · GCE · JAMB', 'NATIONAL EXAMS & CBT HALL', '#B45309', 0.8, 6.3, 0, 5.6);
       scene.add(waec);
     }
 
@@ -1252,11 +1273,23 @@ export default function SchoolBackdrop3D({
       makeMesh(libRoof, new THREE.CylinderGeometry(2.4, 2.8, 0.95, 24), tintedGlassMat).position.y = 4.9;
       lib.add(libRoof);
       roofCutawayMap.set(cid, { roofGroup: libRoof });
-      attachComplexSign(lib, cid, 'GRAND ROTUNDA LIBRARY', 'BOOKS · AUDIO · CURRICULUM', '#4F46E5', 0, 5.55, 3.1, 5.4);
+      // Giant Open Book Landmark atop Grand Rotunda Library Roof
+    const bookBase = new THREE.Group();
+    bookBase.position.set(-1.8, 5.55, -1.6);
+    const leftPage = makeMesh(bookBase, new THREE.BoxGeometry(1.5, 0.16, 1.8), stoneMat);
+    leftPage.position.set(-0.72, 0.25, 0);
+    leftPage.rotation.z = 0.28;
+    const rightPage = makeMesh(bookBase, new THREE.BoxGeometry(1.5, 0.16, 1.8), stoneMat);
+    rightPage.position.set(0.72, 0.25, 0);
+    rightPage.rotation.z = -0.28;
+    makeMesh(bookBase, new THREE.BoxGeometry(0.32, 0.22, 1.9), track(new THREE.MeshLambertMaterial({ color: '#4F46E5' }))).position.set(0, 0.08, 0);
+    lib.add(bookBase);
+    attachComplexSign(lib, cid, 'GRAND ROTUNDA LIBRARY', 'BOOKS · AUDIO · CURRICULUM', '#4F46E5', 0.6, 5.55, 3.1, 5.4);
       scene.add(lib);
     }
 
     // J. SCIENCE & 3D STEM OBSERVATORY LAB (12, -32)
+    let sciAtomGroup: THREE.Group | null = null;
     {
       const cid = 'science-lab';
       const sci = new THREE.Group();
@@ -1270,7 +1303,18 @@ export default function SchoolBackdrop3D({
       makeMesh(sciRoof, new THREE.SphereGeometry(2.3, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), tintedGlassMat).position.y = 3.7;
       sci.add(sciRoof);
       roofCutawayMap.set(cid, { roofGroup: sciRoof });
-      attachComplexSign(sci, cid, 'SCIENCE & 3D STEM LAB', 'ANATOMY · MATH · PHYSICS', '#0284C7', 0, 4.95, 2.1, 5.4);
+      // Orbiting Atom Crown atop Science & 3D STEM Observatory Roof
+      const atomCrown = new THREE.Group();
+      atomCrown.position.set(-1.6, 5.9, -1.4);
+      makeMesh(atomCrown, new THREE.SphereGeometry(0.45, 14, 14), goldMat);
+      for (let r = 0; r < 3; r++) {
+        const ring = makeMesh(atomCrown, new THREE.TorusGeometry(1.15, 0.06, 8, 24), neonCyanMat, { cast: false });
+        ring.rotation.x = Math.PI / 3 + r * 0.45;
+        ring.rotation.y = r * (Math.PI / 3);
+      }
+      sci.add(atomCrown);
+      sciAtomGroup = atomCrown;
+      attachComplexSign(sci, cid, 'SCIENCE & 3D STEM LAB', 'ANATOMY · MATH · PHYSICS', '#0284C7', 0.7, 4.95, 2.1, 5.4);
       scene.add(sci);
     }
 
@@ -1632,14 +1676,260 @@ export default function SchoolBackdrop3D({
     attachFacilityRooftopSign(courtGroup, 'basketball-court', 'CAMPUS BASKETBALL COURT', 'PHYSICAL EDUCATION & GAMES', '#EA580C', 0, 2.85, -3.1, 5.0);
     scene.add(courtGroup);
 
+    // 5B. SURROUNDING COMMUNITY HOUSES, OUTER AVENUES, CITY SKYLINE & FUTURE EXPANSION PLOT
+    // Outer Avenue Grid beyond the campus compound & perimeter roads
+    const outerRoadsE_W: Array<[number, number, number]> = [
+      [0, 72, 300],
+      [0, 114, 320],
+      [0, -84, 300],
+      [0, -128, 320],
+    ];
+    for (const [rx, rz, rw] of outerRoadsE_W) {
+      makeMesh(scene, new THREE.BoxGeometry(rw, 0.08, 5.6), roadMat, { cast: false }).position.set(rx, 0.11, rz);
+    }
+    const outerRoadsN_S: Array<[number, number, number]> = [
+      [-68, 0, 290],
+      [68, 0, 290],
+      [-116, 0, 300],
+      [116, 0, 300],
+    ];
+    for (const [rx, rz, rd] of outerRoadsN_S) {
+      makeMesh(scene, new THREE.BoxGeometry(5.6, 0.08, rd), roadMat, { cast: false }).position.set(rx, 0.11, rz);
+    }
+    // Stone Road Bridges spanning Riverfront Canal (z = -60)
+    for (const brX of [-68, 68]) {
+      makeMesh(scene, new THREE.BoxGeometry(6.8, 0.28, 12.5), warmStoneMat, { cast: false }).position.set(brX, 0.25, -60);
+    }
+
+    // Future STEM Wing Expansion Plot with Animated Yellow Tower Crane (-47.5, -16.5 — strictly outside West Blvd)
+    const craneGroup = new THREE.Group();
+    craneGroup.position.set(-47.5, 0, -16.5);
+    makeMesh(craneGroup, new THREE.BoxGeometry(11.2, 0.3, 9.0), warmStoneMat, { cast: false }).position.y = 0.15;
+    makeMesh(craneGroup, new THREE.BoxGeometry(8.4, 2.2, 6.2), track(new THREE.MeshLambertMaterial({ color: '#e2d7c5' }))).position.set(0.6, 1.35, 0.4);
+    for (const sx of [-3.4, 0.6, 4.6]) {
+      makeMesh(craneGroup, new THREE.BoxGeometry(0.24, 3.8, 0.24), darkSteelMat).position.set(sx, 2.0, -2.5);
+    }
+    const craneYellowMat = track(new THREE.MeshLambertMaterial({ color: '#f59e0b' }));
+    makeMesh(craneGroup, new THREE.BoxGeometry(0.95, 16.5, 0.95), craneYellowMat).position.set(-3.2, 8.25, 2.6);
+    const craneJibGroup = new THREE.Group();
+    craneJibGroup.position.set(-3.2, 16.2, 2.6);
+    makeMesh(craneJibGroup, new THREE.BoxGeometry(13.5, 0.72, 0.72), craneYellowMat).position.set(4.2, 0, 0);
+    makeMesh(craneJibGroup, new THREE.BoxGeometry(1.8, 1.1, 1.1), darkSteelMat).position.set(-2.2, 0.1, 0);
+    makeMesh(craneJibGroup, new THREE.CylinderGeometry(0.05, 0.05, 5.8, 6), darkSteelMat).position.set(8.6, -2.9, 0);
+    makeMesh(craneJibGroup, new THREE.BoxGeometry(1.1, 0.5, 1.1), goldMat).position.set(8.6, -5.8, 0);
+    craneGroup.add(craneJibGroup);
+    scene.add(craneGroup);
+
+    // Central Courtyard Edvoura Milestone Totem (4.6, 4.2 — clear of central walkways)
+    const totemGroup = new THREE.Group();
+    totemGroup.position.set(4.6, 0, 4.2);
+    makeMesh(totemGroup, new THREE.CylinderGeometry(1.3, 1.55, 0.4, 16), warmStoneMat).position.y = 0.2;
+    makeMesh(totemGroup, new THREE.BoxGeometry(1.15, 5.2, 0.85), track(new THREE.MeshLambertMaterial({ color: '#0A1628' }))).position.y = 2.95;
+    makeMesh(totemGroup, new THREE.BoxGeometry(1.32, 0.34, 1.02), goldMat).position.y = 5.65;
+    const totemFaceMat = track(
+      new THREE.MeshBasicMaterial({
+        map: track(createSignTexture('EDVOURA CAMPUS', 'GRADES 1–12 · EXCELLENCE', '#0A1628', '#FFFFFF', '#F5C518')),
+      }),
+    );
+    const totemFront = new THREE.Mesh(track(new THREE.PlaneGeometry(1.0, 2.8)), totemFaceMat);
+    totemFront.position.set(0, 3.2, 0.44);
+    const totemBack = new THREE.Mesh(track(new THREE.PlaneGeometry(1.0, 2.8)), totemFaceMat);
+    totemBack.position.set(0, 3.2, -0.44);
+    totemBack.rotation.y = Math.PI;
+    totemGroup.add(totemFront, totemBack);
+    scene.add(totemGroup);
+
+    // Outdoor Lecture Theatre LED Billboard starring Tutor Edina (-5.5, 2.0 — clear of Promenade)
+    const lectureScreenGroup = new THREE.Group();
+    lectureScreenGroup.position.set(-5.5, 0, 2.0);
+    lectureScreenGroup.rotation.y = Math.PI / 5;
+    makeMesh(lectureScreenGroup, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(-1.7, 1.1, 0);
+    makeMesh(lectureScreenGroup, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(1.7, 1.1, 0);
+    makeMesh(lectureScreenGroup, new THREE.BoxGeometry(4.6, 2.7, 0.24), darkSteelMat).position.set(0, 3.0, 0);
+    const lecCanvas = document.createElement('canvas');
+    lecCanvas.width = 512;
+    lecCanvas.height = 288;
+    const lecCtx = lecCanvas.getContext('2d');
+    const lecTex = track(new THREE.CanvasTexture(lecCanvas));
+    lecTex.colorSpace = THREE.SRGBColorSpace;
+    const drawLectureBillboard = (portraitImg?: HTMLImageElement) => {
+      if (!lecCtx) return;
+      const g = lecCtx.createLinearGradient(0, 0, 512, 288);
+      g.addColorStop(0, '#0A1628');
+      g.addColorStop(1, '#1E3A8A');
+      lecCtx.fillStyle = g;
+      lecCtx.fillRect(0, 0, 512, 288);
+      lecCtx.fillStyle = '#F5C518';
+      lecCtx.fillRect(0, 0, 512, 16);
+      lecCtx.fillStyle = '#EF4444';
+      lecCtx.beginPath();
+      lecCtx.roundRect(24, 34, 96, 30, 8);
+      lecCtx.fill();
+      lecCtx.fillStyle = '#FFFFFF';
+      lecCtx.font = '900 16px system-ui, sans-serif';
+      lecCtx.fillText('LIVE CLASS', 34, 55);
+      lecCtx.fillStyle = '#FFFFFF';
+      lecCtx.font = '900 32px system-ui, sans-serif';
+      lecCtx.fillText('Good morning,', 24, 118);
+      lecCtx.fillStyle = '#F5C518';
+      lecCtx.fillText('Edvoura Scholars!', 24, 158);
+      lecCtx.fillStyle = '#CBD5E1';
+      lecCtx.font = '700 18px system-ui, sans-serif';
+      lecCtx.fillText('Tutor Edina · Live Classroom Studio', 24, 212);
+      if (portraitImg) {
+        lecCtx.save();
+        lecCtx.beginPath();
+        lecCtx.arc(412, 148, 72, 0, Math.PI * 2);
+        lecCtx.closePath();
+        lecCtx.clip();
+        lecCtx.drawImage(portraitImg, 340, 76, 144, 144);
+        lecCtx.restore();
+        lecCtx.strokeStyle = '#F5C518';
+        lecCtx.lineWidth = 6;
+        lecCtx.beginPath();
+        lecCtx.arc(412, 148, 72, 0, Math.PI * 2);
+        lecCtx.stroke();
+      }
+      lecTex.needsUpdate = true;
+    };
+    drawLectureBillboard();
+    const lecImg = new Image();
+    lecImg.onload = () => drawLectureBillboard(lecImg);
+    lecImg.src = '/images/avatars/tutor-edina.jpg';
+    const lecFaceMat = track(new THREE.MeshBasicMaterial({ map: lecTex }));
+    const lecFace = new THREE.Mesh(track(new THREE.PlaneGeometry(4.25, 2.38)), lecFaceMat);
+    lecFace.position.set(0, 3.0, 0.13);
+    lectureScreenGroup.add(lecFace);
+    scene.add(lectureScreenGroup);
+
+    // Instanced Community Houses & Distant City Skyline Blocks (Hundreds of buildings, minimal GPU cost!)
+    type TownBuilding = { x: number; z: number; w: number; h: number; d: number; wallHex: string; roofHex: string; isHouse: boolean; rot: number };
+    const townBuildings: TownBuilding[] = [];
+    const houseWalls = ['#F5F0E6', '#EAE4D7', '#DFECEA', '#F2E7D8', '#E4E9F2'];
+    const houseRoofs = ['#C2593F', '#334155', '#0F766E', '#B45309', '#4338CA'];
+    const cityBlocks = ['#CBD5E1', '#D8DEE9', '#E2E8F0', '#C7D2DE', '#D4D9E2'];
+
+    const isInsideRoadOrCampus = (bx: number, bz: number, pad = 7) => {
+      // Keep school grounds, ring boulevards, substation & future STEM plot strictly clear
+      if (bx > -58 && bx < 52 && bz > -56 && bz < 46) return true;
+      // Central Gate Feeder Road
+      if (Math.abs(bx) < 11 && bz > 28) return true;
+      // Riverfront Canal
+      if (bx > -84 && bx < 56 && bz > -70 && bz < -50) return true;
+      // Outer Avenue Grid clearances
+      for (const rz of [72, 114, -84, -128]) {
+        if (Math.abs(bz - rz) < pad) return true;
+      }
+      for (const rx of [-68, 68, -116, 116]) {
+        if (Math.abs(bx - rx) < pad) return true;
+      }
+      return false;
+    };
+
+    let seedIdx = 0;
+    const pseudo = (n: number) => {
+      const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+      return s - Math.floor(s);
+    };
+
+    for (let gx = -168; gx <= 168; gx += 19) {
+      for (let gz = -168; gz <= 168; gz += 19) {
+        const jx = gx + (pseudo(seedIdx) - 0.5) * 4.5;
+        const jz = gz + (pseudo(seedIdx + 1) - 0.5) * 4.5;
+        seedIdx += 3;
+        if (isInsideRoadOrCampus(jx, jz, 7.2)) continue;
+        const radial = Math.hypot(jx, jz);
+        if (radial < 52) continue;
+
+        const isOuterSkyline = radial > 128 || (Math.abs(jx) > 124 && Math.abs(jz) > 95);
+        if (isOuterSkyline) {
+          const w = 8 + pseudo(seedIdx + 2) * 7.5;
+          const d = 8 + pseudo(seedIdx + 3) * 7.5;
+          const h = 10 + pseudo(seedIdx + 4) * 19;
+          townBuildings.push({
+            x: jx,
+            z: jz,
+            w,
+            h,
+            d,
+            wallHex: cityBlocks[seedIdx % cityBlocks.length],
+            roofHex: '#64748B',
+            isHouse: false,
+            rot: (Math.floor(pseudo(seedIdx + 5) * 4) * Math.PI) / 2,
+          });
+        } else {
+          const w = 5.4 + pseudo(seedIdx + 2) * 3.0;
+          const d = 4.6 + pseudo(seedIdx + 3) * 2.6;
+          const h = 3.0 + pseudo(seedIdx + 4) * 2.2;
+          townBuildings.push({
+            x: jx,
+            z: jz,
+            w,
+            h,
+            d,
+            wallHex: houseWalls[seedIdx % houseWalls.length],
+            roofHex: houseRoofs[seedIdx % houseRoofs.length],
+            isHouse: true,
+            rot: (Math.floor(pseudo(seedIdx + 5) * 4) * Math.PI) / 2,
+          });
+        }
+      }
+    }
+
+    if (townBuildings.length > 0) {
+      const townWallGeo = track(new THREE.BoxGeometry(1, 1, 1));
+      const townWallMat = track(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+      const townWallInst = new THREE.InstancedMesh(townWallGeo, townWallMat, townBuildings.length);
+
+      const townWinGeo = track(new THREE.BoxGeometry(1.02, 0.72, 1.02));
+      const townWinInst = new THREE.InstancedMesh(townWinGeo, glassMat, townBuildings.length);
+
+      const pitchedHomes = townBuildings.filter((b) => b.isHouse);
+      const townRoofGeo = track(new THREE.ConeGeometry(0.78, 1, 4));
+      const townRoofMat = track(new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+      const townRoofInst = new THREE.InstancedMesh(townRoofGeo, townRoofMat, Math.max(1, pitchedHomes.length));
+
+      const tmpCol = new THREE.Color();
+      townBuildings.forEach((b, i) => {
+        dummy.position.set(b.x, 0.12 + b.h / 2, b.z);
+        dummy.rotation.set(0, b.rot, 0);
+        dummy.scale.set(b.w, b.h, b.d);
+        dummy.updateMatrix();
+        townWallInst.setMatrixAt(i, dummy.matrix);
+        townWinInst.setMatrixAt(i, dummy.matrix);
+        tmpCol.set(b.wallHex);
+        townWallInst.setColorAt(i, tmpCol);
+      });
+      if (townWallInst.instanceColor) townWallInst.instanceColor.needsUpdate = true;
+
+      pitchedHomes.forEach((b, i) => {
+        dummy.position.set(b.x, 0.12 + b.h + 0.9, b.z);
+        dummy.rotation.set(0, b.rot + Math.PI / 4, 0);
+        dummy.scale.set(b.w * 1.06, 1.8, b.d * 1.06);
+        dummy.updateMatrix();
+        townRoofInst.setMatrixAt(i, dummy.matrix);
+        tmpCol.set(b.roofHex);
+        townRoofInst.setColorAt(i, tmpCol);
+      });
+      if (townRoofInst.instanceColor) townRoofInst.instanceColor.needsUpdate = true;
+      townRoofInst.count = pitchedHomes.length;
+
+      scene.add(townWallInst, townWinInst, townRoofInst);
+    }
+
     // 6. INSTANCED TREES, STREETLAMPS & BENCHES (Ultra-Low Draw Calls)
     const treeCoords: Array<[number, number, number]> = [];
-    for (let ring = 0; ring < 48; ring++) {
-      const ang = (ring / 48) * Math.PI * 2;
-      const rad = 52 + (ring % 3) * 9;
+    const collidesTownBuilding = (tx: number, tz: number) =>
+      townBuildings.some((b) => Math.abs(tx - b.x) < b.w * 0.72 + 1.8 && Math.abs(tz - b.z) < b.d * 0.72 + 1.8);
+
+    for (let ring = 0; ring < 96; ring++) {
+      const ang = (ring / 96) * Math.PI * 2;
+      const rad = ring < 48 ? 50 + (ring % 3) * 6 : 79 + (ring % 4) * 14;
       const tx = Math.cos(ang) * rad;
       const tz = Math.sin(ang) * rad - 4;
       if (Math.abs(tx) < 10 && tz > 20) continue;
+      if (tz > -67 && tz < -53 && tx > -80 && tx < 52) continue;
+      if (collidesTownBuilding(tx, tz)) continue;
       treeCoords.push([tx, tz, 0.9 + (ring % 4) * 0.18]);
     }
     const innerTrees: Array<[number, number, number]> = [
@@ -1805,6 +2095,77 @@ export default function SchoolBackdrop3D({
       },
     ];
 
+    const WALKER_IDENTITY_CARDS: Array<{ label: string; avatar: string }> = [
+      { label: 'Tutor Edina', avatar: '/images/avatars/tutor-edina.jpg' },
+      { label: 'Amara K.', avatar: '/images/avatars/avatar-girl-library.jpg' },
+      { label: 'Timi U.', avatar: '/images/avatars/avatar-boy-curly.jpg' },
+      { label: 'Halima O.', avatar: '/images/avatars/avatar-woman-scarf.jpg' },
+      { label: 'Oghene O.', avatar: '/images/avatars/avatar-male-glasses.jpg' },
+      { label: 'Bisi U.', avatar: '/images/avatars/avatar-woman-afro-pearls.jpg' },
+      { label: 'Chidi M.', avatar: '/images/avatars/avatar-male-hoodie.jpg' },
+    ];
+    const walkerBadges: THREE.Sprite[] = [];
+    const createWalkerBadgeSprite = (label: string, avatarUrl: string) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 84;
+      const ctx = canvas.getContext('2d');
+      const tex = track(new THREE.CanvasTexture(canvas));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const drawBadge = (img?: HTMLImageElement) => {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, 256, 84);
+        // White pill name tag
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#060E1C';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(42, 18, 206, 48, 24);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#060E1C';
+        ctx.font = '800 22px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 86, 43);
+        // Circular portrait ring
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(46, 42, 32, 0, Math.PI * 2);
+        ctx.fillStyle = '#F5C518';
+        ctx.fill();
+        ctx.closePath();
+        ctx.clip();
+        if (img) {
+          ctx.drawImage(img, 14, 10, 64, 64);
+        } else {
+          ctx.fillStyle = '#1E3A8A';
+          ctx.fillRect(14, 10, 64, 64);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 24px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label.slice(0, 2).toUpperCase(), 46, 44);
+        }
+        ctx.restore();
+        ctx.strokeStyle = '#060E1C';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(46, 42, 32, 0, Math.PI * 2);
+        ctx.stroke();
+        tex.needsUpdate = true;
+      };
+      drawBadge();
+      const badgeImg = new Image();
+      badgeImg.onload = () => drawBadge(badgeImg);
+      badgeImg.src = avatarUrl;
+      const mat = track(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.35, 0.78, 1);
+      sprite.position.set(0, 2.05, 0);
+      sprite.renderOrder = 6;
+      return sprite;
+    };
+
     let walkerIdx = 0;
     for (const cfg of walkCircuits) {
       const segLengths: number[] = [];
@@ -1818,6 +2179,12 @@ export default function SchoolBackdrop3D({
       }
       for (let k = 0; k < cfg.count; k++) {
         const rig = createHuman(walkerIdx, walkerIdx % 5 === 0);
+        if (walkerIdx % 2 === 0) {
+          const identity = WALKER_IDENTITY_CARDS[(walkerIdx / 2) % WALKER_IDENTITY_CARDS.length];
+          const badge = createWalkerBadgeSprite(identity.label, identity.avatar);
+          rig.root.add(badge);
+          walkerBadges.push(badge);
+        }
         const offset = (k / cfg.count) * totalLen;
         rig.root.position.set(cfg.points[0][0], 0.2, cfg.points[0][1]);
         walkers.push({
@@ -1930,16 +2297,16 @@ export default function SchoolBackdrop3D({
     ]);
     const fovCurve = [40, 37, 38, 41, 37, 38, 41];
 
-    // Closed Seamless Aerial Drone Auto-Tour Spline (Sweeps gently around entire school grounds)
+    // Closed Seamless Aerial Drone Auto-Tour Spline (Sweeps gently around entire school grounds + surrounding neighborhood)
     const ambientCamSpline = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-14, 24, 54),   // Hero start over South Boulevard & Elementary L-Wing
-        new THREE.Vector3(24, 18.5, 44),  // Glide across Yellow School Buses & IGCSE Hall
-        new THREE.Vector3(44, 17.5, 6),   // Sweep past Brick 3-Wing Senior High Academy
-        new THREE.Vector3(22, 19.0, -48), // Rise over WAEC/NECO & Science Observatory
-        new THREE.Vector3(-24, 18.0, -42),// Pass over River Canal, Grand Library & Sports Pitch
-        new THREE.Vector3(-42, 17.5, 8),  // Glide past Junior U-Wing Courtyard & Staff Quarters
-        new THREE.Vector3(-34, 21.0, 38), // Sweep past Admin Clock Tower & Adult Study Hall back to Gate
+        new THREE.Vector3(-18, 30, 66),   // Hero start over South Avenue, Houses & Elementary L-Wing
+        new THREE.Vector3(34, 25, 56),    // Glide across Yellow School Buses, IGCSE Hall & East Homes
+        new THREE.Vector3(58, 24, 8),     // Sweep past Brick 3-Wing Senior High & City Blocks
+        new THREE.Vector3(30, 28, -62),   // Rise over River Bridges, WAEC/NECO & Science Observatory
+        new THREE.Vector3(-34, 26, -54),  // Pass over River Canal, Grand Library & Sports Pitch
+        new THREE.Vector3(-56, 25, 10),   // Glide past Future STEM Crane Plot, Junior U-Wing & Staff Quarters
+        new THREE.Vector3(-44, 27, 50),   // Sweep past Admin Clock Tower & Adult Study Hall back to Gate
       ],
       true,
       'catmullrom',
@@ -2140,7 +2507,28 @@ export default function SchoolBackdrop3D({
     resetOrbitRef.current = () => {
       dragYaw = 0;
       dragPitch = 0;
+      zoomDelta = 0;
     };
+
+    if (cameraControlCallbackRef.current) {
+      cameraControlCallbackRef.current.current = {
+        zoomBy: (delta: number) => {
+          onUserInteractRef.current?.();
+          lastInteractMs = performance.now();
+          zoomDelta = Math.max(-20, Math.min(44, zoomDelta + delta));
+        },
+        rotateBy: (yawDelta: number) => {
+          onUserInteractRef.current?.();
+          lastInteractMs = performance.now();
+          dragYaw += yawDelta;
+        },
+        resetView: () => {
+          dragYaw = 0;
+          dragPitch = 0;
+          zoomDelta = 0;
+        },
+      };
+    }
 
     const WAYPOINT_COMPLEX_IDS = [
       'elementary-complex',
@@ -2263,13 +2651,13 @@ export default function SchoolBackdrop3D({
       let desiredFov = fovCurve[segIdx] * (1 - segT) + fovCurve[segIdx + 1] * segT + baseMobileBoost;
 
       if (angleMode === 'birdseye') {
-        desiredFov = 54;
-        tmpLook.set(0, 0, -4);
-        tmpPos.set(0.01, 95 + zoomDelta, -3.99);
+        desiredFov = 52 + baseMobileBoost * 0.5;
+        tmpLook.set(0, 0, -6);
+        tmpPos.set(16, 86 + zoomDelta * 1.4, 74 + zoomDelta * 0.9);
       } else if (angleMode === 'drone') {
         desiredFov = 46 + baseMobileBoost;
         tmpLook.set(0, 2, -2);
-        tmpPos.set(28, 28 + zoomDelta * 0.6, 54);
+        tmpPos.set(28, 30 + zoomDelta * 0.7, 56 + zoomDelta * 0.5);
       } else if (angleMode === 'panorama') {
         desiredFov = 62 + baseMobileBoost;
         tmpLook.set(4, 4, -8);
@@ -2341,16 +2729,17 @@ export default function SchoolBackdrop3D({
         }
       }
 
-      // Apply subtle pointer parallax + user drag-orbit
-      if (angleMode !== 'birdseye' && angleMode !== 'ots') {
+      // Apply subtle pointer parallax + user drag-orbit + zoom scaling
+      if (angleMode !== 'ots') {
         const dx = tmpPos.x - tmpLook.x;
         const dz = tmpPos.z - tmpLook.z;
-        const totalYaw = dragYaw + (isDragging ? 0 : pointerNormX * 0.06);
+        const totalYaw = dragYaw + (isDragging || angleMode === 'birdseye' ? 0 : pointerNormX * 0.06);
         const cosY = Math.cos(totalYaw);
         const sinY = Math.sin(totalYaw);
-        tmpPos.x = tmpLook.x + dx * cosY - dz * sinY;
-        tmpPos.z = tmpLook.z + dx * sinY + dz * cosY;
-        tmpPos.y = Math.max(0.55, tmpPos.y + (dragPitch * 18 - (isDragging ? 0 : pointerNormY * 1.2)));
+        const zoomScale = angleMode === 'birdseye' || angleMode === 'drone' ? 1 : Math.max(0.58, Math.min(1.8, 1 + zoomDelta * 0.02));
+        tmpPos.x = tmpLook.x + (dx * cosY - dz * sinY) * zoomScale;
+        tmpPos.z = tmpLook.z + (dx * sinY + dz * cosY) * zoomScale;
+        tmpPos.y = Math.max(0.55, (tmpPos.y - tmpLook.y) * zoomScale + tmpLook.y + (dragPitch * 18 - (isDragging || angleMode === 'birdseye' ? 0 : pointerNormY * 1.2)));
       }
 
       if (Math.abs(desiredFov - camera.fov) > 0.02) {
@@ -2395,8 +2784,15 @@ export default function SchoolBackdrop3D({
         rippleRing.scale.set(rScale, rScale, 1);
         waterShaderMat.emissiveIntensity = 0.2 + Math.sin(elapsed * 1.8) * 0.07;
 
-        // LOD: skip limb animation in Macro birdseye/panorama
+        // LOD: skip limb animation & hide small walker portrait sprites in high-altitude Eagle Sky View
         const skipLimb = angleMode === 'birdseye' || angleMode === 'panorama';
+        for (const wb of walkerBadges) {
+          wb.visible = angleMode !== 'birdseye';
+        }
+        craneJibGroup.rotation.y = Math.sin(elapsed * 0.28) * 0.45;
+        if (sciAtomGroup) {
+          sciAtomGroup.rotation.y = elapsed * 0.65;
+        }
         for (const wkr of walkers) {
           let rem = (wkr.offset + elapsed * wkr.speed) % wkr.totalLen;
           let segIdx = 0;
