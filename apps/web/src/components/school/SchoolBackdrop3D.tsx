@@ -660,39 +660,38 @@ export default function SchoolBackdrop3D({
     const groundMesh = new THREE.Mesh(groundGeo, lawnMat);
     scene.add(groundMesh);
 
-    const campusPad = makeMesh(scene, new THREE.CylinderGeometry(64, 67, 0.18, 32), padMat);
+    const campusPad = makeMesh(scene, new THREE.CylinderGeometry(78, 82, 0.18, 32), padMat);
     campusPad.position.set(0, 0.05, -4);
 
-    // 2. MASTER-PLANNED VEHICULAR ROAD NETWORK, PARKING BAY & ELECTRICAL MICROGRID
-    // Central Gate Feeder Road + North-South Perimeter Ring Boulevard (x = -34, x = +34)
-    makeMesh(scene, new THREE.BoxGeometry(7.6, 0.08, 156), roadMat, { cast: false }).position.set(0, 0.12, 114);
-    makeMesh(scene, new THREE.BoxGeometry(126, 0.08, 6.4), roadMat, { cast: false }).position.set(0, 0.12, 37);
-    makeMesh(scene, new THREE.BoxGeometry(116, 0.08, 5.8), roadMat, { cast: false }).position.set(0, 0.12, -48);
-    makeMesh(scene, new THREE.BoxGeometry(6.0, 0.08, 91), roadMat, { cast: false }).position.set(-34, 0.12, -5.5);
-    makeMesh(scene, new THREE.BoxGeometry(6.0, 0.08, 91), roadMat, { cast: false }).position.set(34, 0.12, -5.5);
-    // Gate Entry Rotary & Landscaped Roundabout Island
-    makeMesh(scene, new THREE.CylinderGeometry(7.2, 7.2, 0.1, 36), roadMat, { cast: false }).position.set(0, 0.13, 41);
-    makeMesh(scene, new THREE.CylinderGeometry(3.4, 3.8, 0.4, 28), greenRoofMat).position.set(0, 0.28, 41);
+    // 2. MASTER-PLANNED VEHICULAR ROAD NETWORK WITH WIDE GREEN SETBACK FROM BUILDINGS
+    // Central Gate Feeder Road + Wide 4-Sided Outer Ring Boulevards (x = -46, x = +46, z = +47, z = -57)
+    makeMesh(scene, new THREE.BoxGeometry(7.6, 0.08, 130), roadMat, { cast: false }).position.set(0, 0.12, 112);
+    makeMesh(scene, new THREE.BoxGeometry(340, 0.08, 6.4), roadMat, { cast: false }).position.set(0, 0.12, 47);
+    makeMesh(scene, new THREE.BoxGeometry(340, 0.08, 6.2), roadMat, { cast: false }).position.set(0, 0.12, -57);
+    makeMesh(scene, new THREE.BoxGeometry(6.2, 0.08, 300), roadMat, { cast: false }).position.set(-46, 0.12, -5);
+    makeMesh(scene, new THREE.BoxGeometry(6.2, 0.08, 300), roadMat, { cast: false }).position.set(46, 0.12, -5);
+    // Gate Entry Rotary & Landscaped Roundabout Island at South Ring Boulevard Intersection (z = 47)
+    makeMesh(scene, new THREE.CylinderGeometry(7.2, 7.2, 0.1, 36), roadMat, { cast: false }).position.set(0, 0.13, 47);
+    makeMesh(scene, new THREE.CylinderGeometry(3.4, 3.8, 0.4, 28), greenRoofMat).position.set(0, 0.28, 47);
 
-    // Concrete Street Curbs along Front Boulevard
-    makeMesh(scene, new THREE.BoxGeometry(68, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(0, 0.2, 33.6);
-    makeMesh(scene, new THREE.BoxGeometry(30, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(-20, 0.2, 40.3);
-    makeMesh(scene, new THREE.BoxGeometry(30, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(20, 0.2, 40.3);
+    // Concrete Street Curbs along South Front Boulevard
+    makeMesh(scene, new THREE.BoxGeometry(82, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(0, 0.2, 43.6);
+    makeMesh(scene, new THREE.BoxGeometry(36, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(-25, 0.2, 50.3);
+    makeMesh(scene, new THREE.BoxGeometry(36, 0.22, 0.35), warmStoneMat, { cast: false }).position.set(25, 0.2, 50.3);
 
-    // Architectural Limestone & Dark-Steel Perimeter Safety Wall / Bollard Barricade
-    // Separates the walkable campus safely from perimeter vehicle boulevards while keeping clear gate/cul-de-sac openings
+    // Architectural Limestone & Dark-Steel Perimeter Safety Wall with Wide Green Setback (x = ±40, z = -52..+42)
     const perimeterWallSpecs: Array<[number, number, number, number]> = [
-      // South perimeter facing Front Boulevard (leaves Main Gate [-5.6, +5.6] and East Parking Bay [9.8, 26.2] open)
-      [-18.0, 33.1, 24.4, 0.48],
-      [7.7, 33.1, 4.0, 0.48],
-      [28.4, 33.1, 4.4, 0.48],
-      // North perimeter facing North Collector Road (z = -44.6)
-      [0, -44.6, 61.0, 0.48],
-      // West perimeter facing West Boulevard (x = -30.5, open across West Cul-de-Sac [26.8, 32.2])
-      [-30.5, -8.8, 0.48, 71.6],
-      // East perimeter facing East Boulevard (x = +30.5, open at East Drop-Off Gate [-5.5, +1.5])
-      [30.5, -25.0, 0.48, 39.2],
-      [30.5, 17.3, 0.48, 31.6],
+      // South perimeter facing Front Boulevard (leaves Main Gate [-5.8, +5.8] and East Parking Bay [10, 26] open)
+      [-22.9, 42.0, 34.2, 0.48],
+      [7.9, 42.0, 4.2, 0.48],
+      [33.0, 42.0, 14.0, 0.48],
+      // North perimeter facing North Boulevard (z = -52)
+      [0, -52.0, 80.5, 0.48],
+      // West perimeter facing West Boulevard (x = -40, spacious 10m+ buffer from buildings)
+      [-40.0, -5.0, 0.48, 94.0],
+      // East perimeter facing East Boulevard (x = +40, leaves East Sports Crosswalk [8, 16] open)
+      [40.0, -22.0, 0.48, 60.0],
+      [40.0, 29.0, 0.48, 26.0],
     ];
     for (const [wx, wz, ww, wd] of perimeterWallSpecs) {
       makeMesh(scene, new THREE.BoxGeometry(ww, 0.72, wd), warmStoneMat, { cast: false }).position.set(wx, 0.36, wz);
@@ -701,14 +700,14 @@ export default function SchoolBackdrop3D({
     // Shared scratch matrix object for instanced road markings & perimeter bollards
     const dummy = new THREE.Object3D();
 
-    // Instanced Steel Safety Rail Posts & Illuminated Top Caps along Perimeter Wall
+    // Instanced Steel Safety Rail Posts & Illuminated Top Caps along Expanded Perimeter Wall
     const bollardGeo = track(new THREE.CylinderGeometry(0.11, 0.13, 1.08, 8));
     const bollardCapGeo = track(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 8));
-    const bollardInst = new THREE.InstancedMesh(bollardGeo, darkSteelMat, 80);
-    const bollardCapInst = new THREE.InstancedMesh(bollardCapGeo, goldMat, 80);
+    const bollardInst = new THREE.InstancedMesh(bollardGeo, darkSteelMat, 110);
+    const bollardCapInst = new THREE.InstancedMesh(bollardCapGeo, goldMat, 110);
     let bIdx = 0;
     const addBollard = (bx: number, bz: number) => {
-      if (bIdx >= 80) return;
+      if (bIdx >= 110) return;
       dummy.position.set(bx, 0.56, bz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
@@ -719,45 +718,41 @@ export default function SchoolBackdrop3D({
       bollardCapInst.setMatrixAt(bIdx, dummy.matrix);
       bIdx++;
     };
-    for (let x = -28; x <= -8; x += 4) addBollard(x, 33.1);
-    for (let x = -28; x <= 28; x += 5.6) addBollard(x, -44.6);
-    for (let z = -42; z <= 24; z += 5.5) addBollard(-30.5, z);
-    for (let z = -42; z <= -8; z += 5.6) addBollard(30.5, z);
-    for (let z = 4; z <= 31; z += 5.4) addBollard(30.5, z);
+    for (let x = -38; x <= -8; x += 6) addBollard(x, 42.0);
+    for (let x = -38; x <= 38; x += 6.4) addBollard(x, -52.0);
+    for (let z = -48; z <= 38; z += 6.2) addBollard(-40.0, z);
+    for (let z = -48; z <= 4; z += 6.5) addBollard(40.0, z);
+    for (let z = 18; z <= 39; z += 6.5) addBollard(40.0, z);
     bollardInst.count = bIdx;
     bollardCapInst.count = bIdx;
     scene.add(bollardInst, bollardCapInst);
 
-    // Visitor & Parent Drop-Off Parking Plaza (Front East Bay: x = 10..26, z = 31.5)
-    makeMesh(scene, new THREE.BoxGeometry(16, 0.09, 5.6), roadMat, { cast: false }).position.set(18, 0.13, 31.2);
+    // Visitor & Parent Drop-Off Parking Plaza (Front East Bay: x = 10..26, z = 39.2)
+    makeMesh(scene, new THREE.BoxGeometry(16, 0.09, 5.6), roadMat, { cast: false }).position.set(18, 0.13, 39.2);
     for (let px = 11.5; px <= 24.5; px += 2.6) {
-      makeMesh(scene, new THREE.BoxGeometry(0.12, 0.02, 3.8), track(new THREE.MeshBasicMaterial({ color: '#ffffff' })), { cast: false }).position.set(px, 0.19, 31.2);
+      makeMesh(scene, new THREE.BoxGeometry(0.12, 0.02, 3.8), track(new THREE.MeshBasicMaterial({ color: '#ffffff' })), { cast: false }).position.set(px, 0.19, 39.2);
     }
-
-    // West Innovation Homes Cul-de-Sac Road
-    makeMesh(scene, new THREE.BoxGeometry(36, 0.08, 4.2), roadMat, { cast: false }).position.set(-32, 0.12, 29.5);
-    makeMesh(scene, new THREE.CylinderGeometry(5.2, 5.2, 0.09, 24), roadMat, { cast: false }).position.set(-48, 0.12, 29.5);
 
     // Dashed Lane Markings + Zebra Crosswalks (Instanced)
     const dashGeo = track(new THREE.BoxGeometry(0.24, 0.02, 2.2));
     const dashMat = track(new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
-    const dashInst = new THREE.InstancedMesh(dashGeo, dashMat, 64);
+    const dashInst = new THREE.InstancedMesh(dashGeo, dashMat, 80);
     let dIdx = 0;
-    for (let i = 0; i < 24; i++) {
-      dummy.position.set(0, 0.17, 50 + i * 5);
+    for (let i = 0; i < 20; i++) {
+      dummy.position.set(0, 0.17, 56 + i * 5.2);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       dashInst.setMatrixAt(dIdx++, dummy.matrix);
     }
-    for (let i = 0; i < 22; i++) {
-      dummy.position.set(-54 + i * 5, 0.17, 37);
+    for (let i = 0; i < 32; i++) {
+      dummy.position.set(-80 + i * 5.2, 0.17, 47);
       dummy.rotation.set(0, Math.PI / 2, 0);
       dummy.updateMatrix();
       dashInst.setMatrixAt(dIdx++, dummy.matrix);
     }
     for (let i = 0; i < 16; i++) {
-      dummy.position.set(-3.0 + (i % 8) * 0.85, 0.17, i < 8 ? 34.4 : 39.6);
+      dummy.position.set(-3.0 + (i % 8) * 0.85, 0.17, i < 8 ? 44.2 : 49.8);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1.6, 1, 0.7);
       dummy.updateMatrix();
@@ -766,9 +761,9 @@ export default function SchoolBackdrop3D({
     dashInst.count = dIdx;
     scene.add(dashInst);
 
-    // Electrical Utility Substation, Solar Microgrid & Perimeter Power Line (East Utility Zone x = 40, z = -34)
+    // Electrical Utility Substation & Solar Microgrid (East Annex outside East Blvd: x = 62, z = -34)
     const utilityGroup = new THREE.Group();
-    utilityGroup.position.set(41, 0, -34);
+    utilityGroup.position.set(62, 0, -34);
     makeMesh(utilityGroup, new THREE.BoxGeometry(9.6, 0.3, 8.2), warmStoneMat).position.y = 0.15;
     for (const tx of [-2.4, 0, 2.4]) {
       makeMesh(utilityGroup, new THREE.BoxGeometry(1.5, 1.8, 1.4), darkSteelMat).position.set(tx, 1.2, -1.6);
@@ -782,73 +777,47 @@ export default function SchoolBackdrop3D({
     }
     scene.add(utilityGroup);
 
-    // Clean Perimeter Power Pylons along East Collector Corridor (Instanced)
+    // Clean Perimeter Power Pylons along East Collector Corridor (Instanced, strictly outside East Blvd)
     const pylonPoleGeo = track(new THREE.CylinderGeometry(0.12, 0.18, 8.5, 8));
     const pylonCrossGeo = track(new THREE.BoxGeometry(2.8, 0.14, 0.14));
     const pylonPoles = new THREE.InstancedMesh(pylonPoleGeo, brushedMetalMat, 6);
     const pylonCross = new THREE.InstancedMesh(pylonCrossGeo, darkSteelMat, 6);
     for (let p = 0; p < 6; p++) {
       const pz = -36 + p * 14;
-      dummy.position.set(39, 4.25, pz);
+      dummy.position.set(54, 4.25, pz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       pylonPoles.setMatrixAt(p, dummy.matrix);
-      dummy.position.set(39, 7.9, pz);
+      dummy.position.set(54, 7.9, pz);
       dummy.updateMatrix();
       pylonCross.setMatrixAt(p, dummy.matrix);
     }
     scene.add(pylonPoles, pylonCross);
 
-    // Split Limestone Promenade & Cross-Avenues
-    makeMesh(scene, new THREE.BoxGeometry(6.4, 0.12, 41), plazaMat, { cast: false }).position.set(0, 0.16, 14.5);
-    makeMesh(scene, new THREE.BoxGeometry(6.4, 0.12, 15), plazaMat, { cast: false }).position.set(0, 0.16, -29.5);
-    for (const cz of [24, 16, 4, -22, -36]) {
-      makeMesh(scene, new THREE.BoxGeometry(62, 0.12, 3.4), plazaMat, { cast: false }).position.set(0, 0.16, cz);
+    // Continuous Unobstructed Limestone Promenade (100% open Main Gate z = 42 to North Wall z = -52) + Cross-Walkways
+    makeMesh(scene, new THREE.BoxGeometry(6.4, 0.12, 92), plazaMat, { cast: false }).position.set(0, 0.16, -4);
+    for (const cz of [27, 16, 4, -14, -25, -38]) {
+      makeMesh(scene, new THREE.BoxGeometry(74, 0.12, 3.4), plazaMat, { cast: false }).position.set(0, 0.16, cz);
     }
 
-    // Central Amphitheatre Quad Plaza
+    // Central Amphitheatre Quad Plaza (uninterrupted student courtyard)
     makeMesh(scene, new THREE.CylinderGeometry(7.8, 8.2, 0.22, 36), plazaMat, { cast: false }).position.set(0, 0.18, 4);
     makeMesh(scene, new THREE.CylinderGeometry(4.4, 4.4, 0.28, 32), greenRoofMat, { cast: false }).position.set(0, 0.22, 4);
 
-    // Reflecting Pond with Custom Fresnel Shader & Timber Bridge + North-West Scenic River Canal
-    const pond = makeMesh(scene, new THREE.CylinderGeometry(6.1, 6.1, 0.14, 36), waterShaderMat, { cast: false });
-    pond.scale.set(1.45, 1, 0.72);
-    pond.position.set(0, 0.2, -14);
-    const pondRim = makeMesh(scene, new THREE.TorusGeometry(6.15, 0.26, 8, 36), warmStoneMat, { cast: false });
-    pondRim.rotation.x = Math.PI / 2;
-    pondRim.scale.set(1.45, 0.72, 1);
-    pondRim.position.set(0, 0.24, -14);
-
-    // Master-Planned Scenic Riverfront Canal bordering North Campus Edge
-    const riverSeg1 = makeMesh(scene, new THREE.BoxGeometry(118, 0.12, 9.5), waterShaderMat, { cast: false });
-    riverSeg1.position.set(-14, 0.16, -60);
-    riverSeg1.rotation.y = 0.08;
-    const riverBankS = makeMesh(scene, new THREE.BoxGeometry(120, 0.22, 1.1), warmStoneMat, { cast: false });
-    riverBankS.position.set(-14, 0.16, -54.8);
-    riverBankS.rotation.y = 0.08;
-
-    const rippleRing = makeMesh(
-      scene,
-      new THREE.RingGeometry(1.4, 1.65, 32),
-      track(new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.45, side: THREE.DoubleSide })),
-      { cast: false, receive: false },
-    );
-    rippleRing.rotation.x = -Math.PI / 2;
-    rippleRing.position.set(3.2, 0.29, -14);
-
-    makeMesh(scene, new THREE.BoxGeometry(2.8, 0.22, 9.8), timberMat).position.set(0, 0.46, -14);
-    for (const rx of [-1.25, 1.25]) {
-      makeMesh(scene, new THREE.BoxGeometry(0.14, 0.55, 9.6), darkSteelMat).position.set(rx, 0.76, -14);
-    }
+    // Master-Planned Scenic Riverfront Canal well North of Campus & North Ring Blvd (z = -72)
+    const riverSeg1 = makeMesh(scene, new THREE.BoxGeometry(176, 0.12, 9.5), waterShaderMat, { cast: false });
+    riverSeg1.position.set(0, 0.16, -72);
+    const riverBankS = makeMesh(scene, new THREE.BoxGeometry(178, 0.22, 1.1), warmStoneMat, { cast: false });
+    riverBankS.position.set(0, 0.16, -66.8);
 
     // Tracked clickable meshes + Cutaway Roof Registry
     const clickableMeshes: THREE.Object3D[] = [];
     const roofCutawayMap = new Map<string, { roofGroup: THREE.Group; isPrivate?: boolean }>();
 
-    // 3. GRAND ENTRANCE PORTAL & MONUMENT (Positioned cleanly on South Boulevard entry z = 34)
+    // 3. GRAND ENTRANCE PORTAL & MONUMENT (Positioned cleanly on South Gate z = 42)
     const gate = new THREE.Group();
-    gate.position.set(0, 0, 34);
+    gate.position.set(0, 0, 42);
     for (const gx of [-4.6, 4.6]) {
       const col = makeMesh(gate, new THREE.BoxGeometry(1.1, 4.0, 1.1), stoneMat, { facilityId: 'main-gate' });
       col.position.set(gx, 2.0, 0);
@@ -1012,22 +981,23 @@ export default function SchoolBackdrop3D({
     ) => build3DSignMonument(parent, 'facilityId', fid, title, subtitle, accent, x, y, z, w, 1.04, 0.72);
 
     // Soft Baked Contact-AO Grounding Under Main Complexes
-    addContactAO(scene, 7, 0.17, 12, 22, 20);
+    addContactAO(scene, 12.4, 0.17, 15, 19, 17);
     addContactAO(scene, -14, 0.17, -12, 21, 17);
-    addContactAO(scene, 24, 0.17, -8, 21, 16);
-    addContactAO(scene, 25, 0.17, 12, 16, 12);
-    addContactAO(scene, 24, 0.17, -24, 15, 12);
-    addContactAO(scene, -16, 0.17, 23, 15, 11);
-    addContactAO(scene, -21.5, 0.17, -2, 13.5, 11.5);
-    addContactAO(scene, -22, 0.17, 12, 13, 10);
-    addContactAO(scene, -12, 0.17, -32, 14, 14);
-    addContactAO(scene, 12, 0.17, -32, 13, 10);
+    addContactAO(scene, 25, 0.17, -8, 20, 15);
+    addContactAO(scene, 26.2, 0.17, 15, 15, 12);
+    addContactAO(scene, 25, 0.17, -25, 15, 12);
+    addContactAO(scene, -15.5, 0.17, 22.5, 14, 11);
+    addContactAO(scene, -25.5, 0.17, -1, 13.5, 11.5);
+    addContactAO(scene, -25.5, 0.17, 11.5, 13, 10);
+    addContactAO(scene, -12.5, 0.17, -34, 14, 14);
+    addContactAO(scene, 12.5, 0.17, -34, 13, 10);
 
-    // A. ELEMENTARY SCHOOL COMPLEX (Grades 1–6) — Iconic L-Shaped Terracotta & Sky-Blue Roof Campus Centerpiece (7, 12)
+    // A. ELEMENTARY SCHOOL COMPLEX (Grades 1–6) — Positioned Cleanly East of Central Promenade (12.4, 15)
     {
       const cid = 'elementary-complex';
       const el = new THREE.Group();
-      el.position.set(7, 0, 12);
+      el.position.set(12.4, 0, 15);
+      el.scale.set(0.84, 1, 0.9);
       // Grey stone courtyard forecourt & curved drop-off plinth
       makeMesh(el, new THREE.BoxGeometry(17.6, 0.26, 15.6), plazaMat, { cast: false }).position.set(0, 0.13, 0.6);
       makeMesh(el, new THREE.BoxGeometry(8.8, 0.14, 7.6), greenRoofMat, { cast: false }).position.set(-3.4, 0.28, 3.6);
@@ -1105,11 +1075,11 @@ export default function SchoolBackdrop3D({
       scene.add(jnr);
     }
 
-    // C. SENIOR HIGH ACADEMY (Grades 10–12) — Symmetrical 3-Wing Brick & White Stone Portico Hall (24, -8)
+    // C. SENIOR HIGH ACADEMY (Grades 10–12) — Symmetrical 3-Wing Brick & White Stone Portico Hall (25, -8)
     {
       const cid = 'senior-complex';
       const snr = new THREE.Group();
-      snr.position.set(24, 0, -8);
+      snr.position.set(25, 0, -8);
       makeMesh(snr, new THREE.BoxGeometry(16.8, 0.32, 11.4), warmStoneMat, { cast: false }).position.set(0, 0.16, 0);
       // Left & Right Projecting Brick Wings
       for (const wx of [-5.2, 5.2]) {
@@ -1136,11 +1106,12 @@ export default function SchoolBackdrop3D({
       scene.add(snr);
     }
 
-    // D. IGCSE, TOEFL & CAMBRIDGE PREP HALL (25, 12)
+    // D. IGCSE, TOEFL & CAMBRIDGE PREP HALL (26.2, 15)
     {
       const cid = 'igcse-prep';
       const ig = new THREE.Group();
-      ig.position.set(25, 0, 12);
+      ig.position.set(26.2, 0, 15);
+      ig.scale.set(0.88, 1, 0.94);
       makeMesh(ig, new THREE.BoxGeometry(11.6, 0.32, 8.4), warmStoneMat, { cast: false }).position.y = 0.16;
       const body = makeMesh(ig, new THREE.BoxGeometry(10.4, 4.1, 6.6), warmWhiteMat, { complexId: cid });
       body.position.y = 2.25;
@@ -1158,11 +1129,11 @@ export default function SchoolBackdrop3D({
       scene.add(ig);
     }
 
-    // E. WAEC, NECO, GCE & JAMB PREP CENTRE (24, -24)
+    // E. WAEC, NECO, GCE & JAMB PREP CENTRE (25, -25)
     {
       const cid = 'waec-prep';
       const waec = new THREE.Group();
-      waec.position.set(24, 0, -24);
+      waec.position.set(25, 0, -25);
       makeMesh(waec, new THREE.BoxGeometry(11.4, 0.32, 8.2), warmStoneMat, { cast: false }).position.y = 0.16;
       const body = makeMesh(waec, new THREE.BoxGeometry(10.0, 3.8, 6.4), terracottaMat, { complexId: cid });
       body.position.y = 2.1;
@@ -1189,11 +1160,11 @@ export default function SchoolBackdrop3D({
       scene.add(waec);
     }
 
-    // F. STAFF QUARTERS & FACULTY HALL (-21.5, -2 — safely clear inside West Perimeter Wall at x = -30.5)
+    // F. STAFF QUARTERS & FACULTY HALL (-25.5, -1 — safely clear inside West Perimeter Wall at x = -40)
     {
       const cid = 'staff-quarters';
       const stf = new THREE.Group();
-      stf.position.set(-21.5, 0, -2);
+      stf.position.set(-25.5, 0, -1);
       makeMesh(stf, new THREE.BoxGeometry(10.2, 0.3, 8.0), warmStoneMat, { cast: false }).position.y = 0.15;
       const body = makeMesh(stf, new THREE.BoxGeometry(9.2, 3.4, 5.8), warmWhiteMat, { complexId: cid });
       body.position.y = 1.9;
@@ -1211,11 +1182,11 @@ export default function SchoolBackdrop3D({
       scene.add(stf);
     }
 
-    // G. ADULT & CONTINUING EDUCATION CENTRE (-16, 23)
+    // G. ADULT & CONTINUING EDUCATION CENTRE (-15.5, 22.5)
     {
       const cid = 'adult-education';
       const ad = new THREE.Group();
-      ad.position.set(-16, 0, 23);
+      ad.position.set(-15.5, 0, 22.5);
       makeMesh(ad, new THREE.BoxGeometry(10.8, 0.32, 7.6), warmStoneMat, { cast: false }).position.y = 0.16;
       const body = makeMesh(ad, new THREE.BoxGeometry(9.6, 3.7, 5.8), stoneMat, { complexId: cid });
       body.position.y = 2.05;
@@ -1230,11 +1201,11 @@ export default function SchoolBackdrop3D({
       scene.add(ad);
     }
 
-    // H. ADMINISTRATION & CLOCK TOWER (-22, 12)
+    // H. ADMINISTRATION & CLOCK TOWER (-25.5, 11.5)
     {
       const cid = 'admin-hall';
       const admin = new THREE.Group();
-      admin.position.set(-22, 0, 12);
+      admin.position.set(-25.5, 0, 11.5);
       makeMesh(admin, new THREE.BoxGeometry(9.2, 0.36, 6.8), warmStoneMat, { cast: false }).position.y = 0.18;
       for (const sx of [-2.8, 2.8]) {
         const wing = makeMesh(admin, new THREE.BoxGeometry(2.5, 3.6, 5.0), warmWhiteMat, { complexId: cid });
@@ -1258,11 +1229,11 @@ export default function SchoolBackdrop3D({
       scene.add(admin);
     }
 
-    // I. GRAND CANTILEVERED ROTUNDA LIBRARY (-12, -32)
+    // I. GRAND CANTILEVERED ROTUNDA LIBRARY (-12.5, -34)
     {
       const cid = 'library-centre';
       const lib = new THREE.Group();
-      lib.position.set(-12, 0, -32);
+      lib.position.set(-12.5, 0, -34);
       makeMesh(lib, new THREE.CylinderGeometry(5.2, 5.4, 0.36, 28), warmStoneMat).position.y = 0.18;
       const libDrum = makeMesh(lib, new THREE.CylinderGeometry(4.4, 4.4, 3.8, 28), brickMat, { complexId: cid });
       libDrum.position.y = 2.25;
@@ -1288,12 +1259,12 @@ export default function SchoolBackdrop3D({
       scene.add(lib);
     }
 
-    // J. SCIENCE & 3D STEM OBSERVATORY LAB (12, -32)
+    // J. SCIENCE & 3D STEM OBSERVATORY LAB (12.5, -34)
     let sciAtomGroup: THREE.Group | null = null;
     {
       const cid = 'science-lab';
       const sci = new THREE.Group();
-      sci.position.set(12, 0, -32);
+      sci.position.set(12.5, 0, -34);
       makeMesh(sci, new THREE.BoxGeometry(8.8, 0.36, 6.6), warmStoneMat).position.y = 0.18;
       const sciBody = makeMesh(sci, new THREE.BoxGeometry(7.8, 3.4, 5.4), warmWhiteMat, { complexId: cid });
       sciBody.position.y = 2.0;
@@ -1344,7 +1315,7 @@ export default function SchoolBackdrop3D({
     };
 
     // Parked yellow school buses cleanly angled outside Elementary Forecourt & Visitor Parking with Contact AO
-    for (const [bx, bz, ry] of [[1.5, 21.8, 0.3], [7.8, 22.6, -0.2], [16.5, 31.2, 0], [21.8, 31.2, 0]] as Array<[number, number, number]>) {
+    for (const [bx, bz, ry] of [[6.8, 31.8, 0.2], [11.8, 32.4, -0.15], [16.5, 39.2, 0], [21.8, 39.2, 0]] as Array<[number, number, number]>) {
       const b = buildSchoolBus(busBodyMat);
       b.position.set(bx, 0.16, bz);
       b.rotation.y = ry;
@@ -1352,20 +1323,20 @@ export default function SchoolBackdrop3D({
       addContactAO(scene, bx, 0.17, bz, 4.6, 2.8);
     }
 
-    // Moving Shuttle Vehicles cruising Front Boulevard & East Ring Road
+    // Moving Shuttle Vehicles cruising South Front Boulevard & 4-Sided Outer Campus Ring Road
     const movingShuttle1 = buildSchoolBus(busBodyMat);
-    movingShuttle1.position.set(-28, 0.16, 37);
+    movingShuttle1.position.set(-40, 0.16, 47);
     scene.add(movingShuttle1);
     const movingCarMat = track(new THREE.MeshPhongMaterial({ color: '#E2E8F0', shininess: 75 }));
     const movingCar = buildSchoolBus(movingCarMat);
     movingCar.scale.set(0.75, 0.72, 0.82);
-    movingCar.position.set(34, 0.16, 12);
+    movingCar.position.set(46, 0.16, 12);
     movingCar.rotation.y = Math.PI / 2;
     scene.add(movingCar);
 
-    // D. TELECOM & INTERNET TOWER ON ELEVATED RIDGE (35, 0, -12) — Environmental skyline realism
+    // D. TELECOM & INTERNET TOWER ON EAST UTILITY RIDGE (60, 0, -16 — safely outside East Ring Boulevard)
     const towerGroup = new THREE.Group();
-    towerGroup.position.set(35, 0, -12);
+    towerGroup.position.set(60, 0, -16);
     // Elevated earthen ridge pad
     makeMesh(towerGroup, new THREE.CylinderGeometry(6.5, 9.2, 2.2, 24), padMat).position.y = 1.1;
     // Equipment shelter
@@ -1409,9 +1380,9 @@ export default function SchoolBackdrop3D({
     beaconMesh.position.y = towerBaseY + towerH + 3.65;
     scene.add(towerGroup);
 
-    // E. STUDENT GAMING & ESPORTS ARENA (-32, 0, -22)
+    // E. STUDENT GAMING & ESPORTS ARENA (-27.5, 0, -24.5 — cleanly inside West Perimeter Wall, clear of West Blvd)
     const gaming = new THREE.Group();
-    gaming.position.set(-32, 0, -22);
+    gaming.position.set(-27.5, 0, -24.5);
     makeMesh(gaming, new THREE.BoxGeometry(9.4, 0.36, 7.4), darkSteelMat).position.y = 0.18;
     const gamingShell = makeMesh(gaming, new THREE.BoxGeometry(8.4, 3.1, 6.2), darkSteelMat, { facilityId: 'gaming-arena' });
     gamingShell.position.y = 1.9;
@@ -1434,9 +1405,9 @@ export default function SchoolBackdrop3D({
     attachFacilityRooftopSign(gaming, 'gaming-arena', 'LOGIC & QUIZ ARENA', 'LEARNING GAMES & COMPETITIONS', '#06B6D4', 0, 4.9, 0, 5.0);
     scene.add(gaming);
 
-    // F. VR & IMMERSIVE INNOVATION LAB (32, 0, -26)
+    // F. VR & IMMERSIVE INNOVATION LAB (27, 0, -40.5 — cleanly inside NE Campus Lawn, clear of East Blvd)
     const vrLab = new THREE.Group();
-    vrLab.position.set(32, 0, -26);
+    vrLab.position.set(27, 0, -40.5);
     makeMesh(vrLab, new THREE.CylinderGeometry(5.2, 5.5, 0.36, 32), warmStoneMat).position.y = 0.18;
     const vrGlass = makeMesh(vrLab, new THREE.CylinderGeometry(4.4, 4.4, 3.1, 32), tintedGlassMat, { facilityId: 'vr-lab' });
     vrGlass.position.y = 1.9;
@@ -1514,10 +1485,10 @@ export default function SchoolBackdrop3D({
     STUDENT_LAND_PLOTS.forEach((plot) => {
       const pg = new THREE.Group();
       pg.position.set(plot.position.x, 0, plot.position.z);
-      // Cleared manicured parcel base
+      // Cleared manicured parcel base (compact 5.8x5.2 lot in South-West Innovation Village)
       const parcel = makeMesh(
         pg,
-        new THREE.BoxGeometry(6.8, 0.14, 6.2),
+        new THREE.BoxGeometry(5.8, 0.14, 5.2),
         track(new THREE.MeshLambertMaterial({ color: plot.stage === 0 ? '#7ec86c' : '#94d182' })),
         { cast: false, plotId: plot.id },
       );
@@ -1525,7 +1496,7 @@ export default function SchoolBackdrop3D({
       clickableMeshes.push(parcel);
 
       // 4 corner stakes recorded for InstancedMesh
-      for (const [sx, sz] of [[-3.1, -2.8], [3.1, -2.8], [-3.1, 2.8], [3.1, 2.8]]) {
+      for (const [sx, sz] of [[-2.6, -2.3], [2.6, -2.3], [-2.6, 2.3], [2.6, 2.3]]) {
         const m = new THREE.Matrix4().makeTranslation(plot.position.x + sx, 0.45, plot.position.z + sz);
         stakeMatrices.push(m);
       }
@@ -1590,9 +1561,14 @@ export default function SchoolBackdrop3D({
       scene.add(stakeInst);
     }
 
-    // I. ATHLETICS TRACK, FOOTBALL PITCH, BASKETBALL COURT & AQUATIC DECK
+    // I. ATHLETICS TRACK, FOOTBALL PITCH, BASKETBALL COURT & AQUATIC DECK (East Campus Sports Complex: 64, 0, 12 — keeps Central Walkway 100% open!)
     const sports = new THREE.Group();
-    sports.position.set(0, 0, -38.5);
+    sports.position.set(64, 0, 12);
+    makeMesh(scene, new THREE.BoxGeometry(24.0, 0.14, 23.0), padMat, { cast: false }).position.set(64, 0.08, 13.5);
+    // Zebra crosswalk connecting East Gate across East Ring Blvd (x = 46) to Sports Complex
+    for (let zx = 0; zx < 5; zx++) {
+      makeMesh(scene, new THREE.BoxGeometry(4.4, 0.03, 0.55), track(new THREE.MeshBasicMaterial({ color: '#ffffff' })), { cast: false }).position.set(46, 0.18, 10.2 + zx * 1.15);
+    }
     const trackSurface = makeMesh(
       sports,
       new THREE.CylinderGeometry(8.6, 8.6, 0.12, 32),
@@ -1627,13 +1603,13 @@ export default function SchoolBackdrop3D({
     attachFacilityRooftopSign(sports, 'sports-pitch', 'FOOTBALL PITCH & TRACK', 'ATHLETICS & TEAM SPORTS', '#15803D', 0, 2.3, -5.8, 5.2);
     scene.add(sports);
 
-    // West Sports Apron Swimming Pool (-16.5, 0, -40.5)
-    makeMesh(scene, new THREE.BoxGeometry(5.2, 0.18, 3.4), warmStoneMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.16, -40.5);
-    makeMesh(scene, new THREE.BoxGeometry(4.4, 0.2, 2.5), waterShaderMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.18, -40.5);
+    // East Sports Complex Swimming Pool (64, 0, 22.5)
+    makeMesh(scene, new THREE.BoxGeometry(5.8, 0.18, 3.6), warmStoneMat, { cast: false, facilityId: 'sports-pitch' }).position.set(64, 0.16, 22.5);
+    makeMesh(scene, new THREE.BoxGeometry(4.8, 0.2, 2.7), waterShaderMat, { cast: false, facilityId: 'sports-pitch' }).position.set(64, 0.18, 22.5);
 
-    // Campus Basketball Court (Central Quadrangle: 10.0, 0, -5.0 — safely clear of Senior High walls and promenade)
+    // Campus Basketball Court (Central Quadrangle: 10.8, 0, -4.5 — safely clear of Senior High walls and promenade)
     const courtGroup = new THREE.Group();
-    courtGroup.position.set(10.0, 0, -5.0);
+    courtGroup.position.set(10.8, 0, -4.5);
     const courtPad = makeMesh(
       courtGroup,
       new THREE.BoxGeometry(8.6, 0.24, 5.2),
@@ -1677,33 +1653,33 @@ export default function SchoolBackdrop3D({
     scene.add(courtGroup);
 
     // 5B. SURROUNDING COMMUNITY HOUSES, OUTER AVENUES, CITY SKYLINE & FUTURE EXPANSION PLOT
-    // Outer Avenue Grid beyond the campus compound & perimeter roads
+    // Outer Avenue Grid beyond the campus compound & 4-sided perimeter ring roads
     const outerRoadsE_W: Array<[number, number, number]> = [
-      [0, 72, 300],
-      [0, 114, 320],
-      [0, -84, 300],
-      [0, -128, 320],
+      [0, 82, 340],
+      [0, 126, 350],
+      [0, -94, 340],
+      [0, -138, 350],
     ];
     for (const [rx, rz, rw] of outerRoadsE_W) {
       makeMesh(scene, new THREE.BoxGeometry(rw, 0.08, 5.6), roadMat, { cast: false }).position.set(rx, 0.11, rz);
     }
     const outerRoadsN_S: Array<[number, number, number]> = [
-      [-68, 0, 290],
-      [68, 0, 290],
-      [-116, 0, 300],
-      [116, 0, 300],
+      [-86, 0, 320],
+      [86, 0, 320],
+      [-132, 0, 320],
+      [132, 0, 320],
     ];
     for (const [rx, rz, rd] of outerRoadsN_S) {
       makeMesh(scene, new THREE.BoxGeometry(5.6, 0.08, rd), roadMat, { cast: false }).position.set(rx, 0.11, rz);
     }
-    // Stone Road Bridges spanning Riverfront Canal (z = -60)
-    for (const brX of [-68, 68]) {
-      makeMesh(scene, new THREE.BoxGeometry(6.8, 0.28, 12.5), warmStoneMat, { cast: false }).position.set(brX, 0.25, -60);
+    // Stone Road Bridges spanning North Riverfront Canal (z = -72)
+    for (const brX of [-86, -46, 46, 86]) {
+      makeMesh(scene, new THREE.BoxGeometry(7.2, 0.28, 12.5), warmStoneMat, { cast: false }).position.set(brX, 0.25, -72);
     }
 
-    // Future STEM Wing Expansion Plot with Animated Yellow Tower Crane (-47.5, -16.5 — strictly outside West Blvd)
+    // Future STEM Wing Expansion Plot with Animated Yellow Tower Crane (-62, -18 — strictly outside West Ring Blvd)
     const craneGroup = new THREE.Group();
-    craneGroup.position.set(-47.5, 0, -16.5);
+    craneGroup.position.set(-62, 0, -18);
     makeMesh(craneGroup, new THREE.BoxGeometry(11.2, 0.3, 9.0), warmStoneMat, { cast: false }).position.y = 0.15;
     makeMesh(craneGroup, new THREE.BoxGeometry(8.4, 2.2, 6.2), track(new THREE.MeshLambertMaterial({ color: '#e2d7c5' }))).position.set(0.6, 1.35, 0.4);
     for (const sx of [-3.4, 0.6, 4.6]) {
@@ -1739,68 +1715,94 @@ export default function SchoolBackdrop3D({
     totemGroup.add(totemFront, totemBack);
     scene.add(totemGroup);
 
-    // Outdoor Lecture Theatre LED Billboard starring Tutor Edina (-5.5, 2.0 — clear of Promenade)
-    const lectureScreenGroup = new THREE.Group();
-    lectureScreenGroup.position.set(-5.5, 0, 2.0);
-    lectureScreenGroup.rotation.y = Math.PI / 5;
-    makeMesh(lectureScreenGroup, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(-1.7, 1.1, 0);
-    makeMesh(lectureScreenGroup, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(1.7, 1.1, 0);
-    makeMesh(lectureScreenGroup, new THREE.BoxGeometry(4.6, 2.7, 0.24), darkSteelMat).position.set(0, 3.0, 0);
-    const lecCanvas = document.createElement('canvas');
-    lecCanvas.width = 512;
-    lecCanvas.height = 288;
-    const lecCtx = lecCanvas.getContext('2d');
-    const lecTex = track(new THREE.CanvasTexture(lecCanvas));
-    lecTex.colorSpace = THREE.SRGBColorSpace;
-    const drawLectureBillboard = (portraitImg?: HTMLImageElement) => {
-      if (!lecCtx) return;
-      const g = lecCtx.createLinearGradient(0, 0, 512, 288);
-      g.addColorStop(0, '#0A1628');
-      g.addColorStop(1, '#1E3A8A');
-      lecCtx.fillStyle = g;
-      lecCtx.fillRect(0, 0, 512, 288);
-      lecCtx.fillStyle = '#F5C518';
-      lecCtx.fillRect(0, 0, 512, 16);
-      lecCtx.fillStyle = '#EF4444';
-      lecCtx.beginPath();
-      lecCtx.roundRect(24, 34, 96, 30, 8);
-      lecCtx.fill();
-      lecCtx.fillStyle = '#FFFFFF';
-      lecCtx.font = '900 16px system-ui, sans-serif';
-      lecCtx.fillText('LIVE CLASS', 34, 55);
-      lecCtx.fillStyle = '#FFFFFF';
-      lecCtx.font = '900 32px system-ui, sans-serif';
-      lecCtx.fillText('Good morning,', 24, 118);
-      lecCtx.fillStyle = '#F5C518';
-      lecCtx.fillText('Edvoura Scholars!', 24, 158);
-      lecCtx.fillStyle = '#CBD5E1';
-      lecCtx.font = '700 18px system-ui, sans-serif';
-      lecCtx.fillText('Tutor Edina · Live Classroom Studio', 24, 212);
-      if (portraitImg) {
-        lecCtx.save();
-        lecCtx.beginPath();
-        lecCtx.arc(412, 148, 72, 0, Math.PI * 2);
-        lecCtx.closePath();
-        lecCtx.clip();
-        lecCtx.drawImage(portraitImg, 340, 76, 144, 144);
-        lecCtx.restore();
-        lecCtx.strokeStyle = '#F5C518';
-        lecCtx.lineWidth = 6;
-        lecCtx.beginPath();
-        lecCtx.arc(412, 148, 72, 0, Math.PI * 2);
-        lecCtx.stroke();
-      }
-      lecTex.needsUpdate = true;
+    // Tutor Edina Admissions Advert Billboard at Main Gate Plaza (-7.4, 0, 35.0) + Quad Screen (-5.5, 0, 2.0)
+    const buildEdinaBillboard = (bx: number, bz: number, ry: number, scaleScalar: number, headlineTop: string, headlineGold: string, subLine: string, pillText: string) => {
+      const grp = new THREE.Group();
+      grp.position.set(bx, 0, bz);
+      grp.rotation.y = ry;
+      grp.scale.setScalar(scaleScalar);
+      makeMesh(grp, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(-1.7, 1.1, 0);
+      makeMesh(grp, new THREE.CylinderGeometry(0.16, 0.2, 2.2, 8), darkSteelMat).position.set(1.7, 1.1, 0);
+      makeMesh(grp, new THREE.BoxGeometry(4.8, 2.8, 0.26), darkSteelMat).position.set(0, 3.05, 0);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 288;
+      const ctx = canvas.getContext('2d');
+      const tex = track(new THREE.CanvasTexture(canvas));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const drawFace = (portraitImg?: HTMLImageElement) => {
+        if (!ctx) return;
+        const g = ctx.createLinearGradient(0, 0, 512, 288);
+        g.addColorStop(0, '#0A1628');
+        g.addColorStop(1, '#1E3A8A');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 288);
+        ctx.fillStyle = '#F5C518';
+        ctx.fillRect(0, 0, 512, 16);
+        ctx.fillStyle = '#15803D';
+        ctx.beginPath();
+        ctx.roundRect(24, 34, 148, 30, 8);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 14px system-ui, sans-serif';
+        ctx.fillText(pillText, 34, 54);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 30px system-ui, sans-serif';
+        ctx.fillText(headlineTop, 24, 114);
+        ctx.fillStyle = '#F5C518';
+        ctx.fillText(headlineGold, 24, 154);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '700 17px system-ui, sans-serif';
+        ctx.fillText(subLine, 24, 212);
+        if (portraitImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(412, 148, 72, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(portraitImg, 340, 76, 144, 144);
+          ctx.restore();
+          ctx.strokeStyle = '#F5C518';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(412, 148, 72, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        tex.needsUpdate = true;
+      };
+      drawFace();
+      const img = new Image();
+      img.onload = () => drawFace(img);
+      img.src = '/images/avatars/tutor-edina.jpg';
+      const faceMat = track(new THREE.MeshBasicMaterial({ map: tex }));
+      const front = new THREE.Mesh(track(new THREE.PlaneGeometry(4.45, 2.48)), faceMat);
+      front.position.set(0, 3.05, 0.14);
+      const back = new THREE.Mesh(track(new THREE.PlaneGeometry(4.45, 2.48)), faceMat);
+      back.position.set(0, 3.05, -0.14);
+      back.rotation.y = Math.PI;
+      grp.add(front, back);
+      scene.add(grp);
     };
-    drawLectureBillboard();
-    const lecImg = new Image();
-    lecImg.onload = () => drawLectureBillboard(lecImg);
-    lecImg.src = '/images/avatars/tutor-edina.jpg';
-    const lecFaceMat = track(new THREE.MeshBasicMaterial({ map: lecTex }));
-    const lecFace = new THREE.Mesh(track(new THREE.PlaneGeometry(4.25, 2.38)), lecFaceMat);
-    lecFace.position.set(0, 3.0, 0.13);
-    lectureScreenGroup.add(lecFace);
-    scene.add(lectureScreenGroup);
+    buildEdinaBillboard(
+      -7.4,
+      36.5,
+      0.16,
+      1.24,
+      'Learn Live With',
+      'Tutor Edina Today!',
+      'Grades 1–12 · Book Free 1-on-1 & Pod Trial',
+      'ADMISSIONS OPEN',
+    );
+    buildEdinaBillboard(
+      -5.5,
+      2.0,
+      Math.PI / 5,
+      0.95,
+      'Good morning,',
+      'Edvoura Scholars!',
+      'Tutor Edina · Live Classroom Studio',
+      'LIVE CLASSROOM',
+    );
 
     // Instanced Community Houses & Distant City Skyline Blocks (Hundreds of buildings, minimal GPU cost!)
     type TownBuilding = { x: number; z: number; w: number; h: number; d: number; wallHex: string; roofHex: string; isHouse: boolean; rot: number };
@@ -1809,18 +1811,18 @@ export default function SchoolBackdrop3D({
     const houseRoofs = ['#C2593F', '#334155', '#0F766E', '#B45309', '#4338CA'];
     const cityBlocks = ['#CBD5E1', '#D8DEE9', '#E2E8F0', '#C7D2DE', '#D4D9E2'];
 
-    const isInsideRoadOrCampus = (bx: number, bz: number, pad = 7) => {
-      // Keep school grounds, ring boulevards, substation & future STEM plot strictly clear
-      if (bx > -58 && bx < 52 && bz > -56 && bz < 46) return true;
+    const isInsideRoadOrCampus = (bx: number, bz: number, pad = 7.6) => {
+      // Keep school grounds, 4-sided perimeter ring roads, East Sports Complex, Utility & West Crane strictly clear
+      if (bx > -76 && bx < 80 && bz > -66 && bz < 56) return true;
       // Central Gate Feeder Road
-      if (Math.abs(bx) < 11 && bz > 28) return true;
-      // Riverfront Canal
-      if (bx > -84 && bx < 56 && bz > -70 && bz < -50) return true;
+      if (Math.abs(bx) < 12 && bz > 34) return true;
+      // North Riverfront Canal
+      if (bx > -96 && bx < 96 && bz > -82 && bz < -62) return true;
       // Outer Avenue Grid clearances
-      for (const rz of [72, 114, -84, -128]) {
+      for (const rz of [82, 126, -94, -138]) {
         if (Math.abs(bz - rz) < pad) return true;
       }
-      for (const rx of [-68, 68, -116, 116]) {
+      for (const rx of [-86, 86, -132, 132]) {
         if (Math.abs(bx - rx) < pad) return true;
       }
       return false;
@@ -1924,18 +1926,20 @@ export default function SchoolBackdrop3D({
 
     for (let ring = 0; ring < 96; ring++) {
       const ang = (ring / 96) * Math.PI * 2;
-      const rad = ring < 48 ? 50 + (ring % 3) * 6 : 79 + (ring % 4) * 14;
+      const rad = ring < 48 ? 52 + (ring % 3) * 6 : 92 + (ring % 4) * 14;
       const tx = Math.cos(ang) * rad;
       const tz = Math.sin(ang) * rad - 4;
       if (Math.abs(tx) < 10 && tz > 20) continue;
-      if (tz > -67 && tz < -53 && tx > -80 && tx < 52) continue;
+      if (tx > 42 && tx < 82 && tz > -2 && tz < 28) continue;
+      if (Math.abs(tx + 46) < 6 || Math.abs(tx - 46) < 6 || Math.abs(tz - 47) < 6 || Math.abs(tz + 57) < 6) continue;
+      if (tz > -80 && tz < -64 && tx > -96 && tx < 96) continue;
       if (collidesTownBuilding(tx, tz)) continue;
       treeCoords.push([tx, tz, 0.9 + (ring % 4) * 0.18]);
     }
     const innerTrees: Array<[number, number, number]> = [
-      [-4.5, 35, 1.0], [4.5, 35, 1.0], [-4.5, 47, 1.05], [4.5, 47, 1.05], [-4.5, 60, 1.1], [4.5, 60, 1.1],
-      [-14, 28, 1.0], [14, 28, 1.0], [-25, 20, 0.95], [25, 20, 0.95], [-25, 8, 1.0], [25, 8, 1.0],
-      [-25, -6, 1.05], [25, -6, 1.05], [-5.5, 11, 0.9], [5.5, 11, 0.9], [-6.5, -2, 0.95], [6.5, -2, 0.95],
+      [-4.8, 43, 1.0], [4.8, 43, 1.0], [-4.8, 54, 1.05], [4.8, 54, 1.05], [-4.8, 66, 1.1], [4.8, 66, 1.1],
+      [-14, 30, 1.0], [14, 30, 1.0], [-36, 20, 0.95], [36, 20, 0.95], [-36, 6, 1.0], [36, 6, 1.0],
+      [-36, -12, 1.05], [36, -12, 1.05], [-5.5, 11, 0.9], [5.5, 11, 0.9], [-6.5, -2, 0.95], [6.5, -2, 0.95],
     ];
     const allTrees = [...treeCoords, ...innerTrees];
     const trunkGeo = track(new THREE.CylinderGeometry(0.14, 0.22, 1.5, 6));
@@ -2058,37 +2062,37 @@ export default function SchoolBackdrop3D({
       return { root, leftLeg, rightLeg, leftArm, rightArm };
     };
 
-    // Unidirectional obstacle-free pedestrian circuits (Zero head-on overlap, zero building/water walkthroughs)
+    // Unidirectional obstacle-free pedestrian circuits (Central Promenade 100% open Gate -> North Lawn!)
     const walkCircuits: Array<{ points: Array<[number, number]>; count: number; speed: number }> = [
       {
-        // Circuit A: Central Promenade & Pond Bridge (right-hand dual lanes x = -0.75 south, x = +0.75 north, well inside 2.8m bridge & clear of walls)
+        // Circuit A: Continuous Central Promenade Walkway (z = -46 .. +39, uninterrupted by any building or pond)
         points: [
-          [-0.75, -22],
-          [-0.75, 25],
-          [0.75, 25],
-          [0.75, -22],
+          [-0.95, -45],
+          [-0.95, 38],
+          [0.95, 38],
+          [0.95, -45],
         ],
-        count: 6,
-        speed: 1.35,
+        count: 8,
+        speed: 1.4,
       },
       {
-        // Circuit B: South Gate Forecourt Sidewalk (south of Elementary plinth, north of Boulevard curb)
+        // Circuit B: South Gate Forecourt Sidewalk (between Promenade, Adult Ed & Elementary Forecourt)
         points: [
-          [-8.5, 24.8],
-          [16.0, 24.8],
-          [16.0, 26.6],
-          [-8.5, 26.6],
+          [-9.5, 26.8],
+          [20.0, 26.8],
+          [20.0, 28.6],
+          [-9.5, 28.6],
         ],
         count: 4,
         speed: 1.25,
       },
       {
-        // Circuit C: West Plaza Crosswalk Loop (between Adult Ed/Admin and Central Promenade, clear of every building)
+        // Circuit C: West Plaza Crosswalk Loop (between Staff/Admin and Central Promenade, clear of every building)
         points: [
-          [-3.4, 16.0],
-          [-14.5, 16.0],
-          [-14.5, 17.6],
-          [-3.4, 17.6],
+          [-3.4, 15.8],
+          [-16.0, 15.8],
+          [-16.0, 17.4],
+          [-3.4, 17.4],
         ],
         count: 4,
         speed: 1.2,
@@ -2213,7 +2217,7 @@ export default function SchoolBackdrop3D({
       const [lx, lz, isTeamA] = footballSlots[i];
       const rig = createHuman(i, false, isTeamA ? '#F5C518' : '#15803D');
       rig.root.scale.setScalar(0.86);
-      rig.root.position.set(lx, 0.25, -38.5 + lz);
+      rig.root.position.set(64 + lx, 0.25, 12 + lz);
       footballPlayers.push({
         rig,
         baseX: lx,
@@ -2227,7 +2231,7 @@ export default function SchoolBackdrop3D({
     for (let i = 0; i < 4; i++) {
       const rig = createHuman(i + 2, false, i % 2 === 0 ? '#E11D48' : '#2563EB');
       rig.root.scale.setScalar(0.86);
-      rig.root.position.set(0, 0.22, -38.5);
+      rig.root.position.set(64, 0.22, 12);
       trackRunners.push({
         rig,
         phase: (i / 4) * Math.PI * 2,
@@ -2246,7 +2250,7 @@ export default function SchoolBackdrop3D({
       const [bx, bz, isTeamA] = basketballSlots[i];
       const rig = createHuman(i + 4, false, isTeamA ? '#EA580C' : '#0EA5E9');
       rig.root.scale.setScalar(0.86);
-      rig.root.position.set(10.0 + bx, 0.33, -5.0 + bz);
+      rig.root.position.set(10.8 + bx, 0.33, -4.5 + bz);
       basketballPlayers.push({
         rig,
         baseX: bx,
@@ -2276,37 +2280,37 @@ export default function SchoolBackdrop3D({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
-    // 8. CINEMATIC STORY SPLINE (Close Architectural Flythrough -> Ends Right at Golden-Hour Entrance Gate)
+    // 8. CINEMATIC STORY SPLINE (Elevated Architectural Flythrough -> Never dips to foundations, finishes cleanly above Entrance Gate!)
     const camSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-11, 16.5, 45),   // A: Entry — Elementary L-Wing, Buses & Main Gate
-      new THREE.Vector3(13, 10.5, 24),    // B: Elementary Portico & IGCSE Prep Hall up close
-      new THREE.Vector3(-4, 9.8, 8),      // C: Junior School U-Wing Courtyard & Study Neighborhood
-      new THREE.Vector3(3.5, 11.2, -21),  // D: Grand Library, Science Lab, Football Pitch & Athletics Track
-      new THREE.Vector3(-11, 9.2, 2),     // E: Staff Quarters, Admin Clock Tower & Senior High Brick Hall
-      new THREE.Vector3(8, 8.2, 24),      // F: Central Promenade, Walkers & School Buses heading toward Gates
-      new THREE.Vector3(0, 4.6, 48),      // G: Arrive right outside the Grand Edvoura Entrance Gate at Golden Hour
+      new THREE.Vector3(-18, 25, 62),    // A: Entry — Surrounding Community, Gate & Elementary L-Wing
+      new THREE.Vector3(24, 18.5, 36),   // B: Elementary Portico & IGCSE Prep Hall (rooftop perspective)
+      new THREE.Vector3(-16, 17.5, 18),  // C: Junior School U-Wing Courtyard & Central Quad
+      new THREE.Vector3(36, 20.5, -18),  // D: Library, STEM Lab, WAEC Trophy & East Athletic Stadium
+      new THREE.Vector3(-32, 18.5, -6),  // E: Staff Quarters, Admin Clock Tower & Future STEM Crane
+      new THREE.Vector3(16, 17.5, 42),   // F: Central Promenade, Walkers, Buses & Edina Admissions Billboard
+      new THREE.Vector3(-6, 15.5, 68),   // G: Sweeping Gate Arrival framing whole entrance + surrounding neighborhood
     ]);
     const lookSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(3, 2.2, 12),
-      new THREE.Vector3(7, 2.8, 8),
-      new THREE.Vector3(-14, 2.5, -12),
-      new THREE.Vector3(0, 1.4, -37),
-      new THREE.Vector3(-21, 2.5, 2),
-      new THREE.Vector3(0, 2.2, 18),
-      new THREE.Vector3(0, 3.2, 30),
+      new THREE.Vector3(4, 2.5, 8),
+      new THREE.Vector3(14, 2.5, 10),
+      new THREE.Vector3(-12, 2.5, -8),
+      new THREE.Vector3(14, 2.2, -16),
+      new THREE.Vector3(-18, 2.5, 2),
+      new THREE.Vector3(0, 2.4, 20),
+      new THREE.Vector3(0, 3.0, 32),
     ]);
-    const fovCurve = [40, 37, 38, 41, 37, 38, 41];
+    const fovCurve = [44, 41, 42, 44, 42, 42, 45];
 
-    // Closed Seamless Aerial Drone Auto-Tour Spline (Sweeps gently around entire school grounds + surrounding neighborhood)
+    // Closed Seamless Aerial Drone Auto-Tour Spline (Sweeps gently around entire school compound, Sports Annex & surrounding city)
     const ambientCamSpline = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-18, 30, 66),   // Hero start over South Avenue, Houses & Elementary L-Wing
-        new THREE.Vector3(34, 25, 56),    // Glide across Yellow School Buses, IGCSE Hall & East Homes
-        new THREE.Vector3(58, 24, 8),     // Sweep past Brick 3-Wing Senior High & City Blocks
-        new THREE.Vector3(30, 28, -62),   // Rise over River Bridges, WAEC/NECO & Science Observatory
-        new THREE.Vector3(-34, 26, -54),  // Pass over River Canal, Grand Library & Sports Pitch
-        new THREE.Vector3(-56, 25, 10),   // Glide past Future STEM Crane Plot, Junior U-Wing & Staff Quarters
-        new THREE.Vector3(-44, 27, 50),   // Sweep past Admin Clock Tower & Adult Study Hall back to Gate
+        new THREE.Vector3(-22, 32, 74),   // Hero start over South Ring Blvd, Houses & Main Gate
+        new THREE.Vector3(44, 28, 62),    // Glide past Yellow Buses, Elementary & East Sports Stadium
+        new THREE.Vector3(74, 28, 8),     // Sweep past East Sports Complex & Senior High Academy
+        new THREE.Vector3(38, 30, -72),   // Rise over River Bridges, WAEC Trophy & Science Atom
+        new THREE.Vector3(-42, 29, -64),  // Pass over Grand Library & Future STEM Crane
+        new THREE.Vector3(-68, 28, 12),   // Glide past West Ring Blvd, Junior Courtyard & Staff Quarters
+        new THREE.Vector3(-52, 29, 58),   // Sweep past Admin Clock Tower & Edina Gate Billboard
       ],
       true,
       'catmullrom',
@@ -2444,9 +2448,9 @@ export default function SchoolBackdrop3D({
     };
 
     const handleWheel = (e: WheelEvent) => {
-      // Allow normal page scroll, and gently reflect wheel velocity in manual angle zoom
-      if (angleRef.current !== 'story') {
-        zoomDelta = Math.max(-18, Math.min(22, zoomDelta + e.deltaY * 0.02));
+      // Allow normal page scroll, and gently zoom when Shift/Ctrl or in non-story camera views
+      if (angleRef.current !== 'story' || e.ctrlKey) {
+        zoomDelta = Math.max(-22, Math.min(48, zoomDelta + e.deltaY * 0.025));
       }
     };
 
@@ -2651,9 +2655,9 @@ export default function SchoolBackdrop3D({
       let desiredFov = fovCurve[segIdx] * (1 - segT) + fovCurve[segIdx + 1] * segT + baseMobileBoost;
 
       if (angleMode === 'birdseye') {
-        desiredFov = 52 + baseMobileBoost * 0.5;
-        tmpLook.set(0, 0, -6);
-        tmpPos.set(16, 86 + zoomDelta * 1.4, 74 + zoomDelta * 0.9);
+        desiredFov = 54 + baseMobileBoost * 0.4;
+        tmpLook.set(0, 1, -12);
+        tmpPos.set(22, 104 + zoomDelta * 1.5, 92 + zoomDelta * 1.0);
       } else if (angleMode === 'drone') {
         desiredFov = 46 + baseMobileBoost;
         tmpLook.set(0, 2, -2);
@@ -2703,12 +2707,12 @@ export default function SchoolBackdrop3D({
         tmpPos.set(focusX + sideSign * 9.5, 10.5, focusZ + 17.5);
       } else if (selFac?.id === 'sports-pitch' && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
-        tmpLook.set(2.5, 1.2, -39.0);
-        tmpPos.set(-1.5, 10.2, -25.5);
+        tmpLook.set(64.0, 1.4, 12.0);
+        tmpPos.set(52.0, 12.5, 30.0);
       } else if (selFac?.id === 'basketball-court' && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
-        tmpLook.set(10.0, 1.2, -5.0);
-        tmpPos.set(16.8, 8.8, 3.2);
+        tmpLook.set(10.8, 1.2, -4.5);
+        tmpPos.set(17.5, 8.8, 3.8);
       } else if (targetKey && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
         // Shift lookAt slightly right so the zoomed building sits unobstructed left of the side card
@@ -2729,17 +2733,18 @@ export default function SchoolBackdrop3D({
         }
       }
 
-      // Apply subtle pointer parallax + user drag-orbit + zoom scaling
+      // Apply subtle pointer parallax + user drag-orbit + automatic Eagle View rotation + zoom scaling
       if (angleMode !== 'ots') {
         const dx = tmpPos.x - tmpLook.x;
         const dz = tmpPos.z - tmpLook.z;
-        const totalYaw = dragYaw + (isDragging || angleMode === 'birdseye' ? 0 : pointerNormX * 0.06);
+        const eagleAutoYaw = angleMode === 'birdseye' && autoTourRef.current && !isDragging ? elapsed * 0.085 : 0;
+        const totalYaw = dragYaw + eagleAutoYaw + (isDragging || angleMode === 'birdseye' ? 0 : pointerNormX * 0.06);
         const cosY = Math.cos(totalYaw);
         const sinY = Math.sin(totalYaw);
-        const zoomScale = angleMode === 'birdseye' || angleMode === 'drone' ? 1 : Math.max(0.58, Math.min(1.8, 1 + zoomDelta * 0.02));
+        const zoomScale = angleMode === 'birdseye' || angleMode === 'drone' ? 1 : Math.max(0.58, Math.min(1.85, 1 + zoomDelta * 0.02));
         tmpPos.x = tmpLook.x + (dx * cosY - dz * sinY) * zoomScale;
         tmpPos.z = tmpLook.z + (dx * sinY + dz * cosY) * zoomScale;
-        tmpPos.y = Math.max(0.55, (tmpPos.y - tmpLook.y) * zoomScale + tmpLook.y + (dragPitch * 18 - (isDragging || angleMode === 'birdseye' ? 0 : pointerNormY * 1.2)));
+        tmpPos.y = Math.max(1.2, (tmpPos.y - tmpLook.y) * zoomScale + tmpLook.y + (dragPitch * 18 - (isDragging || angleMode === 'birdseye' ? 0 : pointerNormY * 1.2)));
       }
 
       if (Math.abs(desiredFov - camera.fov) > 0.02) {
@@ -2779,9 +2784,7 @@ export default function SchoolBackdrop3D({
         const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
         beaconRedMat.emissiveIntensity = 0.3 + pulse * 2.4;
 
-        // Animated Pond Water Ripple + Sheen Pulse
-        const rScale = 0.8 + ((elapsed * 0.45) % 1) * 2.2;
-        rippleRing.scale.set(rScale, rScale, 1);
+        // Water Sheen Pulse on Canal & Pool
         waterShaderMat.emissiveIntensity = 0.2 + Math.sin(elapsed * 1.8) * 0.07;
 
         // LOD: skip limb animation & hide small walker portrait sprites in high-altitude Eagle Sky View
@@ -2888,7 +2891,7 @@ export default function SchoolBackdrop3D({
               targetZ += (sz / d) * (0.72 - d) * 0.6;
             }
           }
-          fp.rig.root.position.set(targetX, 0.25, -38.5 + targetZ);
+          fp.rig.root.position.set(64 + targetX, 0.25, 12 + targetZ);
           // Face the pass target when kicking, otherwise face the ball!
           const lookDx = isPasser ? toRecvX : ballLocalX - targetX;
           const lookDz = isPasser ? toRecvZ : ballLocalZ - targetZ;
@@ -2920,8 +2923,8 @@ export default function SchoolBackdrop3D({
           const ang = tr.phase + elapsed * tr.speed;
           const rx = 9.4;
           const rz = 5.4;
-          const px = Math.cos(ang) * rx;
-          const pz = -38.5 + Math.sin(ang) * rz;
+          const px = 64 + Math.cos(ang) * rx;
+          const pz = 12 + Math.sin(ang) * rz;
           const tx = -Math.sin(ang) * rx;
           const tz = Math.cos(ang) * rz;
           tr.rig.root.position.set(px, 0.22, pz);
@@ -2977,7 +2980,7 @@ export default function SchoolBackdrop3D({
         for (let i = 0; i < basketballPlayers.length; i++) {
           const bp = basketballPlayers[i];
           const p = bbLocalPos[i];
-          bp.rig.root.position.set(10.0 + p.x, 0.33, -5.0 + p.z);
+          bp.rig.root.position.set(10.8 + p.x, 0.33, -4.5 + p.z);
           const aimX = i === handlerIdx && bbT >= 0.4 ? hoopTargetX - p.x : bbBallX - p.x;
           const aimZ = i === handlerIdx && bbT >= 0.4 ? -p.z : bbBallZ - p.z;
           bp.rig.root.rotation.y = Math.atan2(aimX, aimZ);
@@ -2991,9 +2994,24 @@ export default function SchoolBackdrop3D({
           }
         }
 
-        // Smooth moving vehicles along perimeter roads
-        movingShuttle1.position.x = ((elapsed * 4.5 + 52) % 104) - 52;
-        movingCar.position.z = 35 - ((elapsed * 5.2) % 76);
+        // Continuous unobstructed vehicle movement along outer Ring Boulevards
+        movingShuttle1.position.x = ((elapsed * 5.8 + 135) % 270) - 135;
+        // White campus shuttle cleanly loops around all 4 sides of the Campus Ring Boulevard (x = +-46, z = -57..+47)
+        const carPerimeterLen = 2 * 92 + 2 * 104;
+        const carDist = (elapsed * 6.5) % carPerimeterLen;
+        if (carDist < 104) {
+          movingCar.position.set(46, 0.16, 47 - carDist);
+          movingCar.rotation.y = Math.PI / 2;
+        } else if (carDist < 104 + 92) {
+          movingCar.position.set(46 - (carDist - 104), 0.16, -57);
+          movingCar.rotation.y = Math.PI;
+        } else if (carDist < 2 * 104 + 92) {
+          movingCar.position.set(-46, 0.16, -57 + (carDist - 196));
+          movingCar.rotation.y = -Math.PI / 2;
+        } else {
+          movingCar.position.set(-46 + (carDist - 300), 0.16, 47);
+          movingCar.rotation.y = 0;
+        }
       }
 
       renderer.render(scene, camera);

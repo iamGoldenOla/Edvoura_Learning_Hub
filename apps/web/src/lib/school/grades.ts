@@ -533,8 +533,8 @@ export const STUDENT_LAND_PLOTS: StudentLandPlot[] = Array.from({ length: 8 }, (
     isPrivate,
     district: 'West Innovation Cul-de-Sac',
     position: {
-      x: -44 + col * 8.5,
-      z: 24 + row * 11,
+      x: -35 + col * 7.2,
+      z: 30.8 + row * 7.2,
     },
     description: isPrivate
       ? 'Private student study home — customizable only by its student owner.'
@@ -584,7 +584,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/login',
     description: 'Campus reception, visitor check-in, and student/parent portal sign-in.',
     accentColor: '#F5C518',
-    position: { x: 0, z: 30.5 },
+    position: { x: 0, z: 42 },
   },
   {
     id: 'admin-hall',
@@ -595,7 +595,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash',
     description: 'Central school management & role-verified portal for students, parents, tutors, and admins.',
     accentColor: '#1E293B',
-    position: { x: 0, z: 18 },
+    position: { x: -25.5, z: 11.5 },
   },
   {
     id: 'library-centre',
@@ -606,7 +606,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/library',
     description: 'Storybook library, reading guides, and quiet study resources.',
     accentColor: '#7E22CE',
-    position: { x: -18, z: -22 },
+    position: { x: -12.5, z: -34 },
   },
   {
     id: 'science-lab',
@@ -617,7 +617,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/anatomy-lab',
     description: 'Interactive 3D anatomy and virtual science discovery labs.',
     accentColor: '#0E7490',
-    position: { x: 18, z: -22 },
+    position: { x: 12.5, z: -34 },
   },
   {
     id: 'math-centre',
@@ -672,7 +672,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/games',
     description: 'Live campus football pitch, 400m athletics running track, aquatic deck, and links to student dashboard games.',
     accentColor: '#15803D',
-    position: { x: 0, z: -38.5 },
+    position: { x: 64, z: 12 },
   },
   {
     id: 'basketball-court',
@@ -683,7 +683,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/games',
     description: 'Full outdoor basketball hardcourt linked to competitive team quizzes and interactive student dashboard games.',
     accentColor: '#EA580C',
-    position: { x: 10.0, z: -5.0 },
+    position: { x: 10.8, z: -4.5 },
   },
   {
     id: 'coding-lab',
@@ -694,7 +694,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: null,
     description: 'Dedicated student coding & robotics studio (coming soon).',
     accentColor: '#4F46E5',
-    position: { x: -10.5, z: -36 },
+    position: { x: -12.5, z: -45.5 },
   },
   {
     id: 'cafeteria-social',
@@ -705,7 +705,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: null,
     description: 'Peer clubs & social hangout pavilion (coming soon).',
     accentColor: '#C2410C',
-    position: { x: 10.5, z: -36 },
+    position: { x: 12.5, z: -45.5 },
   },
   {
     id: 'gaming-arena',
@@ -716,7 +716,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/games',
     description: 'Interactive educational chess, vocabulary, and problem-solving practice.',
     accentColor: '#06B6D4',
-    position: { x: -32, z: -22 },
+    position: { x: -27.5, z: -24.5 },
   },
   {
     id: 'vr-lab',
@@ -727,7 +727,7 @@ export const CAMPUS_FACILITIES: CampusFacility[] = [
     route: '/dash/student/3d-lab',
     description: 'Interactive 3D simulations for science, anatomy, geometry, and hands-on tutorials.',
     accentColor: '#6366F1',
-    position: { x: 32, z: -26 },
+    position: { x: 27, z: -40.5 },
   },
   {
     id: 'adult-education',
@@ -826,7 +826,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Grade 1 Emerald', 'Grade 2 Gold', 'Grade 3 Sapphire', 'Grade 4 Ruby', 'Grade 5 Amethyst', 'Grade 6 Topaz'],
     accentColor: '#15803D',
     route: '/campus/elementary-complex',
-    position: { x: 7, z: 12 },
+    position: { x: 12.4, z: 15 },
   },
   {
     id: 'junior-complex',
@@ -852,7 +852,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Grade 10 Garnet', 'Grade 11 Platinum', 'Grade 12 Diamond'],
     accentColor: '#9F1239',
     route: '/campus/senior-complex',
-    position: { x: 24, z: -8 },
+    position: { x: 25, z: -8 },
   },
   {
     id: 'igcse-prep',
@@ -865,7 +865,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Cambridge IGCSE', 'TOEFL Mastery', 'Cambridge Checkpoint', 'SAT & IB Prep'],
     accentColor: '#1D4ED8',
     route: '/campus/igcse-prep',
-    position: { x: 25, z: 12 },
+    position: { x: 26.2, z: 15 },
   },
   {
     id: 'waec-prep',
@@ -878,7 +878,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['WAEC SSCE', 'NECO & GCE', 'JAMB UTME CBT', 'Core Sciences & Arts'],
     accentColor: '#B45309',
     route: '/campus/waec-prep',
-    position: { x: 24, z: -24 },
+    position: { x: 25, z: -25 },
   },
   {
     id: 'adult-education',
@@ -891,7 +891,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Adult Literacy & Numeracy', 'Business English', 'Digital Fluency', 'Professional Exam Prep'],
     accentColor: '#0F766E',
     route: '/campus/adult-education',
-    position: { x: -16, z: 23 },
+    position: { x: -15.5, z: 22.5 },
   },
   {
     id: 'staff-quarters',
@@ -904,7 +904,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Elementary Mentors', 'STEM & Math Specialists', 'Exam & Language Coaches'],
     accentColor: '#7E22CE',
     route: '/campus/staff-quarters',
-    position: { x: -21.5, z: -2 },
+    position: { x: -25.5, z: -1 },
   },
   {
     id: 'library-centre',
@@ -917,7 +917,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Storybook Library', 'Curriculum Matrix', 'Vocabulary Atlas'],
     accentColor: '#4F46E5',
     route: '/campus/library-centre',
-    position: { x: -12, z: -32 },
+    position: { x: -12.5, z: -34 },
   },
   {
     id: 'science-lab',
@@ -930,7 +930,7 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['3D Anatomy Lab', 'MathMotion Studio', 'Virtual Science Demos'],
     accentColor: '#0284C7',
     route: '/campus/science-lab',
-    position: { x: 12, z: -32 },
+    position: { x: 12.5, z: -34 },
   },
   {
     id: 'admin-hall',
@@ -943,6 +943,6 @@ export const CAMPUS_COMPLEXES: CampusComplex[] = [
     tracks: ['Parent Onboarding', 'Student & Tutor Portals', 'Admissions Support'],
     accentColor: '#1E293B',
     route: '/campus/admin-hall',
-    position: { x: -22, z: 12 },
+    position: { x: -25.5, z: 11.5 },
   },
 ];

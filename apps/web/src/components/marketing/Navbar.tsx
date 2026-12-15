@@ -134,10 +134,10 @@ export default function Navbar() {
               : 'border-white/10 bg-navy/88 backdrop-blur-xl'
         }`}
       >
-        <div className="marketing-container flex h-16 items-center justify-between gap-3 sm:h-[72px]">
+        <div className="w-full px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between gap-3 sm:h-[72px]">
           <Link
             href="/"
-            className="group flex min-w-0 max-w-[calc(100%-4.5rem)] items-center gap-2.5 perspective-[1000px] sm:gap-3 lg:-ml-6 xl:-ml-8"
+            className="group flex min-w-0 max-w-[calc(100%-4.5rem)] items-center gap-2.5 perspective-[1000px] sm:gap-3"
           >
             <div className="kinetic-logo relative h-8 w-8 flex-shrink-0 sm:h-10 sm:w-10 xl:h-11 xl:w-11">
               <div className="absolute inset-0 rotate-12 rounded-xl bg-yellow shadow-[4px_4px_0px_rgba(0,0,0,0.2)] transition-transform duration-500 group-hover:rotate-[30deg]" />
