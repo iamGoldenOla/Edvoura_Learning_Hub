@@ -134,7 +134,7 @@ export default function Navbar() {
               : 'border-white/10 bg-navy/88 backdrop-blur-xl'
         }`}
       >
-        <div className="w-full px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between gap-3 sm:h-[72px]">
+        <div className="w-full px-3 sm:px-5 lg:px-5 flex h-16 items-center justify-between gap-2.5 sm:h-[72px]">
           <Link
             href="/"
             className="group flex min-w-0 max-w-[calc(100%-4.5rem)] items-center gap-2.5 perspective-[1000px] sm:gap-3"
@@ -149,10 +149,10 @@ export default function Navbar() {
 
             <div className="flex min-w-0 flex-col justify-center">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="campus-title-3d premium-shimmer-text font-heading text-[clamp(0.96rem,6.8vw,1.55rem)] font-black leading-none tracking-[-0.045em] uppercase text-white lg:text-[1.8rem] xl:text-[2rem]">
+                <span className="campus-title-3d premium-shimmer-text font-heading text-[clamp(0.96rem,6.8vw,1.55rem)] font-black leading-none tracking-[-0.045em] uppercase text-white lg:text-[1.6rem] xl:text-[1.8rem]">
                   EDVOURA
                 </span>
-                <div className="hidden h-[2px] w-6 bg-yellow/50 lg:block xl:w-8" />
+                <div className="hidden h-[2px] w-4 bg-yellow/50 xl:block xl:w-6" />
               </div>
               <div className="flex min-w-0 flex-col mt-0.5">
                 <span className="font-heading text-[7px] font-black leading-none tracking-[0.14em] uppercase text-white shadow-sm sm:text-[9px] xl:text-[10px]">
@@ -166,8 +166,8 @@ export default function Navbar() {
             </div>
           </Link>
 
-          <div className="hidden items-center gap-6 lg:flex xl:gap-8">
-            <div className="flex items-center gap-4 xl:gap-6">
+          <div className="hidden items-center gap-4 lg:flex xl:gap-6">
+            <div className="flex items-center gap-3.5 xl:gap-5">
               {navLinks.map((link) => {
                 if (link.label === 'Services') {
                   return (
@@ -180,7 +180,7 @@ export default function Navbar() {
                       <Link
                         href="/services"
                         onClick={() => setServicesOpen(false)}
-                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.14em] text-white/85 transition-colors duration-200 hover:text-yellow xl:text-sm py-1"
+                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-sm py-1 whitespace-nowrap"
                       >
                         {link.label}
                       </Link>
@@ -241,7 +241,7 @@ export default function Navbar() {
                       <Link
                         href="/blog"
                         onClick={() => setBlogOpen(false)}
-                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.14em] text-white/85 transition-colors duration-200 hover:text-yellow xl:text-sm py-1"
+                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-sm py-1 whitespace-nowrap"
                       >
                         {link.label}
                       </Link>
@@ -295,7 +295,7 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-white/85 transition-colors duration-200 hover:text-yellow xl:text-sm"
+                    className="text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-sm whitespace-nowrap"
                   >
                     {link.label}
                   </Link>
@@ -303,19 +303,19 @@ export default function Navbar() {
               })}
             </div>
 
-            <div className="relative flex shrink-0 items-center gap-3 border-l border-white/10 pl-4 xl:gap-4 xl:pl-6">
+            <div className="relative flex shrink-0 items-center gap-2.5 border-l border-white/10 pl-3 xl:gap-3.5 xl:pl-5">
               {user ? (
                 <>
                   <Link
                     href="/dash"
-                    className="whitespace-nowrap px-3 py-2 text-xs xl:text-[13px] font-black uppercase tracking-[0.14em] text-white transition-colors hover:text-yellow"
+                    className="whitespace-nowrap px-2.5 py-2 text-xs xl:text-[13px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:text-yellow"
                   >
                     Dashboard
                   </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="rounded-lg border-2 border-white/20 px-4 py-2 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] text-white transition-all hover:border-yellow hover:text-yellow"
+                    className="whitespace-nowrap rounded-lg border-2 border-white/25 px-3.5 py-1.5 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.1em] text-white transition-all hover:border-yellow hover:text-yellow"
                   >
                     Sign Out
                   </button>
