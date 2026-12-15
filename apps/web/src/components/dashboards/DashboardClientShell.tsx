@@ -86,6 +86,7 @@ const NavItem = ({
 export default function DashboardClientShell({
   role,
   initialBand,
+  learnerTrack = null,
   viewerName,
   viewerSecondaryLabel,
   viewerAvatarPath,
@@ -95,6 +96,7 @@ export default function DashboardClientShell({
 }: {
   role: string;
   initialBand: LearnerBand;
+  learnerTrack?: string | null;
   viewerName: string;
   viewerSecondaryLabel: string;
   viewerAvatarPath?: string | null;
@@ -374,7 +376,7 @@ export default function DashboardClientShell({
                   active={pathname === `/dash/${effectiveRole}`}
                 />
 
-                {effectiveRole === 'student' ? <StudentSidebarNav initialBand={initialBand} /> : null}
+                {effectiveRole === 'student' ? <StudentSidebarNav initialBand={initialBand} learnerTrack={learnerTrack} /> : null}
                 {effectiveRole === 'tutor' ? <TutorSidebarNav /> : null}
                 {effectiveRole === 'parent' ? <ParentSidebarNav /> : null}
                 {effectiveRole === 'admin' ? <AdminSidebarNav isSuperAdmin={isSuperAdmin} /> : null}

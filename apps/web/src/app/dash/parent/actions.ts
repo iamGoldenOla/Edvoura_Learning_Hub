@@ -6,6 +6,8 @@ import { supabaseAdmin } from '@/utils/supabase/admin';
 export async function addChildAction(payload: {
   fullName: string;
   email?: string;
+  password?: string;
+  avatarPath?: string;
   gradeLevelCode: string;
   schoolName?: string;
   academicGoalNotes?: string;
@@ -41,7 +43,13 @@ export async function addChildAction(payload: {
   const cleanFirst = (payload.fullName || 'USER').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'WARD';
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const childUniqueCode = `EDV-${cleanFirst}-${datePart}-${Math.floor(1000 + Math.random() * 9000)}`;
-  const childTempPassword = `Edv@${Math.random().toString(36).slice(2, 10)}9!`;
+  const childTempPassword =
+    payload.password && payload.password.trim().length >= 6
+      ? payload.password.trim()
+      : `Edv@${Math.random().toString(36).slice(2, 10)}9!`;
+  const safeAvatarPath = payload.avatarPath?.startsWith('/images/avatars/')
+    ? payload.avatarPath
+    : null;
 
   const { data: newUser, error: createError } =
     await supabaseAdmin.auth.admin.createUser({
@@ -52,6 +60,7 @@ export async function addChildAction(payload: {
         role: 'student',
         unique_code: childUniqueCode,
         grade_level_code: payload.gradeLevelCode,
+        ...(safeAvatarPath ? { avatar_path: safeAvatarPath } : {}),
       },
       email_confirm: true,
     });
@@ -67,6 +76,7 @@ export async function addChildAction(payload: {
     id: studentUserId,
     email: childEmail,
     full_name: payload.fullName,
+    ...(safeAvatarPath ? { avatar_path: safeAvatarPath } : {}),
     updated_at: now,
   }, { onConflict: 'id' });
   await supabaseAdmin
@@ -81,6 +91,7 @@ export async function addChildAction(payload: {
     learner_band_id: gradeLevel.band_id,
     school_name: payload.schoolName?.trim() || null,
     academic_goal_notes: payload.academicGoalNotes?.trim() || null,
+    ...(safeAvatarPath ? { avatar_config: { portraitSrc: safeAvatarPath } } : {}),
     created_at: now,
     updated_at: now,
   }, { onConflict: 'user_id' });

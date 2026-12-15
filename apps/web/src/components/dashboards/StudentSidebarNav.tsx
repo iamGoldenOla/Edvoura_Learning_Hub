@@ -297,27 +297,46 @@ function LockedSidebarNav({ initialBand }: { initialBand: LearnerBand }) {
   return <div>{renderSections(pathname, sections)}</div>;
 }
 
-function StudentSidebarNavContent({ initialBand }: { initialBand: LearnerBand }) {
+function StudentSidebarNavContent({
+  initialBand,
+  learnerTrack = null,
+}: {
+  initialBand: LearnerBand;
+  learnerTrack?: string | null;
+}) {
   const { band } = useBand();
   const pathname = usePathname();
   const activeBand = band || initialBand;
   const sections = LOCKED_NAV_BY_BAND[activeBand] ?? LOCKED_NAV_BY_BAND[initialBand] ?? LOCKED_NAV_BY_BAND['7-12'];
+  const isExplorer = activeBand === '1-3';
+  const isAdultLiteracy = learnerTrack === 'adult_literacy';
+
   return (
     <div>
-      <div className="mb-3 px-4 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow/80">
-        <span>LEARN</span> · <span>DO</span> · <span>TRACK</span>
-      </div>
+      {!isExplorer && (
+        <div className="mb-3 px-4 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow/80">
+          <span>LEARN</span> · <span>DO</span> · <span>TRACK</span>
+        </div>
+      )}
       {renderSections(pathname, sections)}
       <div className="mt-5 mx-2 rounded-2xl border-2 border-white/15 bg-white/5 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white/75">
-          <span>Campus Shortcut</span>
+          <span>Campus &amp; VR</span>
           <span className="text-yellow">3D</span>
         </div>
+        {isAdultLiteracy && (
+          <Link
+            href="/dash/student/literacy"
+            className="block w-full rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors"
+          >
+            Literacy Studio (Audio) →
+          </Link>
+        )}
         <Link
-          href="/dash/student/literacy"
-          className="block w-full rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors"
+          href="/dash/student/3d-lab"
+          className="block w-full rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 px-3 py-2 text-xs font-extrabold text-purple-200 transition-colors"
         >
-          Literacy Studio (Audio) →
+          Open 3D &amp; VR Lab →
         </Link>
         <Link
           href="/"
@@ -330,10 +349,16 @@ function StudentSidebarNavContent({ initialBand }: { initialBand: LearnerBand })
   );
 }
 
-export default function StudentSidebarNav({ initialBand }: { initialBand: LearnerBand }) {
+export default function StudentSidebarNav({
+  initialBand,
+  learnerTrack = null,
+}: {
+  initialBand: LearnerBand;
+  learnerTrack?: string | null;
+}) {
   return (
     <SidebarErrorBoundary fallback={<LockedSidebarNav initialBand={initialBand} />}>
-      <StudentSidebarNavContent initialBand={initialBand} />
+      <StudentSidebarNavContent initialBand={initialBand} learnerTrack={learnerTrack} />
     </SidebarErrorBoundary>
   );
 }

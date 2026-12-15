@@ -669,12 +669,6 @@ function SignupPageContent() {
                         Grades 1-3 = Explorer, 4-6 = Builder, 7-12 = Achiever.
                       </p>
                     </div>
-                    <AvatarPickerGrid
-                      selectedSrc={selectedAvatar.src}
-                      onSelect={setSelectedAvatar}
-                      title="Pick Your Classroom Avatar"
-                      subtitle="Your avatar sits at your 3D desk and appears beside your name in peer Pods."
-                    />
                   </div>
                 )}
 
@@ -726,6 +720,27 @@ function SignupPageContent() {
                         );
                       })}
                     </div>
+                  </div>
+                )}
+
+                {(selectedRole === 'student' || selectedRole === 'parent' || selectedRole === 'tutor') && (
+                  <div className="mb-8">
+                    <AvatarPickerGrid
+                      selectedSrc={selectedAvatar.src}
+                      onSelect={setSelectedAvatar}
+                      title={
+                        selectedRole === 'parent'
+                          ? 'Pick Your Parent Portrait Avatar'
+                          : selectedRole === 'tutor'
+                            ? 'Pick Your Faculty Portrait Avatar'
+                            : 'Pick Your Classroom Avatar'
+                      }
+                      subtitle={
+                        selectedRole === 'parent'
+                          ? 'Choose the portrait shown on your Parent Portal (you can update this anytime in Consent & Settings).'
+                          : 'Your avatar sits at your 3D classroom desk and appears beside your name.'
+                      }
+                    />
                   </div>
                 )}
 

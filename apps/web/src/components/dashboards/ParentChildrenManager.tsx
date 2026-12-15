@@ -6,6 +6,7 @@ import { PlusCircle, UserPlus, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { addChildAction, linkExistingChildAction } from '@/app/dash/parent/actions';
+import { EDVOURA_AVATARS } from '@/lib/avatars';
 
 type ParentChild = {
   userId: string;
@@ -28,6 +29,8 @@ const gradeOptions = Array.from({ length: 12 }, (_, index) => {
 type ChildDraft = {
   fullName: string;
   email: string;
+  password: string;
+  avatarPath: string;
   gradeLevelCode: string;
   schoolName: string;
   academicGoalNotes: string;
@@ -38,7 +41,9 @@ type ChildDraft = {
 const createChildDraft = (isPrimaryGuardian: boolean): ChildDraft => ({
   fullName: '',
   email: '',
-  gradeLevelCode: 'grade_7',
+  password: '',
+  avatarPath: EDVOURA_AVATARS[1].src,
+  gradeLevelCode: 'grade_1',
   schoolName: '',
   academicGoalNotes: '',
   relationship: 'guardian',
@@ -83,6 +88,8 @@ export default function ParentChildrenManager({ initialChildren }: { initialChil
         .map((child) => ({
           fullName: child.fullName.trim(),
           email: child.email.trim() || undefined,
+          password: child.password.trim() || undefined,
+          avatarPath: child.avatarPath,
           gradeLevelCode: child.gradeLevelCode,
           schoolName: child.schoolName.trim() || undefined,
           academicGoalNotes: child.academicGoalNotes.trim() || undefined,
@@ -221,6 +228,50 @@ export default function ParentChildrenManager({ initialChildren }: { initialChil
                   }
                   className="w-full rounded-xl border-[3px] border-dark bg-white px-4 py-3 text-sm font-bold text-dark outline-none focus:border-emerald-400"
                 />
+                <input
+                  type="password"
+                  aria-label="Child login password (min 6 characters)"
+                  placeholder="Initial child password (min 6 chars, optional)"
+                  value={child.password}
+                  onChange={(event) =>
+                    setChildrenDrafts((previous) =>
+                      previous.map((entry, entryIndex) =>
+                        entryIndex === index ? { ...entry, password: event.target.value } : entry,
+                      ),
+                    )
+                  }
+                  className="w-full rounded-xl border-[3px] border-dark bg-white px-4 py-3 text-sm font-bold text-dark outline-none focus:border-emerald-400"
+                />
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-dark/60 mb-1.5">
+                    Pick Child Classroom Avatar
+                  </p>
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {EDVOURA_AVATARS.map((av) => {
+                      const active = child.avatarPath === av.src;
+                      return (
+                        <button
+                          key={av.id}
+                          type="button"
+                          onClick={() =>
+                            setChildrenDrafts((previous) =>
+                              previous.map((entry, entryIndex) =>
+                                entryIndex === index ? { ...entry, avatarPath: av.src } : entry,
+                              ),
+                            )
+                          }
+                          title={av.label}
+                          className={`aspect-square rounded-xl overflow-hidden border-2 ${
+                            active ? 'border-dark ring-2 ring-yellow scale-105' : 'border-dark/20 opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={av.src} alt={av.label} className="w-full h-full object-cover object-top" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <select
                   value={child.gradeLevelCode}
                   onChange={(event) =>

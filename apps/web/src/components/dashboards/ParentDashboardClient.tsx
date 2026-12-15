@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Sparkles,
   Brain,
+  Glasses,
 } from 'lucide-react';
 
 import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
@@ -815,15 +816,25 @@ export default function ParentDashboardClient({
             <Settings className="h-6 w-6 text-dark" />
             <h2 className="text-2xl font-black text-dark tracking-tight">Consent &amp; Settings</h2>
           </div>
-          <div className="p-6 sm:p-8">
-            <p className="text-sm font-bold text-dark/70 mb-6">
-              Keep account preferences, alerts, and child access controls up to date.
+          <div className="p-6 sm:p-8 space-y-3">
+            <p className="text-sm font-bold text-dark/70 mb-4">
+              Keep account preferences, alerts, avatar, and child access controls up to date.
             </p>
             <Link
               href="/dash/profile"
               className="bg-white border-[3px] border-dark text-slate-950 font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-6 py-4 h-auto w-full flex justify-between items-center"
             >
               <span>Manage Consent &amp; Guardian Controls</span>
+              <ArrowRight className="h-5 w-5 text-slate-950" />
+            </Link>
+            <Link
+              href="/anatomy-lab"
+              className="bg-purple-100 border-[3px] border-dark text-slate-950 font-black rounded-xl shadow-[4px_4px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-6 py-3.5 h-auto w-full flex justify-between items-center"
+            >
+              <span className="inline-flex items-center gap-2 text-xs sm:text-sm">
+                <Glasses className="h-4 w-4 text-purple-800" />
+                Explore Interactive 3D &amp; VR STEM Discovery Lab
+              </span>
               <ArrowRight className="h-5 w-5 text-slate-950" />
             </Link>
           </div>
@@ -836,11 +847,15 @@ export default function ParentDashboardClient({
           gradeLevel={activeChild.gradeLevelName}
           averageScore={formatPercent(activeSummary?.averageScore ?? null)}
           attendanceRate={formatPercent(activeSummary?.attendanceRate ?? null)}
-          subjectBreakdown={[
-            { subject: 'Mathematics', score: 88, feedback: 'Demonstrates outstanding problem solving abilities.' },
-            { subject: 'English Language', score: 92, feedback: 'Mastered comprehension and vocabulary.' },
-            { subject: 'Basic Science & Tech', score: 75, feedback: 'Good participation; extra practice recommended.' },
-          ]}
+          subjectBreakdown={
+            activeSummary?.aiPracticeScores && activeSummary.aiPracticeScores.length > 0
+              ? activeSummary.aiPracticeScores.map((s) => ({
+                  subject: `${s.subject_name} (${s.topic})`,
+                  score: s.total_questions > 0 ? Math.round((s.score / s.total_questions) * 100) : s.score,
+                  feedback: `Completed practice quiz (${s.score}/${s.total_questions}).`,
+                }))
+              : []
+          }
           onClose={() => setShowReportCardModal(false)}
         />
       ) : null}

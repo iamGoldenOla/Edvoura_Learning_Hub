@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Compass, Cog, Network, BookOpen, CheckCircle2, Clock3, Target, TrendingUp, Video, Sparkles, PlayCircle, Star, Flame, ArrowRight, Gamepad2, FileText, Zap, BookMarked, Tv, Folder, CircleDot, Globe, Award, UserCheck, Glasses, Users } from 'lucide-react';
+import { Compass, Cog, Network, BookOpen, CheckCircle2, Clock3, Target, TrendingUp, Video, Sparkles, PlayCircle, Star, Flame, ArrowRight, Gamepad2, FileText, Zap, BookMarked, Tv, Folder, CircleDot, Globe, Award, UserCheck, Glasses, Users, Upload, Volume2 } from 'lucide-react';
+import { getGradeTheme } from '@/lib/school/gradeTheme';
+import { speakGuidanceText } from '@/lib/voice/speak';
 
 import { useBand } from './BandContext';
 import DashboardFeedWidget from './DashboardFeedWidget';
@@ -143,11 +145,15 @@ export default function StudentBandClientWrapper({
     dashboard.skillPoints ?? dashboard.stats.completedAssignments * 50 + 50
   );
 
+  const [showMoreExplorer, setShowMoreExplorer] = useState(false);
+
+  const gradeTheme = getGradeTheme(dashboard.profile.gradeLevelCode);
+  const backpackGradeSlug = `grade-${gradeTheme.gradeNumber}`;
   const totalTasks = Math.max(1, dashboard.stats.pendingAssignments + dashboard.stats.completedAssignments);
   const doneTasks = dashboard.stats.completedAssignments;
   const podProgressPercent = Math.round((doneTasks / totalTasks) * 100);
   const podId = dashboard.activePod?.id || `grade-${dashboard.profile.gradeLevelCode}`;
-  const podName = dashboard.activePod?.name || `${dashboard.profile.gradeLevelName} Pod`;
+  const podName = dashboard.activePod?.name || gradeTheme.podDefaultName;
   const firstName = dashboard.firstName || dashboard.profile.fullName?.split(' ')[0] || 'Scholar';
 
   const renderBandDashboard = () => {
@@ -167,29 +173,78 @@ export default function StudentBandClientWrapper({
           dateOfBirth={dashboard.profile.dateOfBirth}
         />
 
-        <header className="bg-white border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[40px] p-5 sm:p-8 md:p-12 shadow-[6px_6px_0px_#060E1C] sm:shadow-[12px_12px_0px_#060E1C] flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 w-full min-w-0">
-          <div className="text-center md:text-left min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h1 className="text-3xl sm:text-4xl md:text-6xl font-heading font-black text-dark tracking-tight leading-none break-words">
-                Hi, {dashboard.profile.fullName?.split(' ')[0] || 'Explorer'}! 👋
-              </h1>
+        {/* Unique Grade 1, 2, or 3 Explorer House Header (Calm & Audio-Assisted for Ages 6-8) */}
+        <header className={`bg-gradient-to-br ${gradeTheme.bannerGradient} text-white border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[36px] p-5 sm:p-8 shadow-[6px_6px_0px_#060E1C] flex flex-col md:flex-row items-center justify-between gap-6 w-full min-w-0`}>
+          <div className="text-center md:text-left min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+              <span className="rounded-full bg-white text-dark border-2 border-dark px-3 py-1 text-[11px] font-black uppercase tracking-wider">
+                {gradeTheme.houseName} · {gradeTheme.label}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  speakGuidanceText(
+                    `Hello ${firstName}! Welcome to ${gradeTheme.studioTitle}. Tap Live Class to join your teacher, 3D Lab to explore planets, or Submit Assignment to turn in homework.`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-full bg-navy/90 text-yellow border-2 border-white/30 px-3 py-1 text-xs font-extrabold cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5" /> Read My Screen
+              </button>
               <PWAInstallConnector variant="button" />
             </div>
-            <p className="mt-3 sm:mt-4 text-base sm:text-xl md:text-2xl font-bold text-dark/60 italic break-words">Ready for your magic missions today?</p>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-black tracking-tight leading-none break-words">
+              Hi, {firstName}! 👋
+            </h1>
+            <p className="text-sm sm:text-base font-bold text-white/90 break-words">
+              {gradeTheme.tagline}
+            </p>
+            <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2">
+              <Link
+                href={readOnlyPreview ? '#' : '/dash/student/assignments'}
+                aria-disabled={readOnlyPreview}
+                className={`inline-flex items-center gap-2 rounded-2xl border-[3px] border-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] ${
+                  readOnlyPreview
+                    ? 'bg-white/60 text-dark/60 cursor-not-allowed'
+                    : 'bg-yellow hover:bg-yellow-light text-dark'
+                }`}
+              >
+                <Upload className="w-4 h-4" />
+                {readOnlyPreview
+                  ? 'Submit Assignment (Student Only)'
+                  : `Submit Assignment (${pendingAssignments.length})`}
+              </Link>
+              <Link
+                href="/dash/student/3d-lab"
+                className="inline-flex items-center gap-2 rounded-2xl border-[3px] border-dark bg-white text-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-slate-50"
+              >
+                <Glasses className="w-4 h-4 text-purple-700" />
+                {gradeTheme.vrWorld.label}
+              </Link>
+            </div>
           </div>
+
           <div className="flex gap-3 sm:gap-4 flex-wrap justify-center min-w-0 w-full md:w-auto">
-             <div className="bg-yellow border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[32px] p-4 sm:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] text-center flex-1 md:min-w-[120px]">
-                <Star className="h-6 w-6 sm:h-8 sm:w-8 text-dark mx-auto mb-1 sm:mb-2 fill-current" />
+             <div className="bg-yellow border-[3px] sm:border-[4px] border-dark rounded-[24px] p-4 sm:p-5 shadow-[4px_4px_0px_#060E1C] text-center flex-1 md:min-w-[110px]">
+                <Star className="h-6 w-6 text-dark mx-auto mb-1 fill-current" />
                 <p className="text-2xl sm:text-3xl font-black text-dark">{stars}</p>
-                <p className="text-[9px] font-black uppercase tracking-widest text-dark/50 mt-1">Stars</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-dark/60 mt-1">Stars</p>
              </div>
-             <div className="bg-orange-400 border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[32px] p-4 sm:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[6px_6px_0px_#060E1C] text-center flex-1 md:min-w-[120px]">
-                <Flame className="h-6 w-6 sm:h-8 sm:w-8 text-white mx-auto mb-1 sm:mb-2 fill-current" />
-                <p className="text-2xl sm:text-3xl font-black text-white">{streak}</p>
-                <p className="text-[9px] font-black uppercase tracking-widest text-white/70 mt-1">Streak</p>
+             <div className="bg-white border-[3px] sm:border-[4px] border-dark rounded-[24px] p-4 sm:p-5 shadow-[4px_4px_0px_#060E1C] text-center flex-1 md:min-w-[110px]">
+                <Flame className="h-6 w-6 text-orange-500 mx-auto mb-1 fill-current" />
+                <p className="text-2xl sm:text-3xl font-black text-dark">{streak}</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-dark/60 mt-1">Streak</p>
              </div>
           </div>
         </header>
+
+        {/* 4 Kid-Friendly Hero Big Action Tiles for Grades 1-3 */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <FunCard icon={Video} label="1. Live Class" href="/dash/student/live" color="bg-emerald-300" />
+          <FunCard icon={Glasses} label="2. 3D & VR Lab" href="/dash/student/3d-lab" color="bg-purple-300" />
+          <FunCard icon={Upload} label="3. Submit Assignment" href="/dash/student/assignments" color="bg-yellow" />
+          <FunCard icon={Gamepad2} label="4. Games & Stories" href="/dash/student/games" color="bg-sky-300" />
+        </div>
 
         {/* Daily Learning Goal Progress Bar */}
         <div className="rounded-[24px] border-[3px] border-dark bg-purple-100 p-5 shadow-[6px_6px_0px_#060E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -214,11 +269,25 @@ export default function StudentBandClientWrapper({
           </div>
         </div>
 
-        {/* 🎒 EDVOURA OFFLINE BACKPACK */}
-        <EdvouraOfflineBackpack grade="grade-2" region="NG" />
-
-        {/* 🗺️ VISUAL TOPIC MASTERY HEATMAP & SKILL MATRIX */}
-        <StudentSkillHeatmap />
+        {/* 🎒 EDVOURA OFFLINE BACKPACK & SKILL HEATMAP (Expandable so Grade 1–3 home stays calm) */}
+        <div className="rounded-[24px] border-[3px] border-dark bg-white p-4 shadow-[4px_4px_0px_#060E1C]">
+          <button
+            type="button"
+            onClick={() => setShowMoreExplorer((v) => !v)}
+            className="w-full flex items-center justify-between text-left font-black text-sm text-dark"
+          >
+            <span>🎒 Open {gradeTheme.label} Offline Backpack &amp; Subject Stars</span>
+            <span className="rounded-lg bg-yellow border-2 border-dark px-3 py-1 text-xs">
+              {showMoreExplorer ? 'Hide' : 'Show'}
+            </span>
+          </button>
+          {showMoreExplorer && (
+            <div className="mt-4 space-y-6">
+              <EdvouraOfflineBackpack grade={backpackGradeSlug} region="NG" />
+              <StudentSkillHeatmap />
+            </div>
+          )}
+        </div>
 
         {/* Group School Assembly & Peer Game Rooms Banner */}
         <div className="rounded-[24px] border-[3px] border-dark bg-[#0A1628] text-white p-5 sm:p-6 shadow-[6px_6px_0px_#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -299,12 +368,22 @@ export default function StudentBandClientWrapper({
                        </div>
                        <p className="text-[10px] font-black uppercase text-dark/30 tracking-widest mb-1">{hw.subjectName}</p>
                        <h3 className="text-lg sm:text-2xl font-black text-dark mb-4 sm:mb-6 flex-1 break-words">{hw.title}</h3>
-                       <Link 
-                         href={targetHref}
-                         className="w-full py-3 sm:py-4 bg-yellow hover:bg-yellow-light text-dark border-[3px] border-dark rounded-2xl font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_#060E1C] text-center block transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
-                       >
-                         Start Now!
-                       </Link>
+                       <div className="flex flex-wrap gap-2 mt-auto">
+                         <Link 
+                           href={targetHref}
+                           className="flex-1 py-3 bg-yellow hover:bg-yellow-light text-dark border-[3px] border-dark rounded-2xl font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_#060E1C] text-center block transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                         >
+                           Start Now!
+                         </Link>
+                         {!readOnlyPreview && (
+                           <Link
+                             href="/dash/student/assignments"
+                             className="flex-1 py-3 bg-emerald-400 hover:bg-emerald-300 text-dark border-[3px] border-dark rounded-2xl font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_#060E1C] text-center block transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                           >
+                             Submit Work
+                           </Link>
+                         )}
+                       </div>
                     </div>
                   );
                 })}
@@ -524,17 +603,50 @@ export default function StudentBandClientWrapper({
       />
 
       <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[28px] bg-white shadow-[6px_6px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
-        <div className="p-4 sm:p-5 md:p-8 border-b-[3px] sm:border-b-[4px] border-dark bg-yellow/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className={`p-4 sm:p-6 md:p-8 border-b-[3px] sm:border-b-[4px] border-dark bg-gradient-to-r ${gradeTheme.bannerGradient} text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4`}>
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-dark/60 mb-2">{copy.label}</p>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.92] text-dark break-words">
-              Hello, {dashboard.profile.fullName ?? 'Student'}
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="rounded-full bg-white text-dark border-2 border-dark px-3 py-0.5 text-[10px] font-black uppercase tracking-widest">
+                {gradeTheme.houseName} · {gradeTheme.label}
+              </span>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/85">
+                {copy.label}
+              </span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.95] break-words">
+              {gradeTheme.studioTitle}
             </h1>
-            <p className="mt-4 text-sm md:text-base font-bold text-dark/70 max-w-xl">
-              {copy.subtitle}
+            <p className="mt-2.5 text-sm md:text-base font-bold text-white/90 max-w-2xl">
+              {gradeTheme.tagline}
             </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {gradeTheme.focusPillars.map((pillar) => (
+                <span key={pillar} className="rounded-lg bg-white/15 border border-white/25 px-2.5 py-1 text-[11px] font-extrabold">
+                  ✦ {pillar}
+                </span>
+              ))}
+            </div>
           </div>
-          <PWAInstallConnector variant="button" />
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              href={readOnlyPreview ? '#' : '/dash/student/assignments'}
+              aria-disabled={readOnlyPreview}
+              className={`inline-flex items-center gap-2 rounded-xl border-[3px] border-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] ${
+                readOnlyPreview ? 'bg-white/60 text-dark/60 cursor-not-allowed' : 'bg-yellow hover:bg-yellow-light text-dark'
+              }`}
+            >
+              <Upload className="w-4 h-4" />
+              {readOnlyPreview ? 'Submit Assignment (View-Only)' : `Submit Assignment (${dashboard.stats.pendingAssignments})`}
+            </Link>
+            <Link
+              href="/dash/student/3d-lab"
+              className="inline-flex items-center gap-2 rounded-xl border-[3px] border-dark bg-white text-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-slate-50"
+            >
+              <Glasses className="w-4 h-4 text-purple-700" />
+              {gradeTheme.vrWorld.label}
+            </Link>
+            <PWAInstallConnector variant="button" />
+          </div>
         </div>
         
         <div className="p-4 sm:p-8 bg-off-white grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -546,7 +658,7 @@ export default function StudentBandClientWrapper({
       </div>
 
       {/* 🎒 EDVOURA OFFLINE BACKPACK */}
-      <EdvouraOfflineBackpack grade={band === '4-6' ? 'grade-4' : 'grade-8'} region="NG" />
+      <EdvouraOfflineBackpack grade={backpackGradeSlug} region="NG" />
 
       {/* Group School Assembly & Peer Game Rooms Banner */}
       <div className="rounded-[24px] border-[3px] border-dark bg-[#0A1628] text-white p-5 sm:p-6 shadow-[6px_6px_0px_#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -647,10 +759,15 @@ export default function StudentBandClientWrapper({
                     <div className="mt-6 rounded-xl border-[3px] border-dark bg-white p-4 shadow-[inset_2px_2px_0px_rgba(0,0,0,0.05)]">
                       <p className="text-xs font-black uppercase tracking-widest text-dark/60">Assignment Work</p>
                       <Link
-                        href="/dash/student/assignments"
-                        className="mt-3 inline-flex items-center gap-2 rounded-xl border-[2px] border-dark bg-yellow hover:bg-yellow/90 px-4 py-2 text-xs font-black uppercase tracking-wider text-dark shadow-[2px_2px_0px_#060E1C] active:scale-95 transition-all"
+                        href={readOnlyPreview ? '#' : '/dash/student/assignments'}
+                        aria-disabled={readOnlyPreview}
+                        className={`mt-3 inline-flex items-center gap-2 rounded-xl border-[2px] border-dark px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_#060E1C] transition-all ${
+                          readOnlyPreview
+                            ? 'bg-slate-100 text-dark/50 cursor-not-allowed'
+                            : 'bg-yellow hover:bg-yellow/90 text-dark active:scale-95'
+                        }`}
                       >
-                        <span>Open & Submit in Workspace</span>
+                        <span>{readOnlyPreview ? 'Student Submission Only' : 'Submit Assignment'}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -990,116 +1107,122 @@ export default function StudentBandClientWrapper({
   return (
     <div className="space-y-6 w-full min-w-0">
       <ClassroomDoorReveal
-        gradeLabel={dashboard.profile.gradeLevelName || 'Edvoura Grade Classroom'}
+        gradeLabel={gradeTheme.studioTitle}
       />
 
-      {/* Webbo3-Inspired Dual-Mode Student Bar */}
-      <section className="rounded-2xl border-[3px] border-dark bg-white px-4 py-3 shadow-[5px_5px_0px_#060E1C] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Switch dashboard mode"
-            className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200"
-          >
-            <button
-              type="button"
-              onClick={() => setLearningMode('1on1')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                learningMode === '1on1'
-                  ? 'bg-navy text-yellow shadow-sm'
-                  : 'text-slate-600 hover:text-navy'
-              }`}
-            >
-              1-on-1 Personal
-            </button>
-            <button
-              type="button"
-              onClick={() => setLearningMode('pod')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                learningMode === 'pod'
-                  ? 'bg-navy text-yellow shadow-sm'
-                  : 'text-slate-600 hover:text-navy'
-              }`}
-            >
-              Pod &amp; Assembly
-            </button>
-          </div>
+      {/* Grades 4-12 get the Webbo3 Dual-Mode Classroom Studio at top; Grades 1-3 stay calm in Explorer Mode */}
+      {band !== '1-3' && (
+        <>
+          <section className="rounded-2xl border-[3px] border-dark bg-white px-4 py-3 shadow-[5px_5px_0px_#060E1C] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label="Switch dashboard mode"
+                className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLearningMode('1on1')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                    learningMode === '1on1'
+                      ? 'bg-navy text-yellow shadow-sm'
+                      : 'text-slate-600 hover:text-navy'
+                  }`}
+                >
+                  1-on-1 Personal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLearningMode('pod')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                    learningMode === 'pod'
+                      ? 'bg-navy text-yellow shadow-sm'
+                      : 'text-slate-600 hover:text-navy'
+                  }`}
+                >
+                  Pod &amp; Assembly
+                </button>
+              </div>
 
-          <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-3 py-1 text-[11px] font-extrabold text-amber-950">
-            ⚡ {liveSkillPoints.toLocaleString()} SP · 🔥 {dashboard.dailyStreak ?? 1}d streak
-          </span>
-        </div>
+              <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-3 py-1 text-[11px] font-extrabold text-amber-950">
+                ⚡ {liveSkillPoints.toLocaleString()} SP · 🔥 {dashboard.dailyStreak ?? 1}d streak
+              </span>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-          <Link href="/dash/student/planner" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
-            Calendar
-          </Link>
-          <Link href="/dash/student/notes" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
-            Notes
-          </Link>
-          <Link href="/dash/student/badges" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
-            SP &amp; Badges
-          </Link>
-          <Link href="/dash/student/assembly" className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100">
-            Assembly Hall
-          </Link>
-          {dashboard.learnerTrack === 'adult_literacy' && (
-            <Link href="/dash/student/literacy" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">
-              Literacy Audio Studio →
-            </Link>
-          )}
-        </div>
-      </section>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+              <Link href="/dash/student/3d-lab" className="px-3 py-1.5 rounded-lg bg-purple-100 text-purple-950 border border-purple-200 hover:bg-purple-200 font-extrabold">
+                3D &amp; VR Lab
+              </Link>
+              <Link href="/dash/student/assignments" className="px-3 py-1.5 rounded-lg bg-yellow text-dark border border-dark font-extrabold">
+                Submit Assignment
+              </Link>
+              <Link href="/dash/student/planner" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+                Calendar
+              </Link>
+              <Link href="/dash/student/notes" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+                Notes
+              </Link>
+              <Link href="/dash/student/assembly" className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100">
+                Assembly Hall
+              </Link>
+              {dashboard.learnerTrack === 'adult_literacy' && (
+                <Link href="/dash/student/literacy" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">
+                  Literacy Audio Studio →
+                </Link>
+              )}
+            </div>
+          </section>
 
-      {/* Split Workspace: Center Interactive 3D/2D Pod Room + Right Corkboard Notice Board */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        <div className="xl:col-span-8 min-w-0">
-          <PodClassroom3D
-            podId={podId}
-            podName={podName}
-            gradeLabel={`${dashboard.profile.gradeLevelName} · ${copy.label}`}
-            studentUserId={dashboard.profile.userId}
-            studentName={firstName}
-            studentAvatarSrc={
-              ((dashboard.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc ||
-                (dashboard.profile.avatarPath?.startsWith('/') ? dashboard.profile.avatarPath : undefined))
-            }
-            progressPercent={podProgressPercent}
-            pendingTasks={dashboard.stats.pendingAssignments}
-            completedTasks={doneTasks}
-            skillPoints={liveSkillPoints}
-            mode={learningMode}
-            members={
-              (dashboard.podMembers ?? []).map((m) => ({
-                userId: m.userId,
-                fullName: m.fullName,
-                pointsContributed: m.pointsContributed,
-                shirtColor: m.avatarConfig?.shirtColor,
-                hairColor: m.avatarConfig?.hairColor,
-                portraitSrc: (m.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc,
-              }))
-            }
-            topLeaderboardPod={dashboard.podLeaderboard?.[0] ?? null}
-            onSkillPointsChange={readOnlyPreview ? undefined : setLiveSkillPoints}
-            readOnly={readOnlyPreview}
-          />
-        </div>
+          <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+            <div className="xl:col-span-8 min-w-0">
+              <PodClassroom3D
+                podId={podId}
+                podName={podName}
+                gradeLabel={gradeTheme.studioTitle}
+                studentUserId={dashboard.profile.userId}
+                studentName={firstName}
+                studentAvatarSrc={
+                  ((dashboard.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc ||
+                    (dashboard.profile.avatarPath?.startsWith('/') ? dashboard.profile.avatarPath : undefined))
+                }
+                progressPercent={podProgressPercent}
+                pendingTasks={dashboard.stats.pendingAssignments}
+                completedTasks={doneTasks}
+                skillPoints={liveSkillPoints}
+                mode={learningMode}
+                members={
+                  (dashboard.podMembers ?? []).map((m) => ({
+                    userId: m.userId,
+                    fullName: m.fullName,
+                    pointsContributed: m.pointsContributed,
+                    shirtColor: m.avatarConfig?.shirtColor,
+                    hairColor: m.avatarConfig?.hairColor,
+                    portraitSrc: (m.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc,
+                  }))
+                }
+                topLeaderboardPod={dashboard.podLeaderboard?.[0] ?? null}
+                onSkillPointsChange={readOnlyPreview ? undefined : setLiveSkillPoints}
+                readOnly={readOnlyPreview}
+              />
+            </div>
 
-        <div className="xl:col-span-4 min-w-0">
-          <NoticeBoardCarousel
-            nextLessonTitle={nextLesson?.title || `${dashboard.profile.gradeLevelName} Live Studio`}
-            nextLessonSubject={nextLesson?.subjectName || 'Core Subjects & AI Lab'}
-            nextLessonTutor={nextLesson?.tutorName || 'Edvoura Faculty'}
-            nextLessonId={nextLesson?.id}
-            pendingTaskCount={dashboard.stats.pendingAssignments}
-            activePodName={podName}
-            skillPoints={liveSkillPoints}
-            podLeaderboard={dashboard.podLeaderboard ?? []}
-          />
-        </div>
-      </section>
+            <div className="xl:col-span-4 min-w-0">
+              <NoticeBoardCarousel
+                nextLessonTitle={nextLesson?.title || `${dashboard.profile.gradeLevelName} Live Studio`}
+                nextLessonSubject={nextLesson?.subjectName || 'Core Subjects & AI Lab'}
+                nextLessonTutor={nextLesson?.tutorName || 'Edvoura Faculty'}
+                nextLessonId={nextLesson?.id}
+                pendingTaskCount={dashboard.stats.pendingAssignments}
+                activePodName={podName}
+                skillPoints={liveSkillPoints}
+                podLeaderboard={dashboard.podLeaderboard ?? []}
+              />
+            </div>
+          </section>
+        </>
+      )}
 
-      {/* Preserved Full Band Workspace & All Learning Panels Underneath */}
+      {/* Grade-Personalized Dashboard Workspace */}
       {renderBandDashboard()}
     </div>
   );

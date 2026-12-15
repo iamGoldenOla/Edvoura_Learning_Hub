@@ -95,10 +95,43 @@ export function getAvatarOptionBySrcOrId(value?: string | null): EdvouraAvatarOp
   return EDVOURA_AVATARS.find((item) => item.id === value || item.src === value) ?? null;
 }
 
+const MALE_DEFAULT_AVATARS = [
+  EDVOURA_AVATARS[5], // Kola (Tech Scholar)
+  EDVOURA_AVATARS[2], // Daniel (Glasses)
+  EDVOURA_AVATARS[3], // Tomiwa
+  EDVOURA_AVATARS[4], // Leo
+];
+
+const FEMALE_DEFAULT_AVATARS = [
+  EDVOURA_AVATARS[0], // Tutor Edina
+  EDVOURA_AVATARS[1], // Zara
+  EDVOURA_AVATARS[6], // Amara
+  EDVOURA_AVATARS[7], // Chidinma
+  EDVOURA_AVATARS[8], // Adanna
+  EDVOURA_AVATARS[9], // Maya
+  EDVOURA_AVATARS[10], // Ngozi
+];
+
+const COMMON_MALE_NAMES = new Set([
+  'adewale', 'james', 'john', 'david', 'samuel', 'daniel', 'danielz', 'peter', 'paul', 'tunde',
+  'kola', 'leo', 'tomiwa', 'joseph', 'emmanuel', 'michael', 'matthew', 'joshua', 'caleb', 'ibrahim',
+  'musa', 'yusuf', 'chinedu', 'uche', 'seun', 'femi', 'gbenga', 'bamidele', 'jedidiah', 'richard',
+  'omoniyi', 'ahmed', 'mohammed', 'adam', 'benjamin', 'ethan', 'noah', 'liam', 'oliver',
+]);
+
 export function getDefaultAvatar(role: string, name?: string | null): EdvouraAvatarOption {
   const clean = (name || 'Edvoura').trim();
+  const tokens = clean.toLowerCase().split(/\s+/);
   const hash = clean.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  if (role === 'tutor') return EDVOURA_AVATARS[hash % 2 === 0 ? 0 : 5];
-  if (role === 'parent') return EDVOURA_AVATARS[8 + (hash % 3)];
-  return EDVOURA_AVATARS[1 + (hash % (EDVOURA_AVATARS.length - 1))];
+  const looksMale = tokens.some((t) => COMMON_MALE_NAMES.has(t));
+
+  if (role === 'tutor') {
+    return looksMale ? MALE_DEFAULT_AVATARS[0] : TUTOR_EDINA_AVATAR;
+  }
+  if (role === 'parent') {
+    if (looksMale) return MALE_DEFAULT_AVATARS[hash % MALE_DEFAULT_AVATARS.length];
+    return EDVOURA_AVATARS[hash % EDVOURA_AVATARS.length];
+  }
+  if (looksMale) return MALE_DEFAULT_AVATARS[hash % MALE_DEFAULT_AVATARS.length];
+  return FEMALE_DEFAULT_AVATARS[hash % FEMALE_DEFAULT_AVATARS.length];
 }
