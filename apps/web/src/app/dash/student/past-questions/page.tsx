@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getStudentDashboardData, requireAppViewer } from '@/lib/app-context';
+import { getStudentDashboardData, gradeBandCodeToUiBand, requireAppViewer } from '@/lib/app-context';
+import { GradeAccessRestricted } from '@/components/dashboards/GradeAccessRestricted';
 
 const formatPercent = (value: string | null) => {
   const numeric = Number.parseFloat(value ?? '0');
@@ -26,6 +27,17 @@ export default async function PastQuestionsPage() {
           Back to Dashboard
         </Link>
       </div>
+    );
+  }
+
+  const uiBand = gradeBandCodeToUiBand(viewer.currentUser.learnerProfile?.gradeBandCode ?? dashboard.profile.gradeBandCode ?? null);
+  if (viewer.currentUser.primaryRole === 'student' && uiBand !== '7-12' && dashboard.learnerTrack !== 'exam_pod') {
+    return (
+      <GradeAccessRestricted
+        title="Past Questions Restricted"
+        message="WAEC, NECO, JAMB, and IGCSE Past Questions are unlocked for Grades 7–12 and Exam Prep learners only."
+        enrolledGradeName={dashboard.profile.gradeLevelName}
+      />
     );
   }
 

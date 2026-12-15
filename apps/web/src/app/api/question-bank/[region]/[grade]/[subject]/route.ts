@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAppViewer } from '@/lib/app-context';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export async function GET(
@@ -13,6 +14,18 @@ export async function GET(
     const decodedSubject = decodeURIComponent(subject);
     const decodedRegion = decodeURIComponent(region).toUpperCase();
     const decodedGrade = decodeURIComponent(grade);
+
+    const viewer = await getAppViewer().catch(() => null);
+    if (viewer?.currentUser.primaryRole === 'student' && viewer.currentUser.learnerProfile?.gradeLevelCode) {
+      const enrolledNum = viewer.currentUser.learnerProfile.gradeLevelCode.match(/\d+/)?.[0];
+      const requestedNum = decodedGrade.match(/\d+/)?.[0];
+      if (enrolledNum && requestedNum && enrolledNum !== requestedNum) {
+        return NextResponse.json(
+          { error: `Grade isolation active: Grade ${enrolledNum} learners cannot fetch Grade ${requestedNum} question banks.` },
+          { status: 403 },
+        );
+      }
+    }
 
     // Parse exact individual grade level and broad grade band
     const lowerGrade = decodedGrade.toLowerCase().replace(/[^w]/g, '');

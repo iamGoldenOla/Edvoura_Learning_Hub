@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Compass, Cog, Network, BookOpen, CheckCircle2, Clock3, Target, TrendingUp, Video, Sparkles, PlayCircle, Star, Flame, ArrowRight, Gamepad2, FileText, Zap, BookMarked, Tv, Folder, CircleDot, Globe, Award, UserCheck, Glasses, Users, Upload, Volume2 } from 'lucide-react';
-import { getGradeTheme } from '@/lib/school/gradeTheme';
+import { getGradeBand, getGradeTheme } from '@/lib/school/gradeTheme';
 import { speakGuidanceText } from '@/lib/voice/speak';
 
 import { useBand } from './BandContext';
@@ -100,7 +100,8 @@ export default function StudentBandClientWrapper({
   classFormat?: ClassFormatPreference;
   readOnlyPreview?: boolean;
 }) {
-  const { band } = useBand();
+  const { band: previewBand } = useBand();
+  const band = readOnlyPreview ? previewBand : getGradeBand(dashboard.profile.gradeLevelCode);
   const copy = bandCopy[band];
   const classFormatMeta = getClassFormatMeta(classFormat);
 

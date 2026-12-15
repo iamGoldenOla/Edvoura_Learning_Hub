@@ -72,7 +72,7 @@ export async function saveTutorProfileAction(form: {
 export async function saveStudentProfileAction(form: {
   fullName: string;
   dateOfBirth?: string;
-  gradeLevelCode: string;
+  gradeLevelCode?: string;
   schoolName?: string;
   academicGoalNotes?: string;
   timezone?: string;
@@ -81,13 +81,36 @@ export async function saveStudentProfileAction(form: {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
-  const { data: gradeLevel } = await supabase
-    .from('grade_levels')
-    .select('id, band_id')
-    .eq('code', form.gradeLevelCode)
-    .single();
+  const [{ data: existingProfile }, { data: roleRows }] = await Promise.all([
+    supabase
+      .from('student_profiles')
+      .select('grade_level_id, learner_band_id')
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id),
+  ]);
 
-  if (!gradeLevel) throw new Error('Invalid grade level');
+  const roles = (roleRows ?? []).map((r) => r.role);
+  const canAdjustGrade = roles.includes('admin') || roles.includes('super_admin');
+
+  let nextGradeLevelId = existingProfile?.grade_level_id ?? null;
+  let nextBandId = existingProfile?.learner_band_id ?? null;
+
+  if (!existingProfile || canAdjustGrade) {
+    const requestedCode = form.gradeLevelCode || 'grade_1';
+    const { data: gradeLevel } = await supabase
+      .from('grade_levels')
+      .select('id, band_id')
+      .eq('code', requestedCode)
+      .single();
+
+    if (!gradeLevel) throw new Error('Invalid grade level');
+    nextGradeLevelId = gradeLevel.id;
+    nextBandId = gradeLevel.band_id;
+  }
 
   const now = new Date().toISOString();
 
@@ -101,8 +124,8 @@ export async function saveStudentProfileAction(form: {
 
   const { error } = await supabase.from('student_profiles').upsert({
     user_id: user.id,
-    grade_level_id: gradeLevel.id,
-    learner_band_id: gradeLevel.band_id,
+    grade_level_id: nextGradeLevelId,
+    learner_band_id: nextBandId,
     school_name: form.schoolName?.trim() || null,
     academic_goal_notes: form.academicGoalNotes?.trim() || null,
     updated_at: now,

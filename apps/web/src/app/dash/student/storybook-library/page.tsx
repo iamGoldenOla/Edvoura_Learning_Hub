@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useBand } from '@/components/dashboards/BandContext';
 import { BookOpen, Library, Star, X } from 'lucide-react';
 
 interface Storybook {
@@ -21,9 +22,10 @@ interface Progress {
 }
 
 export default function StudentLibraryPage() {
+  const { band } = useBand();
   const [books, setBooks] = useState<Storybook[]>([]);
   const [progress, setProgress] = useState<Record<string, Progress>>({});
-  const [gradeBand, setGradeBand] = useState<string>('1-3');
+  const gradeBand = band || '1-3';
   const [language, setLanguage] = useState<string>('all');
   const [selectedBook, setSelectedBook] = useState<Storybook | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -107,24 +109,11 @@ export default function StudentLibraryPage() {
       </div>
 
       <div className="flex flex-col md:flex-row gap-6 mb-8 items-center justify-between bg-white rounded-[24px] border-[4px] border-dark p-4 shadow-[8px_8px_0px_#060E1C]">
-        <div className="flex gap-2 bg-gray-100 p-2 rounded-xl border-2 border-dark">
-          {[
-            { id: '1-3', label: 'Explorer (1-3)' },
-            { id: '4-6', label: 'Builder (4-6)' },
-            { id: '7-12', label: 'Achiever (7-12)' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setGradeBand(tab.id)}
-              className={`px-4 py-2 font-bold rounded-lg border-2 transition-all ${
-                gradeBand === tab.id
-                  ? 'bg-secondary text-dark border-dark shadow-[2px_2px_0px_#060E1C]'
-                  : 'bg-transparent border-transparent text-gray-500 hover:text-dark'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 bg-gray-100 px-4 py-2 rounded-xl border-2 border-dark">
+          <span className="text-xs font-black uppercase tracking-wider text-dark/60">Assigned Band:</span>
+          <span className="px-3 py-1 font-black rounded-lg border-2 border-dark bg-secondary text-dark shadow-[2px_2px_0px_#060E1C] text-xs uppercase">
+            {gradeBand === '1-3' ? 'Explorer (Grades 1-3)' : gradeBand === '4-6' ? 'Builder (Grades 4-6)' : 'Achiever (Grades 7-12)'}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">

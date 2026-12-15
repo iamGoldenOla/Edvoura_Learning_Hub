@@ -474,14 +474,18 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
       </div>
       <div className="p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
         <div className="grid gap-4 sm:gap-6 md:grid-cols-2 min-w-0">
-          <label className="block space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-dark/70">Grade Level Code</span>
-            <input
-              value={studentForm.gradeLevelCode}
-              onChange={(event) => setStudentForm((prev) => ({ ...prev, gradeLevelCode: event.target.value }))}
-              className="w-full rounded-xl border-[3px] border-dark bg-white px-4 py-3 text-sm font-bold text-dark outline-none focus:border-yellow"
-            />
-          </label>
+          <div className="block space-y-2">
+            <span className="text-[10px] font-black uppercase tracking-widest text-dark/70">Enrolled Class (Locked)</span>
+            <div className="w-full rounded-xl border-[3px] border-dark bg-slate-100 px-4 py-3 text-sm font-black text-dark flex items-center justify-between gap-2">
+              <span>{props.viewer.learnerProfile?.gradeLevelName || studentForm.gradeLevelCode}</span>
+              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-300">
+                Grade Locked
+              </span>
+            </div>
+            <p className="text-[11px] font-semibold text-dark/55">
+              Only a Parent or Edvoura Admin can change grade placement.
+            </p>
+          </div>
           <label className="block space-y-2">
             <span className="text-[10px] font-black uppercase tracking-widest text-dark/70">Timezone</span>
             <select

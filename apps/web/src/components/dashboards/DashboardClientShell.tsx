@@ -318,7 +318,7 @@ export default function DashboardClientShell({
   }, [pathname]);
 
   return (
-    <BandProvider initialBand={initialBand}>
+    <BandProvider initialBand={initialBand} canSwitchBand={role !== 'student'}>
       <DashboardToastViewport />
       <DashboardQueryActionBridge />
       <div className="flex min-h-screen bg-off-white text-dark overflow-x-hidden">

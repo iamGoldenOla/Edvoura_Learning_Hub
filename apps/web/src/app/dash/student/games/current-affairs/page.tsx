@@ -169,11 +169,7 @@ const SPHERES = [
 
 export default function CurrentAffairsGame() {
   const { band } = useBand();
-  const [gradeBand, setGradeBand] = useState<'1-3' | '4-6' | '7-12'>(band || '4-6');
-
-  useEffect(() => {
-    if (band) setGradeBand(band);
-  }, [band]);
+  const gradeBand: '1-3' | '4-6' | '7-12' = band || '4-6';
 
   const [selectedContinent, setSelectedContinent] = useState('All');
   const [selectedSphere, setSelectedSphere] = useState('All');
@@ -355,29 +351,16 @@ export default function CurrentAffairsGame() {
           borderRadius: '16px', padding: '14px', display: 'flex', flexDirection: 'column',
           gap: '12px', boxShadow: '4px 4px 0px #000000', overflowY: 'auto'
         }}>
-          {/* Grade Band Filter */}
+          {/* Grade Band Locked Indicator */}
           <div>
             <div style={{ fontSize: '10px', fontWeight: 950, color: '#fbbf24', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Trophy size={12} /> Grade Tier
+              <Trophy size={12} /> Enrolled Grade Tier
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px' }}>
-              {[
-                { id: '1-3', label: 'Grades 1-3' },
-                { id: '4-6', label: 'Grades 4-6' },
-                { id: '7-12', label: 'Grades 7-12' }
-              ].map(b => (
-                <button
-                  key={b.id}
-                  onClick={() => setGradeBand(b.id as any)}
-                  style={{
-                    padding: '6px 2px', borderRadius: '6px', border: '1.5px solid #000',
-                    background: gradeBand === b.id ? '#0284c7' : '#1e293b',
-                    color: '#ffffff', fontSize: '9px', fontWeight: 900, cursor: 'pointer'
-                  }}
-                >
-                  {b.label}
-                </button>
-              ))}
+            <div style={{
+              padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #000',
+              background: '#0284c7', color: '#ffffff', fontSize: '11px', fontWeight: 900, textAlign: 'center'
+            }}>
+              {gradeBand === '1-3' ? 'Grades 1-3 (Locked)' : gradeBand === '4-6' ? 'Grades 4-6 (Locked)' : 'Grades 7-12 (Locked)'}
             </div>
           </div>
 

@@ -17,24 +17,32 @@ const BandContext = createContext<BandContextValue>({
 
 export function BandProvider({
   initialBand,
+  canSwitchBand = false,
   children,
 }: {
   initialBand: LearnerBand;
+  canSwitchBand?: boolean;
   children: React.ReactNode;
 }) {
   // Use server-provided band for first render to keep SSR/CSR output consistent.
   const [band, setBandState] = useState<LearnerBand>(initialBand);
 
-  // Whenever the band changes, persist it to localStorage
-  const setBand = useCallback((newBand: '1-3' | '4-6' | '7-12') => {
-    setBandState(newBand);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(BAND_STORAGE_KEY, newBand);
-    }
-  }, []);
+  // Only non-student preview roles may switch band views; students stay locked to their enrolled grade band.
+  const setBand = useCallback(
+    (newBand: '1-3' | '4-6' | '7-12') => {
+      if (!canSwitchBand) return;
+      setBandState(newBand);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(BAND_STORAGE_KEY, newBand);
+      }
+    },
+    [canSwitchBand],
+  );
+
+  const activeBand = canSwitchBand ? band : initialBand;
 
   return (
-    <BandContext.Provider value={{ band, setBand }}>
+    <BandContext.Provider value={{ band: activeBand, setBand }}>
       {children}
     </BandContext.Provider>
   );

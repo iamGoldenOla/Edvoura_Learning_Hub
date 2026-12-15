@@ -208,3 +208,10 @@ export function getGradeTheme(gradeLevelCode?: string | null): GradeDashboardThe
   const num = match ? Math.min(12, Math.max(1, parseInt(match[0], 10))) : 1;
   return GRADE_DASHBOARD_THEMES[num] ?? GRADE_DASHBOARD_THEMES[1];
 }
+
+export function getGradeBand(gradeLevelCode?: string | null): '1-3' | '4-6' | '7-12' {
+  const { gradeNumber } = getGradeTheme(gradeLevelCode);
+  if (gradeNumber <= 3) return '1-3';
+  if (gradeNumber <= 6) return '4-6';
+  return '7-12';
+}

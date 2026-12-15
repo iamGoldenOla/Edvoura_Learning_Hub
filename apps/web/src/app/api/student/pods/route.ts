@@ -91,11 +91,20 @@ export async function GET() {
       });
     }
 
-    const { data: allPods } = await supabaseAdmin
+    const viewerGradeCode = viewer.currentUser.learnerProfile?.gradeLevelCode ?? null;
+    const viewerKeyStage = viewerGradeCode ? getKeyStage(viewerGradeCode).keyStage : null;
+
+    let podsQuery = supabaseAdmin
       .from('learning_pods')
       .select('id, name, pod_members(points_contributed)')
       .eq('status', 'active')
       .limit(8);
+
+    if (viewerKeyStage) {
+      podsQuery = podsQuery.eq('key_stage', viewerKeyStage);
+    }
+
+    const { data: allPods } = await podsQuery;
 
     const leaderboard = (allPods ?? [])
       .map((pod) => {
