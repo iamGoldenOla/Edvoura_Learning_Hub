@@ -698,7 +698,7 @@ export default function SchoolSheets() {
       </nav>
 
       {/* 7-CHAPTER CAMPUS EXPERIENCE */}
-      <div className={`relative z-10 pointer-events-none transition-opacity duration-500 ${uiVisible && !pureView ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`relative z-10 pointer-events-none transition-opacity duration-500 ${uiVisible && !pureView && !isInspecting ? 'opacity-100' : 'opacity-0'}`}>
         {/* SECTION A — ARRIVAL AT EDVOURA (Smart Auto-Minimize Dock: full on entry, tucks into sleek pill when touring) */}
         <section
           id="arrival"

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { usePWAInstallPrompt } from '@/hooks/usePWAInstallPrompt';
 import {
   Download,
@@ -22,9 +23,29 @@ export function PWAInstallConnector({
   variant = 'button',
   className = '',
 }: PWAInstallConnectorProps) {
+  const pathname = usePathname();
   const { isInstallable, isInstalled, isIOS, promptInstall } = usePWAInstallPrompt();
   const [showIosModal, setShowIosModal] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(true);
+
+  useEffect(() => {
+    if (variant !== 'banner' || typeof window === 'undefined') return;
+    // Never cover public/campus/auth pages with a permanent install toast
+    if (!pathname?.startsWith('/dash')) {
+      setDismissed(true);
+      return;
+    }
+    const lastDismissed = Number(localStorage.getItem('edvoura_pwa_dismissed_at') || '0');
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    setDismissed(Boolean(lastDismissed && Date.now() - lastDismissed < thirtyDaysMs));
+  }, [variant, pathname]);
+
+  const dismissBannerPermanently = () => {
+    setDismissed(true);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('edvoura_pwa_dismissed_at', String(Date.now()));
+    }
+  };
 
   // If already running inside standalone installed PWA
   if (isInstalled) {
@@ -158,7 +179,7 @@ export function PWAInstallConnector({
           </span>
         </div>
         <button
-          onClick={() => setDismissed(true)}
+          onClick={dismissBannerPermanently}
           className="text-white/60 hover:text-white text-xs font-black p-0.5"
           title="Dismiss"
         >
@@ -176,7 +197,7 @@ export function PWAInstallConnector({
           {isIOS ? 'Instructions' : 'Install App'}
         </button>
         <button
-          onClick={() => setDismissed(true)}
+          onClick={dismissBannerPermanently}
           className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 text-[11px] font-bold"
         >
           Later

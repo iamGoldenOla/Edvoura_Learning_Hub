@@ -197,25 +197,50 @@ function createBasketballCourtTexture(): THREE.CanvasTexture {
 
 function createSignTexture(title: string, subtitle: string, bg: string, fg = '#FFFFFF', accent = '#F5C518'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 640;
-  c.height = 148;
+  c.width = 960;
+  c.height = 200;
   const ctx = c.getContext('2d');
   if (ctx) {
-    // Bold Neo-Brutalist architectural rooftop signboard
+    // Rich Architectural Illuminated 3D Monument Face
+    const grad = ctx.createLinearGradient(0, 0, 960, 200);
+    grad.addColorStop(0, bg);
+    grad.addColorStop(0.5, '#0F2347');
+    grad.addColorStop(1, bg);
     ctx.fillStyle = '#060E1C';
-    ctx.fillRect(0, 0, 640, 148);
-    ctx.fillStyle = bg;
-    ctx.fillRect(7, 7, 626, 134);
+    ctx.fillRect(0, 0, 960, 200);
+    ctx.fillStyle = grad;
+    ctx.fillRect(10, 10, 940, 180);
+
+    // Top gold crown bar + subtle bottom brass rule
     ctx.fillStyle = accent;
-    ctx.fillRect(7, 7, 626, 16);
-    ctx.fillStyle = fg;
-    ctx.font = '900 40px "Syne", "Arial Black", system-ui, sans-serif';
+    ctx.fillRect(10, 10, 940, 18);
+    ctx.fillStyle = 'rgba(245, 197, 24, 0.38)';
+    ctx.fillRect(28, 176, 904, 4);
+
+    // Dynamically size title so no letter is ever cut off or squeezed at edges
+    const maxTextWidth = 860;
+    let titleSize = 48;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, 320, 66);
-    ctx.font = '800 20px "DM Sans", system-ui, sans-serif';
+    while (titleSize > 26) {
+      ctx.font = `900 ${titleSize}px "Syne", "Arial Black", system-ui, sans-serif`;
+      if (ctx.measureText(title).width <= maxTextWidth) break;
+      titleSize -= 2;
+    }
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillText(title, 480, 88);
+    ctx.fillStyle = fg;
+    ctx.fillText(title, 480, 85);
+
+    let subSize = 24;
+    while (subSize > 15) {
+      ctx.font = `800 ${subSize}px "DM Sans", system-ui, sans-serif`;
+      if (ctx.measureText(subtitle).width <= maxTextWidth) break;
+      subSize -= 1;
+    }
     ctx.fillStyle = '#F5C518';
-    ctx.fillText(subtitle, 320, 114);
+    ctx.fillText(subtitle, 480, 144);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -823,13 +848,16 @@ export default function SchoolBackdrop3D({
     clickableMeshes.push(lintel);
     makeMesh(gate, new THREE.BoxGeometry(11.0, 0.16, 1.4), goldMat).position.set(0, 4.78, 0);
     const gateBannerTex = track(
-      createSignTexture('EDVOURA LEARNING HUB', 'GRADES 1–12 · ADULT & EXAM PREP', '#0A1628', '#FFFFFF', '#F5C518'),
+      createSignTexture('EDVOURA LEARNING HUB', 'GRADES 1–12 · EXAMS & ADULT STUDY', '#0A1628', '#FFFFFF', '#F5C518'),
     );
+    const gateSignFrame = makeMesh(gate, new THREE.BoxGeometry(7.3, 1.06, 0.34), goldMat, { facilityId: 'main-gate' });
+    gateSignFrame.position.set(0, 4.28, 0.56);
+    clickableMeshes.push(gateSignFrame);
     const gateBanner = new THREE.Mesh(
-      track(new THREE.PlaneGeometry(6.4, 0.78)),
+      track(new THREE.BoxGeometry(7.0, 0.88, 0.38)),
       track(new THREE.MeshBasicMaterial({ map: gateBannerTex })),
     );
-    gateBanner.position.set(0, 4.25, 0.65);
+    gateBanner.position.set(0, 4.28, 0.58);
     gateBanner.userData.facilityId = 'main-gate';
     gate.add(gateBanner);
     scene.add(gate);
@@ -880,7 +908,73 @@ export default function SchoolBackdrop3D({
     const busBodyMat = track(new THREE.MeshPhongMaterial({ color: '#FACC15', shininess: 70 }));
     const tireMat = track(new THREE.MeshLambertMaterial({ color: '#111827' }));
 
-    // Physical Double-Sided Architectural Rooftop Signage Helper (anchored on top of each building's roof)
+    // Physical 3D Extruded Monument & Rooftop Signage Cabinet (Crown Molding + Pillars + Lightbox Faces)
+    const build3DSignMonument = (
+      parent: THREE.Group,
+      idKey: 'complexId' | 'facilityId' | 'plotId',
+      idVal: string,
+      title: string,
+      subtitle: string,
+      accent: string,
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      plaqueH: number,
+      strutHeight: number,
+    ) => {
+      const signGroup = new THREE.Group();
+      signGroup.position.set(x, y, z);
+
+      // Dual Steel Anchor Pylons + Bolted Baseplates into roof / ground
+      const strutOffset = w * 0.37;
+      for (const sx of [-strutOffset, strutOffset]) {
+        const strut = makeMesh(signGroup, new THREE.BoxGeometry(0.18, strutHeight, 0.22), darkSteelMat, { cast: false });
+        strut.position.set(sx, -plaqueH / 2 - strutHeight * 0.42, 0);
+        const plate = makeMesh(signGroup, new THREE.BoxGeometry(0.42, 0.1, 0.42), goldMat, { cast: false });
+        plate.position.set(sx, -plaqueH / 2 - strutHeight * 0.82, 0);
+      }
+
+      // Deep 3D Extruded Marquee Housing + Gold Architectural Crown & Bottom Sill + Side Bevel Fins
+      const frame = makeMesh(signGroup, new THREE.BoxGeometry(w + 0.28, plaqueH + 0.2, 0.42), darkSteelMat, { cast: false });
+      frame.userData[idKey] = idVal;
+      clickableMeshes.push(frame);
+
+      const crown = makeMesh(signGroup, new THREE.BoxGeometry(w + 0.44, 0.14, 0.56), goldMat, { cast: false });
+      crown.position.y = plaqueH / 2 + 0.14;
+      const sill = makeMesh(signGroup, new THREE.BoxGeometry(w + 0.36, 0.1, 0.5), goldMat, { cast: false });
+      sill.position.y = -plaqueH / 2 - 0.12;
+
+      for (const fx of [-(w / 2 + 0.12), w / 2 + 0.12]) {
+        const sideFin = makeMesh(signGroup, new THREE.BoxGeometry(0.12, plaqueH + 0.24, 0.5), goldMat, { cast: false });
+        sideFin.position.x = fx;
+      }
+
+      // Overhead twin marquee spot-bars
+      for (const lx of [-w * 0.24, w * 0.24]) {
+        makeMesh(signGroup, new THREE.BoxGeometry(0.32, 0.06, 0.72), darkSteelMat, { cast: false }).position.set(
+          lx,
+          plaqueH / 2 + 0.22,
+          0,
+        );
+      }
+
+      const sTex = track(createSignTexture(title, subtitle, '#0A1628', '#FFFFFF', accent));
+      const signMat = track(new THREE.MeshBasicMaterial({ map: sTex }));
+
+      const frontFace = new THREE.Mesh(track(new THREE.PlaneGeometry(w, plaqueH)), signMat);
+      frontFace.position.set(0, 0, 0.22);
+      frontFace.userData[idKey] = idVal;
+      const backFace = new THREE.Mesh(track(new THREE.PlaneGeometry(w, plaqueH)), signMat);
+      backFace.position.set(0, 0, -0.22);
+      backFace.rotation.y = Math.PI;
+      backFace.userData[idKey] = idVal;
+
+      signGroup.add(frontFace, backFace);
+      clickableMeshes.push(frontFace, backFace);
+      parent.add(signGroup);
+    };
+
     const attachComplexSign = (
       parent: THREE.Group,
       cid: string,
@@ -890,42 +984,8 @@ export default function SchoolBackdrop3D({
       x: number,
       y: number,
       z: number,
-      w = 5.0,
-    ) => {
-      const plaqueH = 1.05;
-      const signGroup = new THREE.Group();
-      signGroup.position.set(x, y, z);
-
-      // Dual dark-steel mounting pylons anchoring signage firmly down into the building roof
-      const strutOffset = w * 0.36;
-      for (const sx of [-strutOffset, strutOffset]) {
-        const strut = makeMesh(signGroup, new THREE.BoxGeometry(0.14, 0.72, 0.14), darkSteelMat, { cast: false });
-        strut.position.set(sx, -plaqueH / 2 - 0.28, 0);
-      }
-
-      // Steel housing frame + double-sided backlit rooftop signboards (visible from front and back angles)
-      const frame = makeMesh(signGroup, new THREE.BoxGeometry(w + 0.16, plaqueH + 0.14, 0.18), darkSteelMat, { cast: false });
-      frame.userData.complexId = cid;
-      clickableMeshes.push(frame);
-
-      const sTex = track(createSignTexture(title, subtitle, '#0A1628', '#FFFFFF', accent));
-      const signMat = track(new THREE.MeshBasicMaterial({ map: sTex }));
-
-      const frontFace = new THREE.Mesh(track(new THREE.PlaneGeometry(w, plaqueH)), signMat);
-      frontFace.position.set(0, 0, 0.1);
-      frontFace.userData.complexId = cid;
-      signGroup.add(frontFace);
-      clickableMeshes.push(frontFace);
-
-      const backFace = new THREE.Mesh(track(new THREE.PlaneGeometry(w, plaqueH)), signMat);
-      backFace.position.set(0, 0, -0.1);
-      backFace.rotation.y = Math.PI;
-      backFace.userData.complexId = cid;
-      signGroup.add(backFace);
-      clickableMeshes.push(backFace);
-
-      parent.add(signGroup);
-    };
+      w = 5.8,
+    ) => build3DSignMonument(parent, 'complexId', cid, title, subtitle, accent, x, y, z, w, 1.16, 0.78);
 
     const attachFacilityRooftopSign = (
       parent: THREE.Group,
@@ -936,32 +996,8 @@ export default function SchoolBackdrop3D({
       x: number,
       y: number,
       z: number,
-      w = 4.2,
-    ) => {
-      const plaqueH = 0.92;
-      const signGroup = new THREE.Group();
-      signGroup.position.set(x, y, z);
-      for (const sx of [-w * 0.34, w * 0.34]) {
-        const strut = makeMesh(signGroup, new THREE.BoxGeometry(0.12, 0.65, 0.12), darkSteelMat, { cast: false });
-        strut.position.set(sx, -plaqueH / 2 - 0.25, 0);
-      }
-      const frame = makeMesh(signGroup, new THREE.BoxGeometry(w + 0.14, plaqueH + 0.12, 0.16), darkSteelMat, { cast: false });
-      frame.userData.facilityId = fid;
-      clickableMeshes.push(frame);
-
-      const sTex = track(createSignTexture(title, subtitle, '#0A1628', '#FFFFFF', accent));
-      const signMat = track(new THREE.MeshBasicMaterial({ map: sTex }));
-      const frontFace = new THREE.Mesh(track(new THREE.PlaneGeometry(w, plaqueH)), signMat);
-      frontFace.position.z = 0.09;
-      frontFace.userData.facilityId = fid;
-      const backFace = new THREE.Mesh(track(new THREE.PlaneGeometry(w, plaqueH)), signMat);
-      backFace.position.z = -0.09;
-      backFace.rotation.y = Math.PI;
-      backFace.userData.facilityId = fid;
-      signGroup.add(frontFace, backFace);
-      clickableMeshes.push(frontFace, backFace);
-      parent.add(signGroup);
-    };
+      w = 4.8,
+    ) => build3DSignMonument(parent, 'facilityId', fid, title, subtitle, accent, x, y, z, w, 1.04, 0.72);
 
     // Soft Baked Contact-AO Grounding Under Main Complexes
     addContactAO(scene, 7, 0.17, 12, 22, 20);
@@ -1017,7 +1053,7 @@ export default function SchoolBackdrop3D({
       makeMesh(elRoof, new THREE.BoxGeometry(1.8, 0.7, 1.6), terracottaMat).position.set(-5.2, 5.15, -3.4);
       el.add(elRoof);
       roofCutawayMap.set(cid, { roofGroup: elRoof });
-      attachComplexSign(el, cid, 'ELEMENTARY (G1–6)', 'EMERALD – TOPAZ HALLS', '#15803D', 0, 5.85, -3.4, 5.4);
+      attachComplexSign(el, cid, 'ELEMENTARY SCHOOL (GRADES 1–6)', 'EMERALD TO TOPAZ PAVILIONS', '#15803D', 0, 5.95, -3.4, 6.2);
       scene.add(el);
     }
 
@@ -1053,7 +1089,7 @@ export default function SchoolBackdrop3D({
       }
       jnr.add(jRoof);
       roofCutawayMap.set(cid, { roofGroup: jRoof });
-      attachComplexSign(jnr, cid, 'JUNIOR HIGH (G7–9)', 'OPAL · TURQUOISE · ONYX', '#0E7490', 0, 6.1, -3.6, 5.2);
+      attachComplexSign(jnr, cid, 'JUNIOR HIGH (GRADES 7–9)', 'OPAL · TURQUOISE · ONYX HALLS', '#0E7490', 0, 6.15, -3.6, 6.0);
       scene.add(jnr);
     }
 
@@ -1084,7 +1120,7 @@ export default function SchoolBackdrop3D({
       makeMesh(snrRoof, new THREE.BoxGeometry(14.8, 0.2, 8.0), slateRoofMat).position.set(0, 5.95, 0);
       snr.add(snrRoof);
       roofCutawayMap.set(cid, { roofGroup: snrRoof });
-      attachComplexSign(snr, cid, 'SENIOR HIGH (G10–12)', 'HONOURS & STEM ACADEMY', '#9F1239', 0, 6.95, 0, 5.4);
+      attachComplexSign(snr, cid, 'SENIOR HIGH (GRADES 10–12)', 'HONOURS & STEM ACADEMY', '#9F1239', 0, 7.05, 0, 6.0);
       scene.add(snr);
     }
 
@@ -1106,7 +1142,7 @@ export default function SchoolBackdrop3D({
       makeMesh(igRoof, new THREE.CylinderGeometry(1.3, 1.7, 0.75, 16), tintedGlassMat).position.y = 4.95;
       ig.add(igRoof);
       roofCutawayMap.set(cid, { roofGroup: igRoof });
-      attachComplexSign(ig, cid, 'IGCSE & CAMBRIDGE', 'INTERNATIONAL EXAMS HALL', '#1D4ED8', 0, 5.65, 2.0, 5.0);
+      attachComplexSign(ig, cid, 'IGCSE · CAMBRIDGE · TOEFL', 'INTERNATIONAL EXAMS HALL', '#1D4ED8', 0, 5.75, 2.0, 5.6);
       scene.add(ig);
     }
 
@@ -1128,7 +1164,7 @@ export default function SchoolBackdrop3D({
       addRoofPitched(wRoof, 10.8, 1.4, 7.2, 4.28, slateRoofMat);
       waec.add(wRoof);
       roofCutawayMap.set(cid, { roofGroup: wRoof });
-      attachComplexSign(waec, cid, 'WAEC · NECO · JAMB', 'CBT & EXAM MASTERY HALL', '#B45309', 0, 6.25, 0, 5.0);
+      attachComplexSign(waec, cid, 'WAEC · NECO · GCE · JAMB', 'NATIONAL EXAMS & CBT HALL', '#B45309', 0, 6.3, 0, 5.6);
       scene.add(waec);
     }
 
@@ -1150,7 +1186,7 @@ export default function SchoolBackdrop3D({
       addRoofPitched(sRoof, 9.8, 1.25, 6.4, 3.84, terracottaMat);
       stf.add(sRoof);
       roofCutawayMap.set(cid, { roofGroup: sRoof });
-      attachComplexSign(stf, cid, 'STAFF QUARTERS', 'DIRECTOR & FACULTY HALL', '#7E22CE', 0, 5.8, 0, 4.8);
+      attachComplexSign(stf, cid, 'STAFF QUARTERS & FACULTY', 'DIRECTOR OF STUDIES HALL', '#7E22CE', 0, 5.85, 0, 5.6);
       scene.add(stf);
     }
 
@@ -1169,7 +1205,7 @@ export default function SchoolBackdrop3D({
       makeMesh(adRoof, new THREE.BoxGeometry(8.2, 0.16, 4.8), greenRoofMat).position.y = 4.24;
       ad.add(adRoof);
       roofCutawayMap.set(cid, { roofGroup: adRoof });
-      attachComplexSign(ad, cid, 'ADULT EDUCATION', 'CAREER · LANGUAGES · EXAMS', '#0F766E', 0, 5.25, 0, 4.8);
+      attachComplexSign(ad, cid, 'ADULT & LITERACY CENTRE', 'CAREER · LANGUAGES · READING', '#0F766E', 0, 5.3, 0, 5.4);
       scene.add(ad);
     }
 
@@ -1197,7 +1233,7 @@ export default function SchoolBackdrop3D({
       clockFace.position.set(0, 6.1, 0.72);
       admin.add(adminRoof);
       roofCutawayMap.set(cid, { roofGroup: adminRoof });
-      attachComplexSign(admin, cid, 'ADMINISTRATION', 'ADMISSIONS & CLOCK TOWER', '#F5C518', 0, 5.1, 2.1, 4.6);
+      attachComplexSign(admin, cid, 'ADMINISTRATION TOWER', 'ADMISSIONS & STUDENT SERVICES', '#F5C518', 0, 5.15, 2.1, 5.2);
       scene.add(admin);
     }
 
@@ -1216,7 +1252,7 @@ export default function SchoolBackdrop3D({
       makeMesh(libRoof, new THREE.CylinderGeometry(2.4, 2.8, 0.95, 24), tintedGlassMat).position.y = 4.9;
       lib.add(libRoof);
       roofCutawayMap.set(cid, { roofGroup: libRoof });
-      attachComplexSign(lib, cid, 'GRAND LIBRARY', 'BOOKS & CURRICULUM', '#4F46E5', 0, 5.45, 3.1, 4.6);
+      attachComplexSign(lib, cid, 'GRAND ROTUNDA LIBRARY', 'BOOKS · AUDIO · CURRICULUM', '#4F46E5', 0, 5.55, 3.1, 5.4);
       scene.add(lib);
     }
 
@@ -1234,7 +1270,7 @@ export default function SchoolBackdrop3D({
       makeMesh(sciRoof, new THREE.SphereGeometry(2.3, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), tintedGlassMat).position.y = 3.7;
       sci.add(sciRoof);
       roofCutawayMap.set(cid, { roofGroup: sciRoof });
-      attachComplexSign(sci, cid, 'SCIENCE & 3D STEM', 'ANATOMY & MATH STUDIO', '#0284C7', 0, 4.85, 2.1, 4.4);
+      attachComplexSign(sci, cid, 'SCIENCE & 3D STEM LAB', 'ANATOMY · MATH · PHYSICS', '#0284C7', 0, 4.95, 2.1, 5.4);
       scene.add(sci);
     }
 
@@ -1351,7 +1387,7 @@ export default function SchoolBackdrop3D({
     makeMesh(gamingRoof, new THREE.BoxGeometry(4.2, 0.2, 2.8), tintedGlassMat).position.y = 3.96;
     gaming.add(gamingRoof);
     roofCutawayMap.set('gaming-arena', { roofGroup: gamingRoof });
-    attachFacilityRooftopSign(gaming, 'gaming-arena', 'LOGIC & QUIZ HALL', 'LEARNING GAMES', '#06B6D4', 0, 4.85, 0, 4.4);
+    attachFacilityRooftopSign(gaming, 'gaming-arena', 'LOGIC & QUIZ ARENA', 'LEARNING GAMES & COMPETITIONS', '#06B6D4', 0, 4.9, 0, 5.0);
     scene.add(gaming);
 
     // F. VR & IMMERSIVE INNOVATION LAB (32, 0, -26)
@@ -1378,7 +1414,7 @@ export default function SchoolBackdrop3D({
     vrRoof.children[1].rotation.x = Math.PI / 2;
     vrLab.add(vrRoof);
     roofCutawayMap.set('vr-lab', { roofGroup: vrRoof });
-    attachFacilityRooftopSign(vrLab, 'vr-lab', '3D STEM STUDIO', 'INTERACTIVE LABS', '#6366F1', 0, 4.65, 2.4, 4.2);
+    attachFacilityRooftopSign(vrLab, 'vr-lab', 'VIRTUAL REALITY & AI LAB', 'IMMERSIVE 3D LEARNING STUDIO', '#6366F1', 0, 4.7, 2.4, 5.0);
     scene.add(vrLab);
 
     // G. REMAINING CAMPUS FACILITIES (Skip complexes already built as landmarks above)
@@ -1418,13 +1454,13 @@ export default function SchoolBackdrop3D({
       attachFacilityRooftopSign(
         fg,
         fac.id,
-        fac.shortLabel,
+        fac.name.toUpperCase(),
         fac.status === 'planned' ? 'COMING SOON' : fac.category.toUpperCase(),
         fac.accentColor,
         0,
-        4.25,
+        4.35,
         0,
-        3.8,
+        4.8,
       );
       scene.add(fg);
     });
@@ -1485,22 +1521,20 @@ export default function SchoolBackdrop3D({
         roofCutawayMap.set(plot.id, { roofGroup: pRoof, isPrivate: plot.isPrivate });
       }
 
-      const pSignTex = track(
-        createSignTexture(
-          plot.label.toUpperCase(),
-          `STAGE ${plot.stage} · ${plot.isPrivate ? 'PRIVATE' : 'PUBLIC'}`,
-          '#0A1628',
-          '#FFFFFF',
-          plot.isPrivate ? '#F59E0B' : '#22C55E',
-        ),
+      build3DSignMonument(
+        pg,
+        'plotId',
+        plot.id,
+        plot.label.toUpperCase(),
+        `STAGE ${plot.stage} · ${plot.isPrivate ? 'PRIVATE' : 'PUBLIC'}`,
+        plot.isPrivate ? '#F59E0B' : '#22C55E',
+        0,
+        1.15,
+        3.15,
+        3.1,
+        0.74,
+        0.52,
       );
-      const pSign = new THREE.Mesh(
-        track(new THREE.PlaneGeometry(2.6, 0.65)),
-        track(new THREE.MeshBasicMaterial({ map: pSignTex })),
-      );
-      pSign.position.set(0, 1.2, 3.05);
-      pSign.userData.plotId = plot.id;
-      pg.add(pSign);
       scene.add(pg);
     });
 
@@ -1546,15 +1580,16 @@ export default function SchoolBackdrop3D({
       track(new THREE.MeshLambertMaterial({ color: '#f8fafc' })),
     );
     soccerBall.position.set(0, 0.42, 0);
+    attachFacilityRooftopSign(sports, 'sports-pitch', 'FOOTBALL PITCH & TRACK', 'ATHLETICS & TEAM SPORTS', '#15803D', 0, 2.3, -5.8, 5.2);
     scene.add(sports);
 
     // West Sports Apron Swimming Pool (-16.5, 0, -40.5)
     makeMesh(scene, new THREE.BoxGeometry(5.2, 0.18, 3.4), warmStoneMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.16, -40.5);
     makeMesh(scene, new THREE.BoxGeometry(4.4, 0.2, 2.5), waterShaderMat, { cast: false, facilityId: 'sports-pitch' }).position.set(-16.5, 0.18, -40.5);
 
-    // Campus Basketball Court (Central-East Quadrangle: 13.2, 0, -3.5 — front open-air hardcourt beside promenade)
+    // Campus Basketball Court (Central Quadrangle: 10.0, 0, -5.0 — safely clear of Senior High walls and promenade)
     const courtGroup = new THREE.Group();
-    courtGroup.position.set(13.2, 0, -3.5);
+    courtGroup.position.set(10.0, 0, -5.0);
     const courtPad = makeMesh(
       courtGroup,
       new THREE.BoxGeometry(8.6, 0.24, 5.2),
@@ -1594,7 +1629,7 @@ export default function SchoolBackdrop3D({
       rimOrangeMat,
     );
     basketballMesh.position.set(0, 0.5, 0);
-    attachFacilityRooftopSign(courtGroup, 'basketball-court', 'BASKETBALL COURT', 'GAMES & PE', '#EA580C', 0, 2.75, -2.9, 3.6);
+    attachFacilityRooftopSign(courtGroup, 'basketball-court', 'CAMPUS BASKETBALL COURT', 'PHYSICAL EDUCATION & GAMES', '#EA580C', 0, 2.85, -3.1, 5.0);
     scene.add(courtGroup);
 
     // 6. INSTANCED TREES, STREETLAMPS & BENCHES (Ultra-Low Draw Calls)
@@ -1844,7 +1879,7 @@ export default function SchoolBackdrop3D({
       const [bx, bz, isTeamA] = basketballSlots[i];
       const rig = createHuman(i + 4, false, isTeamA ? '#EA580C' : '#0EA5E9');
       rig.root.scale.setScalar(0.86);
-      rig.root.position.set(13.2 + bx, 0.33, -3.5 + bz);
+      rig.root.position.set(10.0 + bx, 0.33, -5.0 + bz);
       basketballPlayers.push({
         rig,
         baseX: bx,
@@ -2284,8 +2319,8 @@ export default function SchoolBackdrop3D({
         tmpPos.set(-1.5, 10.2, -25.5);
       } else if (selFac?.id === 'basketball-court' && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
-        tmpLook.set(13.2, 1.2, -3.5);
-        tmpPos.set(20.5, 8.8, 4.0);
+        tmpLook.set(10.0, 1.2, -5.0);
+        tmpPos.set(16.8, 8.8, 3.2);
       } else if (targetKey && angleMode === 'story') {
         desiredFov = 42 + baseMobileBoost;
         // Shift lookAt slightly right so the zoomed building sits unobstructed left of the side card
@@ -2546,7 +2581,7 @@ export default function SchoolBackdrop3D({
         for (let i = 0; i < basketballPlayers.length; i++) {
           const bp = basketballPlayers[i];
           const p = bbLocalPos[i];
-          bp.rig.root.position.set(13.2 + p.x, 0.33, -3.5 + p.z);
+          bp.rig.root.position.set(10.0 + p.x, 0.33, -5.0 + p.z);
           const aimX = i === handlerIdx && bbT >= 0.4 ? hoopTargetX - p.x : bbBallX - p.x;
           const aimZ = i === handlerIdx && bbT >= 0.4 ? -p.z : bbBallZ - p.z;
           bp.rig.root.rotation.y = Math.atan2(aimX, aimZ);
