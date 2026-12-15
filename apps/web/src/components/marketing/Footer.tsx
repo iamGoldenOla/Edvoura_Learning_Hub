@@ -38,7 +38,7 @@ export default function Footer({ transparentCampus = false }: { transparentCampu
             : 'bg-[#0A1628] border-white/10'
         }`}
       >
-        <div className="marketing-container">
+        <div className="w-full px-3 sm:px-5 lg:px-6">
           <NewsletterSubscription variant="footer" source="Global Dispatch Section" />
         </div>
       </section>
@@ -50,9 +50,9 @@ export default function Footer({ transparentCampus = false }: { transparentCampu
             : 'bg-dark border-yellow/20'
         }`}
       >
-      <div className="marketing-container py-12 md:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] lg:gap-8">
-          <div className="lg:pr-8 lg:-ml-6 xl:-ml-8">
+      <div className="w-full px-3 sm:px-5 lg:px-6 py-12 md:py-16">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3 lg:grid-cols-[1.35fr_0.9fr_0.9fr_0.9fr_1.35fr] lg:gap-8">
+          <div className="lg:pr-6">
             <Link href="/" className="group mb-6 flex items-center gap-3 perspective-[1000px]">
               <div className="kinetic-logo relative h-10 w-10 flex-shrink-0">
                 <div className="absolute inset-0 rotate-12 rounded-xl bg-yellow shadow-xl transition-transform duration-500 group-hover:rotate-[30deg]" />
@@ -128,21 +128,21 @@ export default function Footer({ transparentCampus = false }: { transparentCampu
           <div>
             <h4 className="mb-5 text-xs font-bold uppercase tracking-widest text-grey">Contact &amp; Inquiries</h4>
             <ul className="space-y-2.5 text-xs text-grey-light/70 font-semibold">
-              <li className="hover:text-yellow transition-colors duration-200 break-all">
+              <li className="hover:text-yellow transition-colors duration-200">
                 <span className="text-[10px] uppercase tracking-wider text-yellow font-bold block">General / Admissions</span>
-                <a href={`mailto:${siteContact.email.info}`}>{siteContact.email.info}</a>
+                <a href={`mailto:${siteContact.email.info}`} className="whitespace-nowrap">{siteContact.email.info}</a>
               </li>
-              <li className="hover:text-emerald-300 transition-colors duration-200 break-all">
+              <li className="hover:text-emerald-300 transition-colors duration-200">
                 <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold block">Tutor Careers</span>
-                <a href={`mailto:${siteContact.email.careers}`}>{siteContact.email.careers}</a>
+                <a href={`mailto:${siteContact.email.careers}`} className="whitespace-nowrap">{siteContact.email.careers}</a>
               </li>
-              <li className="hover:text-sky-300 transition-colors duration-200 break-all">
+              <li className="hover:text-sky-300 transition-colors duration-200">
                 <span className="text-[10px] uppercase tracking-wider text-sky-400 font-bold block">Platform Support</span>
-                <a href={`mailto:${siteContact.email.support}`}>{siteContact.email.support}</a>
+                <a href={`mailto:${siteContact.email.support}`} className="whitespace-nowrap">{siteContact.email.support}</a>
               </li>
-              <li className="hover:text-yellow transition-colors duration-200 break-all">
+              <li className="hover:text-yellow transition-colors duration-200">
                 <span className="text-[10px] uppercase tracking-wider text-yellow font-bold block">Billing &amp; Payments</span>
-                <a href={`mailto:${siteContact.email.payment}`}>{siteContact.email.payment}</a>
+                <a href={`mailto:${siteContact.email.payment}`} className="whitespace-nowrap">{siteContact.email.payment}</a>
               </li>
               <li className="pt-2 border-t border-white/10 hover:text-yellow transition-colors duration-200">
                 <a href={`tel:${siteContact.phone.support}`}>Tel: {siteContact.phone.support}</a>
