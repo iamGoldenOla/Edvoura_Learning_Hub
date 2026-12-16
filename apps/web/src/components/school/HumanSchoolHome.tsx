@@ -8,6 +8,8 @@ import {
   Building2,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Globe,
   Hammer,
   HelpCircle,
@@ -76,17 +78,54 @@ const SAMPLE_STORIES = [
   },
 ];
 
+const HERO_SLIDES = [
+  {
+    src: '/images/tutor_session.png',
+    alt: 'Dedicated Edvoura educator leading a live online lesson',
+    tag: 'Live 1-on-1 & Pod Lessons',
+    caption: 'Educators who know every learner by name.',
+  },
+  {
+    src: '/images/hero_student.png',
+    alt: 'Teen student studying comfortably with a live tutor',
+    tag: 'Grades 7–12 & Exam Prep',
+    caption: 'Structured WAEC, JAMB, IGCSE & SAT mentoring.',
+  },
+  {
+    src: '/images/client_china.png',
+    alt: 'Young primary learner smiling during a guided lesson',
+    tag: 'Primary School · Grades 1–6',
+    caption: 'Warm daily coaching for reading, maths & confidence.',
+  },
+  {
+    src: '/images/client_canada.png',
+    alt: 'Parent and adult mentor celebrating learning progress',
+    tag: 'Parents & Lifelong Learners',
+    caption: 'Clear weekly reports & flexible adult study tracks.',
+  },
+];
+
 export default function HumanSchoolHome() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [dashboardHref, setDashboardHref] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeWingFilter, setActiveWingFilter] = useState<'all' | 'elementary' | 'junior' | 'senior'>('all');
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setReducedMotion(Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
     }
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion || sliderPaused) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [reducedMotion, sliderPaused]);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,18 +170,12 @@ export default function HumanSchoolHome() {
       />
 
       {/* HERO — Warm, Calm Human Welcome (Full-Width) */}
-      <section className="pt-28 pb-16 sm:pt-32 sm:pb-24 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
+      <section className="pt-32 pb-16 sm:pt-36 sm:pb-24 lg:pt-40 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5C518] border-2 border-[#0A1628] text-[11px] font-heading font-black uppercase tracking-[0.12em] text-[#0A1628]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0A1628] animate-pulse" />
-                Live Human-Led School · Grades 1–12 &amp; Adults
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#22C55E] border-2 border-[#0A1628] text-[11px] font-heading font-black uppercase tracking-wider text-white">
-                <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-                LIVE · Google Meet
-              </div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5C518] border-2 border-[#0A1628] text-[11px] font-heading font-black uppercase tracking-[0.12em] text-[#0A1628]">
+              <span className="w-2 h-2 rounded-full bg-[#0A1628]" />
+              Live Human-Led School · Grades 1–12 &amp; Adults
             </div>
 
             <h1 className="font-heading text-4xl sm:text-5xl xl:text-[3.65rem] font-extrabold tracking-tight leading-[1.06] text-[#0A1628]">
@@ -188,55 +221,67 @@ export default function HumanSchoolHome() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="grid grid-cols-12 gap-3.5 items-stretch">
-              <div className="col-span-12 sm:col-span-7 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628] flex flex-col">
-                <div className="aspect-[4/3.6] w-full relative">
+          <div
+            className="lg:col-span-6"
+            onMouseEnter={() => setSliderPaused(true)}
+            onMouseLeave={() => setSliderPaused(false)}
+          >
+            <div className="rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628]">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#132645]">
+                {HERO_SLIDES.map((slide, i) => (
                   <img
-                    src="/images/tutor_session.png"
-                    alt="Dedicated Edvoura educator leading a live online lesson"
-                    className="w-full h-full object-cover object-[50%_22%]"
+                    key={slide.src}
+                    src={slide.src}
+                    alt={slide.alt}
+                    aria-hidden={i !== slideIdx}
+                    className={`absolute inset-0 w-full h-full object-cover object-[50%_20%] transition-opacity duration-500 ${
+                      i === slideIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                    }`}
                   />
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444] border-2 border-[#0A1628] text-[10px] font-heading font-black uppercase tracking-wider text-white">
-                    <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                    Live Classroom
-                  </span>
-                </div>
-                <div className="p-4 bg-[#0A1628] text-white border-t-[3px] border-[#F5C518]">
-                  <span className="text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518] block">
-                    Live Google Meet + Digital Whiteboard
-                  </span>
-                  <p className="text-sm font-heading font-extrabold mt-0.5">
-                    Educators who know every learner by name
-                  </p>
-                </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                  aria-label="Previous showcase slide"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FAF7F0] border-2 border-[#0A1628] text-[#0A1628] flex items-center justify-center hover:bg-[#F5C518] transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+                  aria-label="Next showcase slide"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FAF7F0] border-2 border-[#0A1628] text-[#0A1628] flex items-center justify-center hover:bg-[#F5C518] transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
               </div>
 
-              <div className="col-span-12 sm:col-span-5 flex flex-row sm:flex-col gap-3.5">
-                <div className="flex-1 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628] flex flex-col">
-                  <div className="aspect-[4/3.3] w-full">
-                    <img
-                      src="/images/hero_student.png"
-                      alt="Teen student studying comfortably at home"
-                      className="w-full h-full object-cover object-[50%_20%]"
-                    />
-                  </div>
-                  <div className="px-3.5 py-2.5 bg-[#0A1628] text-white border-t-2 border-[#F5C518]">
-                    <p className="text-xs font-heading font-extrabold">Grades 7–12 &amp; Exam Prep</p>
-                  </div>
+              <div className="px-5 py-4 bg-[#0A1628] text-white border-t-[3px] border-[#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-heading font-black uppercase tracking-[0.14em] text-[#F5C518] block">
+                    {HERO_SLIDES[slideIdx].tag}
+                  </span>
+                  <p className="text-sm sm:text-base font-heading font-extrabold mt-0.5 text-white">
+                    {HERO_SLIDES[slideIdx].caption}
+                  </p>
                 </div>
 
-                <div className="flex-1 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628] flex flex-col">
-                  <div className="aspect-[4/3.3] w-full">
-                    <img
-                      src="/images/client_china.png"
-                      alt="Young learner smiling at study desk"
-                      className="w-full h-full object-cover object-[50%_20%]"
+                <div className="flex items-center gap-2 shrink-0" role="tablist" aria-label="Choose slide">
+                  {HERO_SLIDES.map((s, i) => (
+                    <button
+                      key={s.src}
+                      type="button"
+                      role="tab"
+                      aria-selected={i === slideIdx}
+                      aria-label={`View slide ${i + 1}: ${s.tag}`}
+                      onClick={() => setSlideIdx(i)}
+                      className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                        i === slideIdx ? 'w-7 bg-[#F5C518]' : 'w-2.5 bg-white/35 hover:bg-white/65'
+                      }`}
                     />
-                  </div>
-                  <div className="px-3.5 py-2.5 bg-[#0A1628] text-white border-t-2 border-[#F5C518]">
-                    <p className="text-xs font-heading font-extrabold">Primary Grades 1–6</p>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>

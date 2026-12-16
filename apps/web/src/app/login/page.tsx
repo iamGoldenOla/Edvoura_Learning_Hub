@@ -3,7 +3,7 @@
 import { Suspense, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BookOpen, Phone, Volume2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Phone, Volume2, ShieldCheck } from 'lucide-react';
 import { login } from './actions';
 import { createClient } from '@/utils/supabase/client';
 import { speakGuidanceText } from '@/lib/voice/speak';
@@ -86,59 +86,56 @@ function LoginPageContent() {
 
   return (
     <div className="min-h-screen flex">
-      {/* Left Panel — Flat Solid Navy + Real Human Photography (Zero Shadows, Zero Gradients) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#0A1628] border-r-4 border-[#0A1628] flex-col justify-between p-10">
-        <div>
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-8">
-            <div className="w-10 h-10 bg-[#F5C518] rounded-lg flex items-center justify-center">
-              <span className="text-[#0A1628] font-heading font-extrabold text-xl leading-none">E</span>
+      {/* Left Panel — Single Full-Bleed Real Student Photo + Flat Solid Dark-Navy Overlay (Zero Shadows, Zero Gradients) */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#0A1628] border-r-4 border-[#0A1628] flex-col justify-between p-10">
+        <img
+          src="/images/hero_student.png"
+          alt="Edvoura learner studying comfortably at desk"
+          className="absolute inset-0 w-full h-full object-cover object-[50%_20%]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-[#0A1628]/80" />
+
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <Link href="/" className="inline-flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#F5C518] rounded-xl border-2 border-[#0A1628] flex items-center justify-center">
+              <span className="text-[#0A1628] font-heading font-black text-xl leading-none">E</span>
             </div>
-            <span className="text-white font-heading font-extrabold text-2xl tracking-tight">
-              Edvoura<span className="text-[#F5C518]">.</span>
-            </span>
+            <div>
+              <span className="block text-white font-heading font-black text-lg tracking-tight leading-none">
+                EDVOURA
+              </span>
+              <span className="block text-[9px] font-heading font-black uppercase tracking-[0.18em] text-[#F5C518] mt-1">
+                LEARNING HUB.
+              </span>
+            </div>
           </Link>
 
-          <h2 className="font-heading font-extrabold text-white text-3xl leading-tight mb-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-[#F5C518] text-white hover:text-[#0A1628] border border-white/25 hover:border-[#0A1628] text-xs font-heading font-black uppercase tracking-wider transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Home
+          </Link>
+        </div>
+
+        <div className="relative z-10 my-auto py-8">
+          <h2 className="font-heading font-black text-white text-3xl xl:text-4xl leading-tight mb-4 max-w-md">
             Learn. Grow. Excel.
           </h2>
-          <p className="text-[#CBD5E1] text-sm leading-relaxed max-w-md">
+          <p className="text-white/85 text-base leading-relaxed max-w-md">
             Sign in to join your Google Meet classroom, review assignments, and track your weekly progress.
           </p>
         </div>
 
-        {/* Clean Flat Photo Trio */}
-        <div className="grid grid-cols-2 gap-3 my-6">
-          <div className="col-span-2 aspect-[16/9] rounded-2xl overflow-hidden border-2 border-[#F5C518] bg-[#132645]">
-            <img
-              src="/images/tutor_session.png"
-              alt="Live Edvoura educator session"
-              className="w-full h-full object-cover object-[50%_22%]"
-            />
-          </div>
-          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
-            <img
-              src="/images/client_canada.png"
-              alt="Parent and adult mentor"
-              className="w-full h-full object-cover object-[50%_20%]"
-            />
-          </div>
-          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
-            <img
-              src="/images/client_usa.png"
-              alt="Academic advisor"
-              className="w-full h-full object-cover object-[50%_20%]"
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-[#132645] border-2 border-[#1E3A63] p-4 flex items-center justify-between gap-3">
+        <div className="relative z-10 rounded-2xl bg-[#0A1628]/85 border border-white/20 p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-[#0A1628] rounded-xl flex items-center justify-center border border-[#F5C518]">
               <BookOpen className="w-5 h-5 text-[#F5C518]" />
             </div>
             <div>
               <p className="text-white text-sm font-bold">Grades 1–12 &amp; Adult Portals</p>
-              <p className="text-[#CBD5E1] text-xs">Dedicated classrooms &amp; live tutoring</p>
+              <p className="text-white/75 text-xs">Dedicated classrooms &amp; live tutoring</p>
             </div>
           </div>
           <span className="bg-[#22C55E] text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
@@ -149,13 +146,27 @@ function LoginPageContent() {
 
       <div className="flex-1 flex items-center justify-center p-8 bg-white">
         <div className="w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-2.5 mb-10">
-            <div className="w-9 h-9 bg-yellow rounded-lg flex items-center justify-center">
-              <span className="text-navy font-heading font-extrabold text-lg leading-none">E</span>
-            </div>
-            <span className="text-navy font-heading font-extrabold text-xl tracking-tight">
-              Edvoura<span className="text-yellow">.</span>
-            </span>
+          <div className="lg:hidden flex items-center justify-between gap-3 mb-10">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <div className="w-9 h-9 bg-[#F5C518] rounded-lg border-2 border-[#0A1628] flex items-center justify-center">
+                <span className="text-[#0A1628] font-heading font-black text-lg leading-none">E</span>
+              </div>
+              <div>
+                <span className="block text-[#0A1628] font-heading font-black text-base tracking-tight leading-none">
+                  EDVOURA
+                </span>
+                <span className="block text-[8px] font-heading font-black uppercase tracking-[0.16em] text-[#D97706] mt-0.5">
+                  LEARNING HUB.
+                </span>
+              </div>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A1628]/20 text-xs font-bold text-[#0A1628] hover:bg-[#FAF7F0]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Home
+            </Link>
           </div>
 
           <h1 className="font-heading font-extrabold text-navy text-3xl mb-2">Welcome back</h1>

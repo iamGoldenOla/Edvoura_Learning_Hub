@@ -241,61 +241,58 @@ function SignupPageContent() {
         />
       ) : null}
 
-      {/* Left Panel — Flat Solid Navy + Full-Bleed Real Classroom & Learner Photography (Zero Shadows, Zero Gradients) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#0A1628] border-r-4 border-[#0A1628] flex-col justify-between p-10">
-        <div>
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-8">
-            <div className="w-10 h-10 bg-[#F5C518] rounded-lg flex items-center justify-center">
-              <span className="text-[#0A1628] font-heading font-extrabold text-xl leading-none">E</span>
+      {/* Left Panel — Single Full-Bleed Real Classroom Photo + Flat Solid Dark-Navy Overlay (Zero Shadows, Zero Gradients) */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#0A1628] border-r-4 border-[#0A1628] flex-col justify-between p-10">
+        <img
+          src="/images/tutor_session.png"
+          alt="Dedicated Edvoura educator leading an interactive classroom"
+          className="absolute inset-0 w-full h-full object-cover object-[50%_20%]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-[#0A1628]/80" />
+
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <Link href="/" className="inline-flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#F5C518] rounded-xl border-2 border-[#0A1628] flex items-center justify-center">
+              <span className="text-[#0A1628] font-heading font-black text-xl leading-none">E</span>
             </div>
-            <span className="text-white font-heading font-extrabold text-2xl tracking-tight">
-              Edvoura<span className="text-[#F5C518]">.</span>
-            </span>
+            <div>
+              <span className="block text-white font-heading font-black text-lg tracking-tight leading-none">
+                EDVOURA
+              </span>
+              <span className="block text-[9px] font-heading font-black uppercase tracking-[0.18em] text-[#F5C518] mt-1">
+                LEARNING HUB.
+              </span>
+            </div>
           </Link>
 
-          <h2 className="font-heading font-extrabold text-white text-3xl xl:text-4xl leading-tight mb-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-[#F5C518] text-white hover:text-[#0A1628] border border-white/25 hover:border-[#0A1628] text-xs font-heading font-black uppercase tracking-wider transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Home
+          </Link>
+        </div>
+
+        <div className="relative z-10 my-auto py-8">
+          <h2 className="font-heading font-black text-white text-3xl xl:text-4xl leading-tight mb-4 max-w-md">
             Welcome to Edvoura Learning Hub
           </h2>
-          <p className="text-[#CBD5E1] text-sm leading-relaxed max-w-md">
+          <p className="text-white/85 text-base leading-relaxed max-w-md">
             Live human instruction, structured Grades 1–12 classrooms, Exam Prep Pods, and voice-guided Adult Literacy.
           </p>
         </div>
 
-        {/* Clean Flat Photo Grid */}
-        <div className="grid grid-cols-2 gap-3 my-6">
-          <div className="col-span-2 aspect-[16/9] rounded-2xl overflow-hidden border-2 border-[#F5C518] bg-[#132645]">
-            <img
-              src="/images/tutor_session.png"
-              alt="Live Edvoura tutor guiding an online classroom"
-              className="w-full h-full object-cover object-[50%_22%]"
-            />
-          </div>
-          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
-            <img
-              src="/images/hero_student.png"
-              alt="Senior school learner smiling at desk"
-              className="w-full h-full object-cover object-[50%_20%]"
-            />
-          </div>
-          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
-            <img
-              src="/images/client_china.png"
-              alt="Young student learning online"
-              className="w-full h-full object-cover object-[50%_20%]"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5 text-left">
-          <div className="rounded-xl bg-[#132645] border border-white/15 p-3">
+        <div className="relative z-10 grid grid-cols-3 gap-2.5 text-left">
+          <div className="rounded-xl bg-[#0A1628]/85 border border-white/20 p-3">
             <Video className="w-4 h-4 text-[#F5C518] mb-1" />
             <span className="text-white text-xs font-bold block">Live Google Meet</span>
           </div>
-          <div className="rounded-xl bg-[#132645] border border-white/15 p-3">
+          <div className="rounded-xl bg-[#0A1628]/85 border border-white/20 p-3">
             <CheckCircle2 className="w-4 h-4 text-[#22C55E] mb-1" />
             <span className="text-white text-xs font-bold block">Grades 1–12 Track</span>
           </div>
-          <div className="rounded-xl bg-[#132645] border border-white/15 p-3">
+          <div className="rounded-xl bg-[#0A1628]/85 border border-white/20 p-3">
             <Users className="w-4 h-4 text-[#0EA5E9] mb-1" />
             <span className="text-white text-xs font-bold block">Parent Visibility</span>
           </div>
@@ -305,14 +302,28 @@ function SignupPageContent() {
       {/* Right Panel */}
       <div className="flex-1 flex items-center justify-center p-8 bg-white">
         <div className="w-full max-w-lg">
-          {/* Mobile Logo */}
-          <div className="lg:hidden flex items-center gap-2.5 mb-8">
-            <div className="w-9 h-9 bg-yellow rounded-lg flex items-center justify-center">
-              <span className="text-navy font-heading font-extrabold text-lg leading-none">E</span>
-            </div>
-            <span className="text-navy font-heading font-extrabold text-xl tracking-tight">
-              Edvoura<span className="text-yellow">.</span>
-            </span>
+          {/* Mobile Brand + Back Link */}
+          <div className="lg:hidden flex items-center justify-between gap-3 mb-8">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <div className="w-9 h-9 bg-[#F5C518] rounded-lg border-2 border-[#0A1628] flex items-center justify-center">
+                <span className="text-[#0A1628] font-heading font-black text-lg leading-none">E</span>
+              </div>
+              <div>
+                <span className="block text-[#0A1628] font-heading font-black text-base tracking-tight leading-none">
+                  EDVOURA
+                </span>
+                <span className="block text-[8px] font-heading font-black uppercase tracking-[0.16em] text-[#D97706] mt-0.5">
+                  LEARNING HUB.
+                </span>
+              </div>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A1628]/20 text-xs font-bold text-[#0A1628] hover:bg-[#FAF7F0]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Home
+            </Link>
           </div>
 
           {/* Step Indicator */}
