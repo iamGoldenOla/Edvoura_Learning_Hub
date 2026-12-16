@@ -7,7 +7,9 @@ import {
   BadgeCheck,
   BookOpen,
   Calendar,
+  Calculator,
   ClipboardList,
+  Cog,
   Flame,
   Gamepad2,
   Glasses,
@@ -19,6 +21,7 @@ import {
   MessageCircle,
   MessageSquare,
   MonitorPlay,
+  Network,
   NotebookPen,
   PlayCircle,
   ScrollText,
@@ -117,37 +120,27 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
-        { href: '/dash/student/3d-lab', icon: Glasses, label: '3D & VR Lab' },
-        { href: '/dash/student/classes', icon: BookOpen, label: 'Classes' },
-        { href: '/dash/student/subjects', icon: GraduationCap, label: 'Subjects' },
-        { href: '/dash/student/notes', icon: NotebookPen, label: 'Notes' },
-        { href: '/dash/student/spelling-bee', icon: Volume2, label: 'Spelling Bee' },
         { href: '/dash/student/homework', icon: ClipboardList, label: 'Homework' },
-        { href: '/dash/student/quiz', icon: Sparkles, label: 'AI Adventure' },
-      ],
-    },
-    {
-      title: 'Fun Zone',
-      items: [
+        { href: '/dash/student/read', icon: BookOpen, label: 'Read & Spelling' },
         { href: '/dash/student/flashcards', icon: Layers, label: 'Flashcards' },
-        { href: '/dash/student/read', icon: BookOpen, label: 'Read' },
-        { href: '/dash/student/stories', icon: PlayCircle, label: 'Stories' },
-        { href: '/dash/student/games', icon: Gamepad2, label: 'Games' },
-        { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Rooms' },
-        { href: '/dash/student/assembly', icon: Sparkles, label: 'Assembly Hall' },
       ],
     },
     {
-      title: 'My Growth',
+      title: 'Interactive Studios',
       items: [
-        { href: '/dash/student/garden', icon: Sparkles, label: 'Magic Garden' },
-        { href: '/dash/student/stickers', icon: Trophy, label: 'Prize Box' },
-        { href: '/dash/student/streak', icon: Flame, label: 'My Streak' },
+        { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
+        { href: '/dash/student/math-studio', icon: Calculator, label: 'Math Studio' },
+        { href: '/dash/student/anatomy-lab', icon: Cog, label: 'STEM MechLab' },
+        { href: '/dash/student/3d-lab', icon: Glasses, label: '3D & VR Lab' },
       ],
     },
     {
-      title: 'Account',
-      items: [{ href: '/dash/profile', icon: UserCircle2, label: 'Profile' }],
+      title: 'Play & Rewards',
+      items: [
+        { href: '/dash/student/games', icon: Gamepad2, label: 'Play Zone' },
+        { href: '/dash/student/stickers', icon: Trophy, label: 'Prize Box' },
+        { href: '/dash/profile', icon: UserCircle2, label: 'Profile' },
+      ],
     },
   ],
   '4-6': [
@@ -164,8 +157,12 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       ],
     },
     {
-      title: 'Practice',
+      title: 'Studios & Practice',
       items: [
+        { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
+        { href: '/dash/student/math-studio', icon: Calculator, label: 'Math Studio' },
+        { href: '/dash/student/anatomy-lab', icon: Cog, label: 'STEM MechLab' },
+        { href: '/dash/student/roadmap', icon: Network, label: 'Skill Roadmap' },
         { href: '/dash/student/games', icon: Gamepad2, label: 'Games' },
         { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Rooms' },
         { href: '/dash/student/assembly', icon: Sparkles, label: 'Assembly & Values' },
@@ -215,8 +212,12 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       ],
     },
     {
-      title: 'Resources & Revision',
+      title: 'Interactive Studios & Revision',
       items: [
+        { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
+        { href: '/dash/student/math-studio', icon: Calculator, label: 'Math Studio' },
+        { href: '/dash/student/anatomy-lab', icon: Cog, label: 'STEM MechLab' },
+        { href: '/dash/student/roadmap', icon: Network, label: 'Skill Roadmap' },
         { href: '/dash/student/games', icon: Gamepad2, label: 'Educational Games' },
         { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Game Rooms' },
         { href: '/dash/student/assembly', icon: Sparkles, label: 'School Assembly' },
@@ -332,17 +333,19 @@ function StudentSidebarNavContent({
             Literacy Studio (Audio) →
           </Link>
         )}
+        {!isExplorer && (
+          <Link
+            href="/dash/student/3d-lab"
+            className="block w-full rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 px-3 py-2 text-xs font-extrabold text-purple-200 transition-colors"
+          >
+            Open 3D &amp; VR Lab →
+          </Link>
+        )}
         <Link
-          href="/dash/student/3d-lab"
-          className="block w-full rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 px-3 py-2 text-xs font-extrabold text-purple-200 transition-colors"
-        >
-          Open 3D &amp; VR Lab →
-        </Link>
-        <Link
-          href="/"
+          href="/campus"
           className="block w-full rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-bold text-white/90 transition-colors"
         >
-          Replay Campus Tour
+          Tour 3D Campus →
         </Link>
       </div>
     </div>

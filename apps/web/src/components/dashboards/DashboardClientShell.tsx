@@ -158,6 +158,11 @@ export default function DashboardClientShell({
       student: [
         { label: 'Overview Home', href: '/dash/student' },
         { label: 'Live Classroom', href: '/dash/student/live' },
+        { label: 'Flashcards', href: '/dash/student/flashcards' },
+        { label: 'Word Atlas (LexiCore)', href: '/dash/student/vocabulary' },
+        { label: 'Math Studio (MathMotion)', href: '/dash/student/math-studio' },
+        { label: 'STEM MechLab', href: '/dash/student/anatomy-lab' },
+        { label: 'Curriculum Skill Roadmap', href: '/dash/student/roadmap' },
         { label: '3D & Virtual Reality Lab', href: '/dash/student/3d-lab' },
         { label: 'Classes', href: '/dash/student/classes' },
         { label: 'Subjects', href: '/dash/student/subjects' },
@@ -183,6 +188,8 @@ export default function DashboardClientShell({
         { label: 'Assignments & Builder', href: '/dash/tutor/builder' },
         { label: 'Grading Queue', href: '/dash/tutor/grading' },
         { label: 'Messages', href: '/dash/tutor/messages' },
+        { label: 'Teaching Resources Studio', href: '/dash/tutor/resources' },
+        { label: 'Assignments & Builder', href: '/dash/tutor/builder' },
         { label: 'Edvoura AI Generator', href: '/dash/tutor/ai' },
         { label: 'Earnings & Invoices', href: '/dash/tutor/earnings' },
         { label: 'Profile & Availability', href: '/dash/tutor/profile' },
@@ -651,13 +658,16 @@ function TutorSidebarNav() {
     { href: '/dash/tutor/grading', label: 'Grading Queue', icon: ClipboardCheck },
     { href: '/dash/tutor/roster?view=insights', label: 'Engagement Insights', icon: TrendingUp },
     { href: '/dash/tutor/messages', label: 'Messages', icon: MessageCircle },
-    { href: '/dash/tutor/builder?tool=resources', label: 'Resources', icon: BookOpen },
+    { href: '/dash/tutor/resources', label: 'Teaching Resources Studio', icon: Sparkles },
+    { href: '/dash/tutor/builder?tool=resources', label: 'Uploaded Files', icon: BookOpen },
     { href: '/dash/tutor/earnings', label: 'Invoice and Payment', icon: DollarSign },
     { href: '/dash/tutor/profile', label: 'Profile and Availability', icon: Settings2 },
   ];
   const toolsNav = [
-    { href: '/dash/tutor/live/classroom', label: 'Enter Live Classroom', icon: PanelTop },
-    { href: '/dash/tutor/attendance', label: 'Attendance Register', icon: BookCheck },
+    { href: '/dash/tutor/resources?tool=vocabulary', label: 'LexiCore™ Word Atlas', icon: BookMarked },
+    { href: '/dash/tutor/resources?tool=math-studio', label: 'MathMotion Studio™', icon: TrendingUp },
+    { href: '/dash/tutor/resources?tool=anatomy-lab', label: 'STEM MechLab™', icon: Layers },
+    { href: '/dash/tutor/resources?tool=roadmap', label: 'Curriculum Matrix™', icon: ShieldCheck },
     { href: '/dash/tutor/ai', label: 'Edvoura AI Generator', icon: Sparkles },
   ];
   const isActive = (href: string) => {
@@ -714,6 +724,7 @@ function TutorBottomNav() {
     { href: '/dash/tutor/lesson-notes', label: 'Notes', icon: ScrollText },
     { href: '/dash/tutor/builder?tool=assignment', label: 'Assign', icon: NotebookPen },
     { href: '/dash/tutor/grading', label: 'Grading', icon: ClipboardCheck },
+    { href: '/dash/tutor/resources', label: 'Resources', icon: BookOpen },
     { href: '/dash/tutor/messages', label: 'Messages', icon: MessageCircle },
     { href: '/dash/tutor/ai', label: 'AI Gen', icon: Sparkles },
   ];

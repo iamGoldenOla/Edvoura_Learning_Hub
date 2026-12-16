@@ -1,4 +1,6 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
+import { Sparkles, ArrowLeft, Gamepad2 } from 'lucide-react';
 import { VocabularyAtlasExplorer } from '@/components/curriculum/VocabularyAtlasExplorer';
 import {
   getVocabularyWords,
@@ -6,16 +8,84 @@ import {
   CEFR_LEVELS,
   getDailyWord,
 } from '@/lib/curriculum/vocabulary/vocabularyEngine';
-import { Sparkles, ArrowLeft, Gamepad2 } from 'lucide-react';
-import Link from 'next/link';
+import { getAppViewer } from '@/lib/app-context';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export const metadata: Metadata = {
   title: 'Visual Vocabulary Atlas | Student Hub',
-  description: 'Explore 7,298 illustrated vocabulary words with UK/US audio and definitions.',
+  description: 'Explore illustrated vocabulary words with UK/US audio and teacher-unlocked word packs.',
 };
 
-export default function StudentVocabularyPage() {
-  const initialData = getVocabularyWords({ page: 1, limit: 24 });
+export const dynamic = 'force-dynamic';
+
+function starterLevelsForGrade(gradeNumber: number): string[] {
+  if (gradeNumber <= 3) return ['A1'];
+  if (gradeNumber <= 6) return ['A1', 'A2'];
+  return ['A1', 'A2', 'B1', 'B2'];
+}
+
+export default async function StudentVocabularyPage() {
+  const viewer = await getAppViewer();
+  const role = viewer?.currentUser.primaryRole ?? 'student';
+  const studentUserId = viewer?.currentUser.userId ?? '';
+
+  let gradeCode = 'grade_1';
+  if (studentUserId && role === 'student') {
+    const { data: sp } = await supabaseAdmin
+      .from('student_profiles')
+      .select('grade_levels(code)')
+      .eq('user_id', studentUserId)
+      .maybeSingle();
+    const gl = sp?.grade_levels as { code?: string } | Array<{ code?: string }> | null | undefined;
+    const fetchedCode = Array.isArray(gl) ? gl[0]?.code : gl?.code;
+    if (fetchedCode) gradeCode = fetchedCode;
+  }
+  const parsedGrade = Number(gradeCode.replace(/\D/g, '')) || 1;
+
+  const unlockedLevelSet = new Set<string>(
+    role === 'tutor' || role === 'admin' || role === 'super_admin'
+      ? CEFR_LEVELS
+      : starterLevelsForGrade(parsedGrade),
+  );
+  const unlockedTopicSet = new Set<string>();
+
+  if (studentUserId && role === 'student') {
+    const { data: unlockRows = [] } = await supabaseAdmin
+      .from('ai_generated_content')
+      .select('grade, content_json')
+      .eq('skill_type', 'LexiCore Unlock')
+      .eq('status', 'PUBLISHED')
+      .limit(50);
+
+    for (const row of unlockRows ?? []) {
+      const cj = (row.content_json ?? {}) as Record<string, unknown>;
+      const scope = String(cj.target_scope ?? 'all_class');
+      const targetIds = Array.isArray(cj.target_student_ids) ? cj.target_student_ids : [];
+      const rowGrade = String(row.grade ?? '').toLowerCase();
+      const matchesGrade = !rowGrade || rowGrade === gradeCode.toLowerCase();
+      const matchesStudent = scope === 'one_on_one' ? targetIds.includes(studentUserId) : matchesGrade;
+
+      if (matchesStudent) {
+        const unlockedCefr = String(cj.unlocked_cefr ?? '').toUpperCase().trim();
+        if (unlockedCefr === 'ALL') {
+          CEFR_LEVELS.forEach((l) => unlockedLevelSet.add(l));
+        } else if (CEFR_LEVELS.includes(unlockedCefr)) {
+          unlockedLevelSet.add(unlockedCefr);
+        }
+        const unlockedTopic = String(cj.unlocked_topic ?? '').trim();
+        if (unlockedTopic && unlockedTopic.toLowerCase() !== 'all') {
+          unlockedTopicSet.add(unlockedTopic);
+        }
+      }
+    }
+  }
+
+  const unlockedLevels = Array.from(unlockedLevelSet);
+  const unlockedTopics = Array.from(unlockedTopicSet);
+  const initialCefr =
+    unlockedLevels.length === CEFR_LEVELS.length ? 'all' : unlockedLevels[0] ?? 'A1';
+
+  const initialData = getVocabularyWords({ cefr: initialCefr, page: 1, limit: 24 });
   const topics = getAllVocabularyTopics();
   const dailyWord = getDailyWord();
 
@@ -37,10 +107,10 @@ export default function StudentVocabularyPage() {
               </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-heading font-black text-white">
-                  Visual Vocabulary &amp; Audio Atlas
+                  LexiCore™ Word &amp; Audio Atlas
                 </h1>
-                <p className="text-xs sm:text-sm font-bold text-white/70">
-                  7,298 words with vivid picture flashcards, native British and American pronunciation, and example sentences.
+                <p className="text-xs sm:text-sm font-bold text-white/75">
+                  Unlocked Levels: {unlockedLevels.join(', ')} · Illustrated flashcards, British &amp; American pronunciation, and tutor-unlocked word packs.
                 </p>
               </div>
             </div>
@@ -63,6 +133,8 @@ export default function StudentVocabularyPage() {
           topics={topics}
           levels={CEFR_LEVELS}
           dailyWord={dailyWord}
+          unlockedLevels={unlockedLevels}
+          unlockedTopics={unlockedTopics}
         />
       </div>
     </div>

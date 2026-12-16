@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Check,
   Flame,
+  Lock,
 } from 'lucide-react';
 import Image from 'next/image';
 import type { VocabularyWord } from '@/lib/curriculum/vocabulary/vocabularyEngine';
@@ -24,6 +25,8 @@ interface VocabularyAtlasExplorerProps {
   topics: string[];
   levels: string[];
   dailyWord: VocabularyWord;
+  unlockedLevels?: string[];
+  unlockedTopics?: string[];
 }
 
 export function VocabularyAtlasExplorer({
@@ -32,10 +35,28 @@ export function VocabularyAtlasExplorer({
   topics,
   levels,
   dailyWord,
+  unlockedLevels,
+  unlockedTopics,
 }: VocabularyAtlasExplorerProps) {
+  const normalizedUnlockedLevels = useMemo(
+    () => (unlockedLevels ? new Set(unlockedLevels.map((l) => l.toUpperCase())) : null),
+    [unlockedLevels],
+  );
+  const normalizedUnlockedTopics = useMemo(
+    () => (unlockedTopics ? new Set(unlockedTopics.map((t) => t.toLowerCase())) : null),
+    [unlockedTopics],
+  );
+
+  const defaultSelectedCefr = useMemo(() => {
+    if (!unlockedLevels || unlockedLevels.length === 0) return 'all';
+    if (unlockedLevels.length === levels.length) return 'all';
+    return unlockedLevels[0];
+  }, [unlockedLevels, levels.length]);
+
   const [words, setWords] = useState<VocabularyWord[]>(initialWords);
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
-  const [selectedCefr, setSelectedCefr] = useState<string>('all');
+  const [selectedCefr, setSelectedCefr] = useState<string>(defaultSelectedCefr);
+  const [lockedNoticeLevel, setLockedNoticeLevel] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(Math.ceil(totalWords / 24));
@@ -94,12 +115,30 @@ export function VocabularyAtlasExplorer({
 
   const handleTopicChange = (newTopic: string) => {
     setSelectedTopic(newTopic);
-    fetchWords(1, newTopic, selectedCefr, searchQuery);
+    setLockedNoticeLevel(null);
+    const activeCefrQuery =
+      selectedCefr === 'all' && unlockedLevels && unlockedLevels.length < levels.length
+        ? unlockedLevels[0]
+        : selectedCefr;
+    fetchWords(1, newTopic, activeCefrQuery, searchQuery);
   };
 
   const handleCefrChange = (newCefr: string) => {
+    if (
+      newCefr !== 'all' &&
+      normalizedUnlockedLevels &&
+      !normalizedUnlockedLevels.has(newCefr.toUpperCase())
+    ) {
+      setLockedNoticeLevel(newCefr.toUpperCase());
+      return;
+    }
+    setLockedNoticeLevel(null);
     setSelectedCefr(newCefr);
-    fetchWords(1, selectedTopic, newCefr, searchQuery);
+    const effectiveCefr =
+      newCefr === 'all' && unlockedLevels && unlockedLevels.length < levels.length
+        ? unlockedLevels[0]
+        : newCefr;
+    fetchWords(1, selectedTopic, effectiveCefr, searchQuery);
   };
 
   const getCefrColor = (level: string) => {
@@ -208,21 +247,46 @@ export function VocabularyAtlasExplorer({
           {/* CEFR Level Selector Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             <span className="text-[11px] font-black uppercase text-navy/50 mr-1 shrink-0">Level:</span>
-            {['all', ...levels].map((lvl) => (
-              <button
-                key={lvl}
-                onClick={() => handleCefrChange(lvl)}
-                className={`px-3 py-1.5 rounded-lg border-2 border-navy text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                  selectedCefr === lvl
-                    ? 'bg-navy text-white shadow-[2px_2px_0px_#060E1C]'
-                    : 'bg-off-white text-navy/70 hover:bg-slate-100'
-                }`}
-              >
-                {lvl}
-              </button>
-            ))}
+            {(unlockedLevels && unlockedLevels.length < levels.length ? levels : ['all', ...levels]).map((lvl) => {
+              const isLocked =
+                lvl !== 'all' &&
+                Boolean(normalizedUnlockedLevels) &&
+                !normalizedUnlockedLevels!.has(lvl.toUpperCase());
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => handleCefrChange(lvl)}
+                  className={`px-3 py-1.5 rounded-lg border-2 border-navy text-xs font-black uppercase tracking-wider transition-all cursor-pointer inline-flex items-center gap-1 ${
+                    isLocked
+                      ? 'bg-slate-100 text-navy/45 border-navy/30 hover:bg-amber-50'
+                      : selectedCefr === lvl
+                      ? 'bg-navy text-white shadow-[2px_2px_0px_#060E1C]'
+                      : 'bg-off-white text-navy/70 hover:bg-slate-100'
+                  }`}
+                >
+                  {isLocked && <Lock className="w-3 h-3" />}
+                  {lvl}
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        {lockedNoticeLevel && (
+          <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 flex items-center gap-3 text-xs font-bold text-amber-950">
+            <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              <strong>Level {lockedNoticeLevel} Word Pack is locked for now.</strong> Ask your tutor during live class to unlock &amp; push Level {lockedNoticeLevel} to your dashboard!
+            </span>
+          </div>
+        )}
+
+        {normalizedUnlockedTopics && normalizedUnlockedTopics.size > 0 && (
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900">
+            Tutor-Unlocked Topics Available: {Array.from(normalizedUnlockedTopics).join(', ')}
+          </div>
+        )}
 
         {/* Thematic Topics Row */}
         <div className="pt-3 border-t border-navy/10 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">

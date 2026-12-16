@@ -321,22 +321,14 @@ export default function StudentBandClientWrapper({
           </div>
         </div>
 
-        {/* Quick Fun Links */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6 mb-4">
-          <FunCard icon={Video} label="Live Class" href="/dash/student/live" color="bg-emerald-400" />
-          <FunCard icon={Glasses} label="3D & VR Lab" href="/dash/student/3d-lab" color="bg-purple-300" />
-          <FunCard icon={Compass} label="Math Studio" href="/math-studio" color="bg-yellow" />
-          <FunCard icon={BookMarked} label="Word Atlas" href="/vocabulary" color="bg-pink-300" />
-          <FunCard icon={Cog} label="STEM MechLab" href="/anatomy-lab" color="bg-cyan-300" />
-          <FunCard icon={Network} label="Curriculum Tree" href="/roadmap" color="bg-emerald-300" />
-        </div>
+        {/* Focused Child-Friendly Interactive Shortcuts */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-          <FunCard icon={BookOpen} label="Subjects" href="/dash/student/subjects" color="bg-emerald-300" />
-          <FunCard icon={FileText} label="Notes" href="/dash/student/notes" color="bg-indigo-300" />
-          <FunCard icon={Sparkles} label="Spelling Bee" href="/dash/student/spelling-bee" color="bg-yellow" />
+          <FunCard icon={Video} label="Live Class" href="/dash/student/live" color="bg-emerald-400" />
+          <FunCard icon={BookOpen} label="Flashcards" href="/dash/student/flashcards" color="bg-indigo-300" />
+          <FunCard icon={BookMarked} label="Word Atlas" href="/dash/student/vocabulary" color="bg-pink-300" />
+          <FunCard icon={Compass} label="Math Studio" href="/dash/student/math-studio" color="bg-yellow" />
+          <FunCard icon={Cog} label="STEM MechLab" href="/dash/student/anatomy-lab" color="bg-cyan-300" />
           <FunCard icon={Gamepad2} label="Play Zone" href="/dash/student/games" color="bg-green-400" />
-          <FunCard icon={BookMarked} label="Read Corner" href="/dash/student/read" color="bg-blue-400" />
-          <FunCard icon={Tv} label="Stories" href="/dash/student/stories" color="bg-red-400" />
         </div>
 
         <div className="grid grid-cols-1 gap-6 pt-2 sm:gap-8 lg:grid-cols-3 sm:pt-4">
