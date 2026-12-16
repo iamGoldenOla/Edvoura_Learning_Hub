@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
+import { CinematicReveal, CinematicScrollParallax } from '@/components/school/CinematicReveal';
 import { CAMPUS_FACULTY, SCHOOL_GRADES } from '@/lib/school/grades';
 import { createClient } from '@/utils/supabase/client';
 
@@ -222,7 +223,8 @@ export default function HumanSchoolHome() {
             onMouseEnter={() => setSliderPaused(true)}
             onMouseLeave={() => setSliderPaused(false)}
           >
-            <div className="rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628]">
+            <CinematicScrollParallax speed={0.12}>
+              <div className="rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628]">
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#132645]">
                 {HERO_SLIDES.map((slide, i) => (
                   <img
@@ -264,30 +266,34 @@ export default function HumanSchoolHome() {
                 </div>
               </div>
             </div>
+            </CinematicScrollParallax>
           </div>
         </div>
       </section>
 
       {/* ===== STRUCTURED LEARNING STAGES (EXPLORER · BUILDER · ACHIEVER) ===== */}
-      <section className="bg-white py-16 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
+      <section className="bg-white py-16 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] overflow-hidden">
         <div className="w-full">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-            <div>
-              <span className="text-[11px] font-heading font-black uppercase tracking-[0.16em] text-[#B8860B]">
-                Three Clear Learning Stages
-              </span>
-              <h2 className="mt-1 font-heading font-extrabold text-3xl sm:text-4xl text-[#0A1628]">
-                Every Age, One Organized Curriculum.
-              </h2>
+          <CinematicReveal preset="lift">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div>
+                <span className="text-[11px] font-heading font-black uppercase tracking-[0.16em] text-[#B8860B]">
+                  Three Clear Learning Stages
+                </span>
+                <h2 className="mt-1 font-heading font-extrabold text-3xl sm:text-4xl text-[#0A1628]">
+                  Every Age, One Organized Curriculum.
+                </h2>
+              </div>
+              <p className="text-sm sm:text-base text-[#0A1628]/75 font-medium max-w-md">
+                Learners move naturally from playful early literacy to structured subjects and confident exam mastery — each inside their own grade dashboard.
+              </p>
             </div>
-            <p className="text-sm sm:text-base text-[#0A1628]/75 font-medium max-w-md">
-              Learners move naturally from playful early literacy to structured subjects and confident exam mastery — each inside their own grade dashboard.
-            </p>
-          </div>
+          </CinematicReveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Stage 1: Explorer Band */}
-            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col">
+            <CinematicReveal preset="flip-up" delayMs={0} className="flex">
+            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col w-full">
               <div className="h-2 bg-[#0EA5E9] border-b-2 border-[#0A1628]" />
               <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
                 <img
@@ -329,9 +335,11 @@ export default function HumanSchoolHome() {
                 </Link>
               </div>
             </div>
+            </CinematicReveal>
 
             {/* Stage 2: Builder Band */}
-            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col">
+            <CinematicReveal preset="flip-up" delayMs={140} className="flex">
+            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col w-full">
               <div className="h-2 bg-[#22C55E] border-b-2 border-[#0A1628]" />
               <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
                 <img
@@ -373,9 +381,11 @@ export default function HumanSchoolHome() {
                 </Link>
               </div>
             </div>
+            </CinematicReveal>
 
             {/* Stage 3: Achiever Band & Exam Prep */}
-            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col">
+            <CinematicReveal preset="flip-up" delayMs={280} className="flex">
+            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col w-full">
               <div className="h-2 bg-[#F5C518] border-b-2 border-[#0A1628]" />
               <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
                 <img
@@ -417,14 +427,15 @@ export default function HumanSchoolHome() {
                 </Link>
               </div>
             </div>
+            </CinematicReveal>
           </div>
         </div>
       </section>
 
       {/* ===== ADULT LITERACY STUDIO & PURE 3D CAMPUS PREVIEW ===== */}
-      <section className="py-16 px-3 sm:px-6 lg:px-8 bg-[#0A1628] text-white border-b-4 border-[#0A1628]">
+      <section className="py-16 px-3 sm:px-6 lg:px-8 bg-[#0A1628] text-white border-b-4 border-[#0A1628] overflow-hidden">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-5">
+          <CinematicReveal preset="slide-left" className="lg:col-span-6 space-y-5">
             <div>
               <span className="text-[11px] font-heading font-black uppercase tracking-[0.16em] text-[#F5C518]">
                 Adult Studio &amp; Virtual Campus
@@ -470,9 +481,9 @@ export default function HumanSchoolHome() {
                 Choose Your Track
               </Link>
             </div>
-          </div>
+          </CinematicReveal>
 
-          <div className="lg:col-span-6">
+          <CinematicReveal preset="slide-right" delayMs={120} className="lg:col-span-6">
             <Link
               href="/campus"
               className="group block rounded-3xl overflow-hidden border-[3px] border-[#F5C518] bg-[#060E1C]"
@@ -495,14 +506,14 @@ export default function HumanSchoolHome() {
                 </div>
               </div>
             </Link>
-          </div>
+          </CinematicReveal>
         </div>
       </section>
 
       {/* FACULTY & INTERACTIVE GRADE 1–12 DIRECTORY */}
-      <section id="community" className="py-20 px-3 sm:px-6 lg:px-8 bg-[#FAF7F0] border-b-4 border-[#0A1628]">
+      <section id="community" className="py-20 px-3 sm:px-6 lg:px-8 bg-[#FAF7F0] border-b-4 border-[#0A1628] overflow-hidden">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10">
-          <div className="lg:col-span-5 space-y-5">
+          <CinematicReveal preset="slide-left" className="lg:col-span-5 space-y-5">
             <div>
               <span className="text-[11px] font-heading font-black uppercase tracking-[0.14em] text-[#B8860B]">
                 Academic Leadership
@@ -553,9 +564,9 @@ export default function HumanSchoolHome() {
             >
               Passionate educator? Apply to teach with us <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          </div>
+          </CinematicReveal>
 
-          <div className="lg:col-span-7 space-y-5">
+          <CinematicReveal preset="slide-right" delayMs={100} className="lg:col-span-7 space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="text-[11px] font-heading font-black uppercase tracking-[0.14em] text-[#B8860B]">
@@ -625,30 +636,32 @@ export default function HumanSchoolHome() {
                 <strong className="block font-heading text-[#0A1628]">STEM MechLab</strong>
               </Link>
             </div>
-          </div>
+          </CinematicReveal>
         </div>
       </section>
 
       {/* ===== SAMPLE FAMILY STORIES ===== */}
-      <section className="py-20 px-3 sm:px-6 lg:px-8 bg-white border-b-4 border-[#0A1628]">
+      <section className="py-20 px-3 sm:px-6 lg:px-8 bg-white border-b-4 border-[#0A1628] overflow-hidden">
         <div className="w-full">
-          <div className="text-center mb-14">
-            <span className="inline-block text-[10px] font-heading font-black uppercase tracking-[0.16em] px-3 py-1 rounded-full border border-[#0A1628]/25 bg-[#FAF7F0] text-[#0A1628]/70 mb-3">
-              Sample Testimonials
-            </span>
-            <h2 className="font-heading font-black text-[#0A1628] text-4xl sm:text-5xl mb-3">
-              How Families Experience Edvoura
-            </h2>
-            <p className="text-[#0A1628]/75 text-base sm:text-lg font-semibold max-w-2xl mx-auto">
-              Illustrative examples of how our Explorer, Builder, and Achiever pathways support learners worldwide.
-            </p>
-          </div>
+          <CinematicReveal preset="lift">
+            <div className="text-center mb-14">
+              <span className="inline-block text-[10px] font-heading font-black uppercase tracking-[0.16em] px-3 py-1 rounded-full border border-[#0A1628]/25 bg-[#FAF7F0] text-[#0A1628]/70 mb-3">
+                Sample Testimonials
+              </span>
+              <h2 className="font-heading font-black text-[#0A1628] text-4xl sm:text-5xl mb-3">
+                How Families Experience Edvoura
+              </h2>
+              <p className="text-[#0A1628]/75 text-base sm:text-lg font-semibold max-w-2xl mx-auto">
+                Illustrative examples of how our Explorer, Builder, and Achiever pathways support learners worldwide.
+              </p>
+            </div>
+          </CinematicReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {SAMPLE_STORIES.map((client) => (
+            {SAMPLE_STORIES.map((client, idx) => (
+              <CinematicReveal key={client.name} preset="zoom" delayMs={idx * 130} className="flex">
               <div
-                key={client.name}
-                className="bg-[#FAF7F0] border-[3px] border-[#0A1628] rounded-3xl p-7 shadow-[8px_8px_0px_#0A1628] flex flex-col justify-between"
+                className="bg-[#FAF7F0] border-[3px] border-[#0A1628] rounded-3xl p-7 shadow-[8px_8px_0px_#0A1628] flex flex-col justify-between w-full"
               >
                 <div>
                   <div className="flex gap-1 mb-5">
@@ -679,14 +692,16 @@ export default function HumanSchoolHome() {
                   </div>
                 </div>
               </div>
+              </CinematicReveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* ===== LATEST INSIGHTS (BLOG PREVIEW) ===== */}
-      <section className="bg-[#F5C518] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
+      <section className="bg-[#F5C518] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] overflow-hidden">
         <div className="w-full">
+          <CinematicReveal preset="lift">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div>
               <h2 className="font-heading font-black text-[#0A1628] text-4xl sm:text-5xl mb-2">
@@ -703,6 +718,7 @@ export default function HumanSchoolHome() {
               Visit Blog <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
+          </CinematicReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {[
@@ -718,11 +734,11 @@ export default function HumanSchoolHome() {
                 img: '/images/campus/campus-heritage-hall.jpg',
                 date: 'Pedagogy',
               },
-            ].map((post) => (
+            ].map((post, idx) => (
+              <CinematicReveal key={post.title} preset={idx === 0 ? 'slide-left' : 'slide-right'} delayMs={idx * 120} className="flex">
               <Link
-                key={post.title}
                 href="/blog"
-                className="group rounded-3xl border-[3px] border-[#0A1628] bg-white p-5 shadow-[8px_8px_0px_#0A1628] hover:-translate-y-1 transition-all flex flex-col"
+                className="group rounded-3xl border-[3px] border-[#0A1628] bg-white p-5 shadow-[8px_8px_0px_#0A1628] hover:-translate-y-1 transition-all flex flex-col w-full"
               >
                 <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border-2 border-[#0A1628] mb-5">
                   <img
@@ -742,14 +758,15 @@ export default function HumanSchoolHome() {
                   Read Articles <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </span>
               </Link>
+              </CinematicReveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* ADMISSIONS FAQ + GLOBAL CORRIDORS + CLEAN CTA CLOSE */}
-      <section className="py-16 px-3 sm:px-6 lg:px-8 bg-white">
-        <div className="w-full space-y-6">
+      <section className="py-16 px-3 sm:px-6 lg:px-8 bg-white overflow-hidden">
+        <CinematicReveal preset="lift" className="w-full space-y-6">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-heading font-black uppercase tracking-wider text-[#B8860B]">
               <HelpCircle className="w-4 h-4" />
@@ -820,7 +837,7 @@ export default function HumanSchoolHome() {
               </Link>
             </div>
           </div>
-        </div>
+        </CinematicReveal>
       </section>
     </div>
   );

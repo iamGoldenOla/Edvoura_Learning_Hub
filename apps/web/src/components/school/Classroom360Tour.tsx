@@ -23,10 +23,12 @@ import {
   type CampusComplex,
   type GradeBuilding,
 } from '@/lib/school/grades';
+import { EDVOURA_AVATARS, TUTOR_EDINA_AVATAR } from '@/lib/avatars';
 
 interface Classroom360TourProps {
   complex: CampusComplex;
   initialGradeNumber?: number;
+  backLabel?: string;
   onClose: () => void;
 }
 
@@ -98,6 +100,120 @@ function createWallPosterTexture(title: string, badge: string): THREE.CanvasText
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+function createClassroomAvatarSprite(opts: {
+  name: string;
+  sublabel: string;
+  portraitSrc: string;
+  isTutor?: boolean;
+}) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 172;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const paint = (img?: HTMLImageElement) => {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 256, 172);
+    const cx = 128;
+    const cy = 54;
+    const r = 40;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = opts.isTutor ? '#F5C518' : '#38BDF8';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+    } else {
+      ctx.fillStyle = '#0A1628';
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    ctx.restore();
+
+    ctx.fillStyle = opts.isTutor ? '#0A1628' : 'rgba(10, 22, 40, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(24, 108, 208, 46, 14);
+    ctx.fill();
+    ctx.strokeStyle = opts.isTutor ? '#F5C518' : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 20px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(opts.name.slice(0, 14), 128, 130);
+
+    ctx.fillStyle = opts.isTutor ? '#F5C518' : '#7DD3FC';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText(opts.sublabel.slice(0, 20), 128, 148);
+
+    tex.needsUpdate = true;
+  };
+
+  paint();
+  if (typeof window !== 'undefined' && opts.portraitSrc) {
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => paint(img);
+    img.src = opts.portraitSrc;
+  }
+
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(1.5, 1.02, 1);
+  return { sprite, tex, spriteMat };
+}
+
+function buildClassroomPersonMesh(
+  track: <T extends { dispose: () => void }>(d: T) => T,
+  opts: { shirtHex: string; hairHex: string; isTutor?: boolean },
+) {
+  const group = new THREE.Group();
+  const skinMat = track(new THREE.MeshStandardMaterial({ color: '#9D603B', roughness: 0.68 }));
+  const hairMat = track(new THREE.MeshStandardMaterial({ color: opts.hairHex, roughness: 0.85 }));
+  const shirtMat = track(new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.5 }));
+  const pantsMat = track(new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.78 }));
+
+  const torso = new THREE.Mesh(track(new THREE.BoxGeometry(0.46, 0.52, 0.26)), shirtMat);
+  torso.position.y = opts.isTutor ? 1.04 : 0.78;
+  group.add(torso);
+
+  const head = new THREE.Mesh(track(new THREE.SphereGeometry(0.18, 16, 14)), skinMat);
+  head.position.y = opts.isTutor ? 1.48 : 1.22;
+  group.add(head);
+
+  const hair = new THREE.Mesh(
+    track(new THREE.SphereGeometry(0.195, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58)),
+    hairMat,
+  );
+  hair.position.y = opts.isTutor ? 1.51 : 1.25;
+  group.add(hair);
+
+  const leftArm = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.38, 0.12)), shirtMat);
+  leftArm.position.set(-0.31, opts.isTutor ? 1.04 : 0.78, 0);
+  const rightArm = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.38, 0.12)), shirtMat);
+  rightArm.position.set(0.31, opts.isTutor ? 1.04 : 0.78, 0);
+  rightArm.name = 'rightArm';
+  group.add(leftArm, rightArm);
+
+  if (opts.isTutor) {
+    const legL = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.76, 0.15)), pantsMat);
+    legL.position.set(-0.12, 0.38, 0);
+    const legR = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.76, 0.15)), pantsMat);
+    legR.position.set(0.12, 0.38, 0);
+    group.add(legL, legR);
+  }
+
+  return group;
 }
 
 function drawSmartMeetScreenCanvas(
@@ -220,6 +336,7 @@ function drawSmartMeetScreenCanvas(
 export default function Classroom360Tour({
   complex,
   initialGradeNumber,
+  backLabel = 'Back to School Grounds',
   onClose,
 }: Classroom360TourProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -594,6 +711,68 @@ export default function Classroom360Tour({
       }
     }
 
+    // Real Student & Educator 3D Avatars Seated in Classroom (Preview Characters)
+    const animatedAvatars: Array<{ mesh: THREE.Group; phase: number; isTutor?: boolean }> = [];
+    const previewStudents = EDVOURA_AVATARS.filter((a) => a.id !== 'tutor-edina');
+    const deskSeatCoords: Array<[number, number]> = [
+      [-3.2, -2.4],
+      [3.2, -2.4],
+      [-3.2, 0.2],
+      [0, 0.2],
+      [3.2, 0.2],
+      [-3.2, 2.8],
+      [0, 2.8],
+      [3.2, 2.8],
+    ];
+    deskSeatCoords.forEach(([sx, sz], idx) => {
+      const av = previewStudents[idx % previewStudents.length];
+      if (!av) return;
+      const studentMesh = buildClassroomPersonMesh(track, {
+        shirtHex: av.shirtColor,
+        hairHex: av.hairColor,
+      });
+      studentMesh.position.set(sx, 0.12, sz + 0.56);
+      studentMesh.rotation.y = Math.PI;
+      scene.add(studentMesh);
+      animatedAvatars.push({ mesh: studentMesh, phase: idx * 0.9 });
+
+      const cleanFirst = av.label.split(' ')[0] || 'Scholar';
+      const { sprite, tex, spriteMat } = createClassroomAvatarSprite({
+        name: cleanFirst,
+        sublabel: 'SAMPLE CLASSMATE',
+        portraitSrc: av.src,
+      });
+      track(tex);
+      track(spriteMat);
+      sprite.position.set(sx, 1.98, sz + 0.56);
+      scene.add(sprite);
+    });
+
+    // Faculty Tutor Edina standing beside Teacher Desk at the front
+    const tutorMesh = buildClassroomPersonMesh(track, {
+      shirtHex: TUTOR_EDINA_AVATAR.shirtColor,
+      hairHex: TUTOR_EDINA_AVATAR.hairColor,
+      isTutor: true,
+    });
+    tutorMesh.position.set(-1.35, 0, -4.65);
+    scene.add(tutorMesh);
+    animatedAvatars.push({ mesh: tutorMesh, phase: 0.2, isTutor: true });
+
+    const {
+      sprite: tutorSprite,
+      tex: tutorTex,
+      spriteMat: tutorSpriteMat,
+    } = createClassroomAvatarSprite({
+      name: 'Tutor Edina',
+      sublabel: 'FACULTY GUIDE',
+      portraitSrc: TUTOR_EDINA_AVATAR.src,
+      isTutor: true,
+    });
+    track(tutorTex);
+    track(tutorSpriteMat);
+    tutorSprite.position.set(-1.35, 2.38, -4.65);
+    scene.add(tutorSprite);
+
     // Left Wall Wooden Bookcases + Colored Textbooks (Hotspot: 'library')
     const bookColors = ['#ef4444', '#f5c518', '#15803d', '#1d4ed8', '#7e22ce'];
     const bookMats = bookColors.map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 })));
@@ -726,6 +905,19 @@ export default function Classroom360Tour({
       camera.lookAt(lookX, lookY, lookZ);
       globeGroup.rotation.y += dt * 0.45;
       vrPodGroup.rotation.y += dt * 0.9;
+      const elapsed = clock.elapsedTime;
+      for (const item of animatedAvatars) {
+        const rightArm = item.mesh.getObjectByName('rightArm');
+        if (item.isTutor) {
+          item.mesh.position.y = Math.sin(elapsed * 1.8) * 0.025;
+          if (rightArm) rightArm.rotation.z = -0.35 - Math.sin(elapsed * 2.2) * 0.18;
+        } else {
+          item.mesh.position.y = 0.12 + Math.sin(elapsed * 2 + item.phase) * 0.015;
+          if (rightArm && Math.floor(item.phase * 10) % 3 === 0) {
+            rightArm.rotation.z = -1.7 + Math.sin(elapsed * 3 + item.phase) * 0.08;
+          }
+        }
+      }
 
       renderer.render(scene, camera);
       rafId = window.requestAnimationFrame(animate);
@@ -773,11 +965,17 @@ export default function Classroom360Tour({
           className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0A1628] text-[#F5C518] text-xs font-extrabold border border-[#F5C518]/40 shadow-lg hover:bg-[#1B3461] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to School Grounds
+          {backLabel}
         </button>
+        <Link
+          href="/"
+          className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A1628] text-xs font-extrabold border border-[#0A1628]/20 shadow-md hover:bg-[#F5C518] transition-colors"
+        >
+          Home
+        </Link>
         <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/94 text-[#0A1628] text-[11px] font-bold border border-[#0A1628]/15 shadow-md">
           <Compass className="w-3.5 h-3.5 text-[#1D4ED8]" />
-          360° Smart Class · Drag to look · Click Google Meet Screen, VR Lab, Library or Desk
+          Preview Tour · Drag to look around classroom, avatars &amp; bookshelves
         </span>
       </div>
 

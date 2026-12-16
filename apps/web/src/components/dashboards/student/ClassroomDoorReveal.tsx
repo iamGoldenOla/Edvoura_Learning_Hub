@@ -6,45 +6,59 @@ import { Sparkles } from 'lucide-react';
 interface ClassroomDoorRevealProps {
   campusLabel?: string;
   gradeLabel: string;
+  alwaysPlay?: boolean;
+  storageKey?: string;
+  onUnlocked?: () => void;
 }
 
 export function ClassroomDoorReveal({
   campusLabel = 'EDVOURA DIGITAL SCHOOL',
   gradeLabel,
+  alwaysPlay = false,
+  storageKey = 'edvoura_door_unlocked',
+  onUnlocked,
 }: ClassroomDoorRevealProps) {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(alwaysPlay);
   const [progress, setProgress] = useState(12);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (sessionStorage.getItem('edvoura_door_unlocked') === '1') return;
+    if (!alwaysPlay && sessionStorage.getItem(storageKey) === '1') {
+      onUnlocked?.();
+      return;
+    }
 
     const prefersReduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
-      sessionStorage.setItem('edvoura_door_unlocked', '1');
+      if (!alwaysPlay) sessionStorage.setItem(storageKey, '1');
+      setVisible(false);
+      onUnlocked?.();
       return;
     }
 
     setVisible(true);
-    const t1 = setTimeout(() => setProgress(58), 180);
+    setOpening(false);
+    setProgress(12);
+    const t1 = setTimeout(() => setProgress(62), 180);
     const t2 = setTimeout(() => {
       setProgress(100);
       setOpening(true);
-    }, 520);
+    }, 620);
     const t3 = setTimeout(() => {
-      sessionStorage.setItem('edvoura_door_unlocked', '1');
+      if (!alwaysPlay) sessionStorage.setItem(storageKey, '1');
       setVisible(false);
-    }, 1050);
+      onUnlocked?.();
+    }, 1150);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, []);
+  }, [alwaysPlay, storageKey, gradeLabel, onUnlocked]);
 
   if (!visible) return null;
 
@@ -52,7 +66,7 @@ export function ClassroomDoorReveal({
     <div
       role="dialog"
       aria-label="Entering your classroom"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F4F1EA] transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[80] flex flex-col items-center justify-center bg-[#F4F1EA] transition-opacity duration-300 ${
         opening ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -105,10 +119,11 @@ export function ClassroomDoorReveal({
         <button
           type="button"
           onClick={() => {
-            sessionStorage.setItem('edvoura_door_unlocked', '1');
+            if (!alwaysPlay) sessionStorage.setItem(storageKey, '1');
             setVisible(false);
+            onUnlocked?.();
           }}
-          className="mt-2 text-[11px] font-bold text-[#0A2463]/70 hover:text-[#0A2463] underline"
+          className="mt-2 text-[11px] font-bold text-[#0A2463]/70 hover:text-[#0A2463] underline cursor-pointer"
         >
           Skip
         </button>

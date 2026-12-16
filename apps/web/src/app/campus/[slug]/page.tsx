@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import GradeClassroomExperience from '@/components/school/GradeClassroomExperience';
 import {
   CAMPUS_COMPLEXES,
   CAMPUS_FACILITIES,
@@ -254,168 +255,177 @@ export default async function CampusBuildingPage({
           </div>
         )}
 
-        {/* GRADE 1–12 BUILDING PAGE */}
+        {/* GRADE 1–12 BUILDING PAGE: Opens with Wooden Classroom Door -> Real-Avatar 3D Classroom Tour */}
         {grade && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 space-y-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                  <span
-                    className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider text-white"
-                    style={{ backgroundColor: grade.accentColor }}
-                  >
-                    Grade {grade.gradeNumber}
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-white border border-[#0A1628]/15 text-xs font-bold text-[#334155]">
-                    {grade.wing} Wing · {grade.ageRange}
-                  </span>
-                </div>
-                <h1
-                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-                  className="text-3xl sm:text-5xl font-bold text-[#0A1628] leading-[1.08]"
-                >
-                  Grade {grade.gradeNumber} — {grade.gemstoneName} Building
-                </h1>
-                <p className="mt-3 text-base text-[#334155] leading-relaxed">
-                  {grade.tagline} {WING_META[grade.wing].subtitle}
-                </p>
-              </div>
-
-              <BuildingArtwork
-                title={`Grade ${grade.gradeNumber} · ${grade.gemstoneName}`}
-                subtitle={`${grade.wing} Wing (${grade.ageRange})`}
-                accentColor={grade.accentColor}
-              />
-
-              <section className="rounded-3xl bg-white border-2 border-[#0A1628] p-6 shadow-[4px_4px_0_0_#0A1628]">
-                <div className="flex items-center gap-2 mb-3">
-                  <BookOpen className="w-4 h-4 text-[#0A1628]" />
-                  <h2 className="text-xs font-black uppercase tracking-wider text-[#0A1628]">
-                    Core Subjects &amp; Live Class Formats
-                  </h2>
-                </div>
-                <div className="flex flex-wrap gap-2 mb-5">
-                  {grade.subjects.map((subj) => (
-                    <span
-                      key={subj}
-                      className="px-3 py-1.5 rounded-xl bg-[#F8F6F1] border border-[#0A1628]/15 text-xs font-bold text-[#0A1628]"
-                    >
-                      {subj}
-                    </span>
-                  ))}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/12">
-                    <div className="flex items-center gap-1.5 font-extrabold text-sm text-[#0A1628]">
-                      <Users className="w-4 h-4 text-[#1D4ED8]" />
-                      Small-Group Live Class
-                    </div>
-                    <p className="mt-1.5 text-xs text-[#334155]">{grade.classTypes.group.summary}</p>
-                    <p className="mt-2 text-[11px] font-bold text-[#0A1628]">{grade.classTypes.group.scheduleNote}</p>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/12">
-                    <div className="flex items-center gap-1.5 font-extrabold text-sm text-[#0A1628]">
-                      <GraduationCap className="w-4 h-4 text-[#B45309]" />
-                      1-on-1 Personal Tutor
-                    </div>
-                    <p className="mt-1.5 text-xs text-[#334155]">{grade.classTypes.oneOnOne.summary}</p>
-                    <p className="mt-2 text-[11px] font-bold text-[#0A1628]">{grade.classTypes.oneOnOne.scheduleNote}</p>
-                  </div>
-                </div>
-              </section>
-
-              <section className="rounded-3xl bg-white border-2 border-[#0A1628] p-6">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#0A1628]" />
-                    <h2 className="text-xs font-black uppercase tracking-wider text-[#0A1628]">
-                      Sample Daily Rhythm
-                    </h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#475569]">
-                    <Calendar className="w-3.5 h-3.5" />
-                    {grade.nextIntake}
-                  </span>
-                </div>
-                <div className="divide-y divide-[#0A1628]/10">
-                  {grade.sampleDay.map((slot) => (
-                    <div key={slot.time} className="py-2.5 flex items-baseline gap-3 text-sm">
+          <GradeClassroomExperience
+            grade={grade}
+            complex={
+              CAMPUS_COMPLEXES.find((c) => c.gradeNumbers.includes(grade.gradeNumber)) ??
+              CAMPUS_COMPLEXES[0]
+            }
+            overviewContent={
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-7 space-y-6">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-2.5">
                       <span
-                        className="font-mono text-xs font-extrabold px-2 py-0.5 rounded text-white shrink-0"
+                        className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider text-white"
                         style={{ backgroundColor: grade.accentColor }}
                       >
-                        {slot.time}
+                        Grade {grade.gradeNumber}
                       </span>
-                      <span className="font-medium text-[#0A1628]">{slot.activity}</span>
+                      <span className="px-3 py-1 rounded-full bg-white border border-[#0A1628]/15 text-xs font-bold text-[#334155]">
+                        {grade.wing} Wing · {grade.ageRange}
+                      </span>
                     </div>
-                  ))}
+                    <h1
+                      style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+                      className="text-3xl sm:text-5xl font-bold text-[#0A1628] leading-[1.08]"
+                    >
+                      Grade {grade.gradeNumber} — {grade.gemstoneName} Building
+                    </h1>
+                    <p className="mt-3 text-base text-[#334155] leading-relaxed">
+                      {grade.tagline} {WING_META[grade.wing].subtitle}
+                    </p>
+                  </div>
+
+                  <BuildingArtwork
+                    title={`Grade ${grade.gradeNumber} · ${grade.gemstoneName}`}
+                    subtitle={`${grade.wing} Wing (${grade.ageRange})`}
+                    accentColor={grade.accentColor}
+                  />
+
+                  <section className="rounded-3xl bg-white border-2 border-[#0A1628] p-6 shadow-[4px_4px_0_0_#0A1628]">
+                    <div className="flex items-center gap-2 mb-3">
+                      <BookOpen className="w-4 h-4 text-[#0A1628]" />
+                      <h2 className="text-xs font-black uppercase tracking-wider text-[#0A1628]">
+                        Core Subjects &amp; Live Class Formats
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-5">
+                      {grade.subjects.map((subj) => (
+                        <span
+                          key={subj}
+                          className="px-3 py-1.5 rounded-xl bg-[#F8F6F1] border border-[#0A1628]/15 text-xs font-bold text-[#0A1628]"
+                        >
+                          {subj}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/12">
+                        <div className="flex items-center gap-1.5 font-extrabold text-sm text-[#0A1628]">
+                          <Users className="w-4 h-4 text-[#1D4ED8]" />
+                          Small-Group Live Class
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#334155]">{grade.classTypes.group.summary}</p>
+                        <p className="mt-2 text-[11px] font-bold text-[#0A1628]">{grade.classTypes.group.scheduleNote}</p>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-[#F8F6F1] border border-[#0A1628]/12">
+                        <div className="flex items-center gap-1.5 font-extrabold text-sm text-[#0A1628]">
+                          <GraduationCap className="w-4 h-4 text-[#B45309]" />
+                          1-on-1 Personal Tutor
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#334155]">{grade.classTypes.oneOnOne.summary}</p>
+                        <p className="mt-2 text-[11px] font-bold text-[#0A1628]">{grade.classTypes.oneOnOne.scheduleNote}</p>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="rounded-3xl bg-white border-2 border-[#0A1628] p-6">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#0A1628]" />
+                        <h2 className="text-xs font-black uppercase tracking-wider text-[#0A1628]">
+                          Sample Daily Rhythm
+                        </h2>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#475569]">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {grade.nextIntake}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#0A1628]/10">
+                      {grade.sampleDay.map((slot) => (
+                        <div key={slot.time} className="py-2.5 flex items-baseline gap-3 text-sm">
+                          <span
+                            className="font-mono text-xs font-extrabold px-2 py-0.5 rounded text-white shrink-0"
+                            style={{ backgroundColor: grade.accentColor }}
+                          >
+                            {slot.time}
+                          </span>
+                          <span className="font-medium text-[#0A1628]">{slot.activity}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
                 </div>
-              </section>
-            </div>
 
-            {/* Right Sign-Up / Portal Card */}
-            <aside className="lg:col-span-5 lg:sticky lg:top-28 rounded-3xl bg-[#0A1628] text-white border-2 border-[#0A1628] p-6 sm:p-7 shadow-[8px_8px_0_0_#F5C518] space-y-5">
-              <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5C518]/20 text-[#F5C518] text-[11px] font-extrabold uppercase tracking-wider">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{`Grade ${grade.gradeNumber} Admissions & Portal`}</span>
-                </span>
-                <h2
-                  style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
-                  className="text-2xl sm:text-3xl font-bold mt-3 leading-tight"
-                >
-                  Start in Grade {grade.gradeNumber} Today.
-                </h2>
-                <p className="mt-2 text-xs sm:text-sm text-white/80 leading-relaxed">
-                  When a parent signs up, Edvoura automatically provisions both your Parent Portal
-                  and your child&apos;s personalized Grade {grade.gradeNumber} Student Dashboard.
-                </p>
+                {/* Right Sign-Up / Portal Card */}
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 rounded-3xl bg-[#0A1628] text-white border-2 border-[#0A1628] p-6 sm:p-7 shadow-[8px_8px_0_0_#F5C518] space-y-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5C518]/20 text-[#F5C518] text-[11px] font-extrabold uppercase tracking-wider">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{`Grade ${grade.gradeNumber} Admissions & Portal`}</span>
+                    </span>
+                    <h2
+                      style={{ fontFamily: 'var(--font-editorial), Georgia, serif' }}
+                      className="text-2xl sm:text-3xl font-bold mt-3 leading-tight"
+                    >
+                      Start in Grade {grade.gradeNumber} Today.
+                    </h2>
+                    <p className="mt-2 text-xs sm:text-sm text-white/80 leading-relaxed">
+                      When a parent signs up, Edvoura automatically provisions both your Parent Portal
+                      and your child&apos;s personalized Grade {grade.gradeNumber} Student Dashboard.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <Link
+                      href={`/signup?role=parent&grade=${grade.gradeNumber}`}
+                      className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider hover:bg-[#FFD84D] transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Users className="w-4 h-4" />
+                        Parent Sign Up (Auto-Creates Student Dashboard)
+                      </span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href={`/signup?role=student&grade=${grade.gradeNumber}`}
+                      className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-white/10 border border-white/25 text-white font-bold text-xs hover:bg-white/18 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <UserPlus className="w-4 h-4 text-[#F5C518]" />
+                        Student Sign Up · Grade {grade.gradeNumber}
+                      </span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href={getGradeDestinationRoute(grade.gradeNumber)}
+                      className="w-full inline-flex items-center justify-between gap-2 px-5 py-3 rounded-xl border border-white/25 text-white/90 font-bold text-xs hover:border-[#F5C518] transition-colors"
+                    >
+                      <span>Already Enrolled? Sign In to Grade {grade.gradeNumber} Classroom</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+                  </div>
+
+                  <div className="pt-4 border-t border-white/15 space-y-2 text-xs text-white/75">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#F5C518] shrink-0" />
+                      <span>Starting at $20/session · Cambridge, IB, US &amp; WAEC pathways</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#F5C518] shrink-0" />
+                      <span>Automatic parent + child progress tracking included</span>
+                    </div>
+                  </div>
+                </aside>
               </div>
-
-              <div className="space-y-3">
-                <Link
-                  href={`/signup?role=parent&grade=${grade.gradeNumber}`}
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider hover:bg-[#FFD84D] transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Users className="w-4 h-4" />
-                    Parent Sign Up (Auto-Creates Student Dashboard)
-                  </span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </Link>
-
-                <Link
-                  href={`/signup?role=student&grade=${grade.gradeNumber}`}
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-white/10 border border-white/25 text-white font-bold text-xs hover:bg-white/18 transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <UserPlus className="w-4 h-4 text-[#F5C518]" />
-                    Student Sign Up · Grade {grade.gradeNumber}
-                  </span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </Link>
-
-                <Link
-                  href={getGradeDestinationRoute(grade.gradeNumber)}
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3 rounded-xl border border-white/25 text-white/90 font-bold text-xs hover:border-[#F5C518] transition-colors"
-                >
-                  <span>Already Enrolled? Sign In to Grade {grade.gradeNumber} Classroom</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </Link>
-              </div>
-
-              <div className="pt-4 border-t border-white/15 space-y-2 text-xs text-white/75">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#F5C518] shrink-0" />
-                  <span>Starting at $20/session · Cambridge, IB, US &amp; WAEC pathways</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#F5C518] shrink-0" />
-                  <span>Automatic parent + child progress tracking included</span>
-                </div>
-              </div>
-            </aside>
-          </div>
+            }
+          />
         )}
 
         {/* CAMPUS FACILITY BUILDING PAGE */}

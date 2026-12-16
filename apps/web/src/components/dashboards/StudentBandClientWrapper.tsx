@@ -1099,11 +1099,13 @@ export default function StudentBandClientWrapper({
   return (
     <div className="space-y-6 w-full min-w-0">
       <ClassroomDoorReveal
+        campusLabel="EDVOURA VIRTUAL SCHOOL"
         gradeLabel={gradeTheme.studioTitle}
+        storageKey={`edvoura_door_unlocked_v2_${dashboard.profile.gradeLevelCode || band}`}
       />
 
-      {/* Grades 4-12 get the Webbo3 Dual-Mode Classroom Studio at top; Grades 1-3 stay calm in Explorer Mode */}
-      {band !== '1-3' && (
+      {/* All K-12 students unlock their door straight into the 3D Classroom Studio + Notice Board + Grade Dashboard */}
+      {dashboard.learnerTrack !== 'adult_literacy' && (
         <>
           <section className="rounded-2xl border-[3px] border-dark bg-white px-4 py-3 shadow-[5px_5px_0px_#060E1C] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -1157,11 +1159,6 @@ export default function StudentBandClientWrapper({
               <Link href="/dash/student/assembly" className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100">
                 Assembly Hall
               </Link>
-              {dashboard.learnerTrack === 'adult_literacy' && (
-                <Link href="/dash/student/literacy" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">
-                  Literacy Audio Studio →
-                </Link>
-              )}
             </div>
           </section>
 
