@@ -130,13 +130,19 @@ export default function HumanSchoolHome() {
         sceneReady={true}
       />
 
-      {/* HERO — Warm, Calm Human Welcome */}
-      <section className="pt-28 pb-16 sm:pt-32 sm:pb-24 px-4 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
-        <div className="mx-auto max-w-[1380px] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      {/* HERO — Warm, Calm Human Welcome (Full-Width) */}
+      <section className="pt-28 pb-16 sm:pt-32 sm:pb-24 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5C518]/30 border-2 border-[#0A1628] text-[11px] font-heading font-black uppercase tracking-[0.12em] text-[#0A1628]">
-              <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              Live Human-Led School · Grades 1–12 &amp; Adults
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5C518] border-2 border-[#0A1628] text-[11px] font-heading font-black uppercase tracking-[0.12em] text-[#0A1628]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0A1628] animate-pulse" />
+                Live Human-Led School · Grades 1–12 &amp; Adults
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#22C55E] border-2 border-[#0A1628] text-[11px] font-heading font-black uppercase tracking-wider text-white">
+                <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                LIVE · Google Meet
+              </div>
             </div>
 
             <h1 className="font-heading text-4xl sm:text-5xl xl:text-[3.65rem] font-extrabold tracking-tight leading-[1.06] text-[#0A1628]">
@@ -184,49 +190,52 @@ export default function HumanSchoolHome() {
 
           <div className="lg:col-span-6">
             <div className="grid grid-cols-12 gap-3.5 items-stretch">
-              <div className="col-span-12 sm:col-span-7 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] shadow-[8px_8px_0px_#0A1628] bg-white">
-                <div className="aspect-[4/4.2] w-full relative">
+              <div className="col-span-12 sm:col-span-7 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628] flex flex-col">
+                <div className="aspect-[4/3.6] w-full relative">
                   <img
                     src="/images/tutor_session.png"
                     alt="Dedicated Edvoura educator leading a live online lesson"
                     className="w-full h-full object-cover object-[50%_22%]"
                   />
-                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#0A1628]/90 via-[#0A1628]/55 to-transparent text-white">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518]">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      Live Google Meet Classes
-                    </span>
-                    <p className="text-sm font-heading font-extrabold mt-0.5">
-                      Educators who know every learner by name
-                    </p>
-                  </div>
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444] border-2 border-[#0A1628] text-[10px] font-heading font-black uppercase tracking-wider text-white">
+                    <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                    Live Classroom
+                  </span>
+                </div>
+                <div className="p-4 bg-[#0A1628] text-white border-t-[3px] border-[#F5C518]">
+                  <span className="text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518] block">
+                    Live Google Meet + Digital Whiteboard
+                  </span>
+                  <p className="text-sm font-heading font-extrabold mt-0.5">
+                    Educators who know every learner by name
+                  </p>
                 </div>
               </div>
 
               <div className="col-span-12 sm:col-span-5 flex flex-row sm:flex-col gap-3.5">
-                <div className="flex-1 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] shadow-[6px_6px_0px_#0A1628] bg-white">
-                  <div className="aspect-[4/3.6] w-full relative">
+                <div className="flex-1 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628] flex flex-col">
+                  <div className="aspect-[4/3.3] w-full">
                     <img
                       src="/images/hero_student.png"
                       alt="Teen student studying comfortably at home"
                       className="w-full h-full object-cover object-[50%_20%]"
                     />
-                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-[#0A1628]/85 to-transparent text-white">
-                      <p className="text-xs font-heading font-extrabold">Grades 7–12 &amp; Exam Prep</p>
-                    </div>
+                  </div>
+                  <div className="px-3.5 py-2.5 bg-[#0A1628] text-white border-t-2 border-[#F5C518]">
+                    <p className="text-xs font-heading font-extrabold">Grades 7–12 &amp; Exam Prep</p>
                   </div>
                 </div>
 
-                <div className="flex-1 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] shadow-[6px_6px_0px_#0A1628] bg-white">
-                  <div className="aspect-[4/3.6] w-full relative">
+                <div className="flex-1 rounded-3xl overflow-hidden border-[3px] border-[#0A1628] bg-[#0A1628] flex flex-col">
+                  <div className="aspect-[4/3.3] w-full">
                     <img
                       src="/images/client_china.png"
                       alt="Young learner smiling at study desk"
                       className="w-full h-full object-cover object-[50%_20%]"
                     />
-                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-[#0A1628]/85 to-transparent text-white">
-                      <p className="text-xs font-heading font-extrabold">Primary Grades 1–6</p>
-                    </div>
+                  </div>
+                  <div className="px-3.5 py-2.5 bg-[#0A1628] text-white border-t-2 border-[#F5C518]">
+                    <p className="text-xs font-heading font-extrabold">Primary Grades 1–6</p>
                   </div>
                 </div>
               </div>
@@ -236,8 +245,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ===== EXPLORER BAND (GRADES 1–3 WITH TEDDY BEAR) ===== */}
-      <section className="bg-[#0EA5E9] py-20 px-4 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] relative overflow-hidden">
-        <div className="mx-auto max-w-[1380px] grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+      <section className="bg-[#0EA5E9] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] relative overflow-hidden">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div className="relative group w-full min-w-0">
             <div className="relative bg-white border-4 border-[#0A1628] rounded-[2.5rem] shadow-[12px_12px_0px_#0A1628] overflow-hidden">
               <img
@@ -290,8 +299,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ===== BUILDER BAND (GRADES 4–6) ===== */}
-      <section className="bg-[#22C55E] py-20 px-4 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] relative overflow-hidden">
-        <div className="mx-auto max-w-[1380px] flex flex-col lg:flex-row-reverse gap-12 lg:gap-16 items-center">
+      <section className="bg-[#22C55E] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] relative overflow-hidden">
+        <div className="w-full flex flex-col lg:flex-row-reverse gap-12 lg:gap-16 items-center">
           <div className="relative flex-1 w-full min-w-0">
             <div className="relative bg-white border-4 border-[#0A1628] rounded-[2.5rem] shadow-[12px_12px_0px_#0A1628] overflow-hidden">
               <div className="aspect-[16/11] w-full">
@@ -346,8 +355,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ===== ACHIEVER BAND + ADULT TRACK + PURE 3D CAMPUS BRIDGE ===== */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[#0A1628] text-white border-b-4 border-[#0A1628]">
-        <div className="mx-auto max-w-[1380px] space-y-12">
+      <section className="py-20 px-3 sm:px-6 lg:px-8 bg-[#0A1628] text-white border-b-4 border-[#0A1628]">
+        <div className="w-full space-y-12">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <div className="inline-block bg-white border-[3px] border-[#0A1628] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider px-4 py-1.5 rounded-xl shadow-[4px_4px_0px_#F5C518]">
               Grades 7–12 · Achiever View + Exam Prep &amp; Adult Literacy
@@ -410,16 +419,16 @@ export default function HumanSchoolHome() {
             <div className="lg:col-span-6">
               <Link
                 href="/campus"
-                className="group block relative rounded-3xl overflow-hidden border-[3px] border-[#F5C518] shadow-[10px_10px_0px_rgba(245,197,24,0.35)]"
+                className="group block rounded-3xl overflow-hidden border-[3px] border-[#F5C518] bg-[#060E1C]"
               >
-                <div className="aspect-[16/10] w-full">
+                <div className="aspect-[16/10] w-full overflow-hidden">
                   <img
                     src="/images/campus/campus-biophilic-courtyard.jpg"
                     alt="Preview of Edvoura 3D interactive school campus"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#060E1C]/90 via-[#060E1C]/20 to-transparent flex items-end justify-between p-6">
+                <div className="p-5 sm:p-6 bg-[#060E1C] border-t-[3px] border-[#F5C518] flex items-center justify-between gap-4">
                   <div>
                     <span className="text-[10px] font-heading font-black uppercase tracking-widest text-[#F5C518] block">
                       Card-Free 3D Campus Tour
@@ -436,8 +445,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* FACULTY & INTERACTIVE GRADE 1–12 DIRECTORY */}
-      <section id="community" className="py-20 px-4 sm:px-6 lg:px-8 bg-[#FAF7F0] border-b-4 border-[#0A1628]">
-        <div className="mx-auto max-w-[1380px] grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <section id="community" className="py-20 px-3 sm:px-6 lg:px-8 bg-[#FAF7F0] border-b-4 border-[#0A1628]">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 space-y-5">
             <div>
               <span className="text-[11px] font-heading font-black uppercase tracking-[0.14em] text-[#B8860B]">
@@ -566,8 +575,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ===== SAMPLE FAMILY STORIES ===== */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white border-b-4 border-[#0A1628]">
-        <div className="mx-auto max-w-[1380px]">
+      <section className="py-20 px-3 sm:px-6 lg:px-8 bg-white border-b-4 border-[#0A1628]">
+        <div className="w-full">
           <div className="text-center mb-14">
             <span className="inline-block text-[10px] font-heading font-black uppercase tracking-[0.16em] px-3 py-1 rounded-full border border-[#0A1628]/25 bg-[#FAF7F0] text-[#0A1628]/70 mb-3">
               Sample Testimonials
@@ -621,8 +630,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ===== LATEST INSIGHTS (BLOG PREVIEW) ===== */}
-      <section className="bg-[#F5C518] py-20 px-4 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
-        <div className="mx-auto max-w-[1380px]">
+      <section className="bg-[#F5C518] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
+        <div className="w-full">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div>
               <h2 className="font-heading font-black text-[#0A1628] text-4xl sm:text-5xl mb-2">
@@ -684,8 +693,8 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ADMISSIONS FAQ + GLOBAL CORRIDORS + CLEAN CTA CLOSE */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="mx-auto max-w-[1000px] space-y-6">
+      <section className="py-16 px-3 sm:px-6 lg:px-8 bg-white">
+        <div className="w-full space-y-6">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-heading font-black uppercase tracking-wider text-[#B8860B]">
               <HelpCircle className="w-4 h-4" />

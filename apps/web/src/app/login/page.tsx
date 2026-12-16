@@ -3,7 +3,7 @@
 import { Suspense, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, BookOpen, Users, Video, Phone, Volume2, ShieldCheck } from 'lucide-react';
+import { BookOpen, Phone, Volume2, ShieldCheck } from 'lucide-react';
 import { login } from './actions';
 import { createClient } from '@/utils/supabase/client';
 import { speakGuidanceText } from '@/lib/voice/speak';
@@ -86,53 +86,64 @@ function LoginPageContent() {
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden lg:flex lg:w-1/2 bg-navy relative flex-col items-center justify-center p-12 overflow-hidden">
-        <div className="hero-grid-overlay absolute inset-0 pointer-events-none" />
-        <div className="absolute top-20 right-10 w-[300px] h-[300px] bg-yellow/10 rounded-full blur-[100px] pointer-events-none" />
-
-        <div className="relative z-10 max-w-md text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-10">
-            <div className="w-10 h-10 bg-yellow rounded-lg flex items-center justify-center">
-              <span className="text-navy font-heading font-extrabold text-xl leading-none">E</span>
+      {/* Left Panel — Flat Solid Navy + Real Human Photography (Zero Shadows, Zero Gradients) */}
+      <div className="hidden lg:flex lg:w-1/2 bg-[#0A1628] border-r-4 border-[#0A1628] flex-col justify-between p-10">
+        <div>
+          <Link href="/" className="inline-flex items-center gap-2.5 mb-8">
+            <div className="w-10 h-10 bg-[#F5C518] rounded-lg flex items-center justify-center">
+              <span className="text-[#0A1628] font-heading font-extrabold text-xl leading-none">E</span>
             </div>
             <span className="text-white font-heading font-extrabold text-2xl tracking-tight">
-              Edvoura<span className="text-yellow">.</span>
+              Edvoura<span className="text-[#F5C518]">.</span>
             </span>
           </Link>
 
-          <p className="text-yellow font-heading font-bold text-lg mb-10">Learn. Grow. Excel.</p>
+          <h2 className="font-heading font-extrabold text-white text-3xl leading-tight mb-2">
+            Learn. Grow. Excel.
+          </h2>
+          <p className="text-[#CBD5E1] text-sm leading-relaxed max-w-md">
+            Sign in to join your Google Meet classroom, review assignments, and track your weekly progress.
+          </p>
+        </div>
 
-          <div className="space-y-4 text-left mb-12">
-            {[
-              { icon: Users, text: '500+ students already learning' },
-              { icon: CheckCircle2, text: 'Expert tutors, vetted and qualified' },
-              { icon: Video, text: 'Live sessions via Google Meet' },
-            ].map((point) => (
-              <div key={point.text} className="flex items-center gap-3">
-                <point.icon className="w-5 h-5 text-yellow shrink-0" />
-                <span className="text-white/80 text-sm">{point.text}</span>
-              </div>
-            ))}
+        {/* Clean Flat Photo Trio */}
+        <div className="grid grid-cols-2 gap-3 my-6">
+          <div className="col-span-2 aspect-[16/9] rounded-2xl overflow-hidden border-2 border-[#F5C518] bg-[#132645]">
+            <img
+              src="/images/tutor_session.png"
+              alt="Live Edvoura educator session"
+              className="w-full h-full object-cover object-[50%_22%]"
+            />
           </div>
+          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
+            <img
+              src="/images/client_canada.png"
+              alt="Parent and adult mentor"
+              className="w-full h-full object-cover object-[50%_20%]"
+            />
+          </div>
+          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
+            <img
+              src="/images/client_usa.png"
+              alt="Academic advisor"
+              className="w-full h-full object-cover object-[50%_20%]"
+            />
+          </div>
+        </div>
 
-          <div className="bg-navy-mid border border-navy-light rounded-2xl p-5 text-left animate-float shadow-xl">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-navy-light rounded-full flex items-center justify-center">
-                <BookOpen className="w-5 h-5 text-yellow" />
-              </div>
-              <div>
-                <p className="text-white text-sm font-bold">Live Mathematics Session</p>
-                <p className="text-grey text-xs">Dr. Adebayo • Grade 7</p>
-              </div>
-              <div className="ml-auto flex items-center gap-1 bg-success/15 text-success text-[10px] font-bold px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 bg-success rounded-full animate-pulse-live" />
-                LIVE
-              </div>
+        <div className="rounded-2xl bg-[#132645] border-2 border-[#1E3A63] p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#0A1628] rounded-xl flex items-center justify-center border border-[#F5C518]">
+              <BookOpen className="w-5 h-5 text-[#F5C518]" />
             </div>
-            <div className="w-full h-1.5 bg-navy-light rounded-full overflow-hidden">
-              <div className="h-full bg-yellow rounded-full w-[72%]" />
+            <div>
+              <p className="text-white text-sm font-bold">Grades 1–12 &amp; Adult Portals</p>
+              <p className="text-[#CBD5E1] text-xs">Dedicated classrooms &amp; live tutoring</p>
             </div>
           </div>
+          <span className="bg-[#22C55E] text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
+            Live
+          </span>
         </div>
       </div>
 
@@ -160,9 +171,9 @@ function LoginPageContent() {
               role="tab"
               aria-selected={loginMode === 'email'}
               onClick={() => setLoginMode('email')}
-              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 loginMode === 'email'
-                  ? 'bg-navy text-white shadow-sm'
+                  ? 'bg-navy text-white'
                   : 'text-navy/70 hover:text-navy'
               }`}
             >
@@ -175,16 +186,16 @@ function LoginPageContent() {
               aria-selected={loginMode === 'pin'}
               onClick={() => {
                 setLoginMode('pin');
-                speakGuidanceText('Phone and 4-digit PIN sign in. Enter your phone number and your 4 secret numbers.');
+                speakGuidanceText('Phone voice studio access. Enter your phone number and secret pass numbers.');
               }}
-              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 loginMode === 'pin'
-                  ? 'bg-navy text-white shadow-sm'
+                  ? 'bg-navy text-white'
                   : 'text-navy/70 hover:text-navy'
               }`}
             >
               <Phone className="w-3.5 h-3.5" />
-              Phone + 4-Digit PIN
+              Audio Studio Access
             </button>
           </div>
 
@@ -208,16 +219,16 @@ function LoginPageContent() {
 
           {loginMode === 'pin' ? (
             <form onSubmit={handlePinSignIn} className="space-y-5">
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex items-center justify-between gap-3">
-                <p className="text-xs font-bold text-amber-950 leading-snug">
-                  Adult Literacy Simple Sign In — Phone &amp; 4 Numbers
+              <div className="rounded-xl bg-[#FAF7F0] border-2 border-[#0A1628] p-3.5 flex items-center justify-between gap-3">
+                <p className="text-xs font-bold text-[#0A1628] leading-snug">
+                  Adult Literacy Guided Sign In
                 </p>
                 <button
                   type="button"
                   onClick={() =>
-                    speakGuidanceText('Enter your phone number in box one, and your four number PIN in box two, then tap the big yellow button.')
+                    speakGuidanceText('Enter your phone number in box one, and your secret access numbers in box two, then tap Open My Learning Studio.')
                   }
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy text-yellow text-xs font-bold"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A1628] text-[#F5C518] text-xs font-bold"
                 >
                   <Volume2 className="w-4 h-4" />
                   Listen
@@ -235,7 +246,7 @@ function LoginPageContent() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-navy mb-1.5">4-Digit PIN</label>
+                <label className="block text-sm font-semibold text-navy mb-1.5">Passcode</label>
                 <input
                   type="password"
                   inputMode="numeric"

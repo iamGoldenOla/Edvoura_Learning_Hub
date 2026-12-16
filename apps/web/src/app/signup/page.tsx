@@ -48,10 +48,10 @@ const LEARNING_TRACKS = [
     role: 'student',
     learnerTrack: 'adult_literacy',
     label: 'Adult Literacy Studio',
-    badge: 'Track C · Audio + 4-Digit PIN',
-    desc: 'Warm, voice-guided reading, phonics & everyday numbers. Phone number + 4-digit PIN only.',
+    badge: 'Track C · Audio-Guided',
+    desc: 'Warm, voice-guided reading, phonics & everyday numbers with gentle guided entry.',
     icon: Volume2,
-    audioText: 'Track C: Adult Literacy Studio. No difficult password. Just enter your name, phone number, and any 4 secret numbers. Our voice tutor will guide every step.',
+    audioText: 'Track C: Adult Literacy Studio. Simple guided entry for reading, writing, and everyday numbers with voice assistance on every screen.',
   },
   {
     id: 'adult_continuing' as TrackKey,
@@ -241,39 +241,63 @@ function SignupPageContent() {
         />
       ) : null}
 
-      {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-navy relative flex-col items-center justify-center p-12 overflow-hidden">
-        <div className="hero-grid-overlay absolute inset-0 pointer-events-none" />
-        <div className="absolute bottom-20 left-10 w-[300px] h-[300px] bg-yellow/10 rounded-full blur-[100px] pointer-events-none" />
-
-        <div className="relative z-10 max-w-md text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-10">
-            <div className="w-10 h-10 bg-yellow rounded-lg flex items-center justify-center">
-              <span className="text-navy font-heading font-extrabold text-xl leading-none">E</span>
+      {/* Left Panel — Flat Solid Navy + Full-Bleed Real Classroom & Learner Photography (Zero Shadows, Zero Gradients) */}
+      <div className="hidden lg:flex lg:w-1/2 bg-[#0A1628] border-r-4 border-[#0A1628] flex-col justify-between p-10">
+        <div>
+          <Link href="/" className="inline-flex items-center gap-2.5 mb-8">
+            <div className="w-10 h-10 bg-[#F5C518] rounded-lg flex items-center justify-center">
+              <span className="text-[#0A1628] font-heading font-extrabold text-xl leading-none">E</span>
             </div>
             <span className="text-white font-heading font-extrabold text-2xl tracking-tight">
-              Edvoura<span className="text-yellow">.</span>
+              Edvoura<span className="text-[#F5C518]">.</span>
             </span>
           </Link>
 
-          <h2 className="font-heading font-extrabold text-white text-3xl mb-4">
-            Join Nigeria&apos;s Premier Learning Platform
+          <h2 className="font-heading font-extrabold text-white text-3xl xl:text-4xl leading-tight mb-3">
+            Welcome to Edvoura Learning Hub
           </h2>
-          <p className="text-grey text-sm leading-relaxed mb-12">
-            Thousands of students, parents, and tutors are already part of the Edvoura community. Start your journey today.
+          <p className="text-[#CBD5E1] text-sm leading-relaxed max-w-md">
+            Live human instruction, structured Grades 1–12 classrooms, Exam Prep Pods, and voice-guided Adult Literacy.
           </p>
+        </div>
 
-          <div className="space-y-4 text-left">
-            {[
-              { icon: Video, text: 'Live 1-on-1 sessions via Google Meet' },
-              { icon: CheckCircle2, text: 'Interactive quizzes, games, and assignments' },
-              { icon: Users, text: 'Dedicated parent dashboards for full visibility' },
-            ].map((point) => (
-              <div key={point.text} className="flex items-center gap-3">
-                <point.icon className="w-5 h-5 text-yellow shrink-0" />
-                <span className="text-white/80 text-sm">{point.text}</span>
-              </div>
-            ))}
+        {/* Clean Flat Photo Grid */}
+        <div className="grid grid-cols-2 gap-3 my-6">
+          <div className="col-span-2 aspect-[16/9] rounded-2xl overflow-hidden border-2 border-[#F5C518] bg-[#132645]">
+            <img
+              src="/images/tutor_session.png"
+              alt="Live Edvoura tutor guiding an online classroom"
+              className="w-full h-full object-cover object-[50%_22%]"
+            />
+          </div>
+          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
+            <img
+              src="/images/hero_student.png"
+              alt="Senior school learner smiling at desk"
+              className="w-full h-full object-cover object-[50%_20%]"
+            />
+          </div>
+          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-white/25 bg-[#132645]">
+            <img
+              src="/images/client_china.png"
+              alt="Young student learning online"
+              className="w-full h-full object-cover object-[50%_20%]"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 text-left">
+          <div className="rounded-xl bg-[#132645] border border-white/15 p-3">
+            <Video className="w-4 h-4 text-[#F5C518] mb-1" />
+            <span className="text-white text-xs font-bold block">Live Google Meet</span>
+          </div>
+          <div className="rounded-xl bg-[#132645] border border-white/15 p-3">
+            <CheckCircle2 className="w-4 h-4 text-[#22C55E] mb-1" />
+            <span className="text-white text-xs font-bold block">Grades 1–12 Track</span>
+          </div>
+          <div className="rounded-xl bg-[#132645] border border-white/15 p-3">
+            <Users className="w-4 h-4 text-[#0EA5E9] mb-1" />
+            <span className="text-white text-xs font-bold block">Parent Visibility</span>
           </div>
         </div>
       </div>
@@ -322,7 +346,7 @@ function SignupPageContent() {
                 <button
                   type="button"
                   onClick={() =>
-                    speakGuidanceText('Welcome to Edvoura. Choose Parent enrolling a child, Student Exam Prep, Adult Literacy with phone and four-digit PIN, or Adult Continuing Study.')
+                    speakGuidanceText('Welcome to Edvoura. Choose Parent enrolling a child, Student Exam Prep, Adult Literacy Studio with voice guidance, or Adult Continuing Study.')
                   }
                   className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-navy/10 hover:bg-yellow/25 text-navy text-[11px] font-bold transition-colors"
                   title="Read options aloud"
@@ -339,12 +363,12 @@ function SignupPageContent() {
                   return (
                     <div
                       key={track.id}
-                      className={`relative rounded-2xl border-2 transition-all duration-200 ${
+                      className={`relative rounded-2xl border-2 transition-colors duration-200 ${
                         isSelected
-                          ? 'border-yellow bg-yellow/10 shadow-md'
+                          ? 'border-[#F5C518] bg-[#FAF7F0]'
                           : isLiteracy
-                            ? 'border-emerald-300/80 bg-emerald-50/40 hover:border-emerald-500'
-                            : 'border-grey-light hover:border-navy-light bg-white'
+                            ? 'border-[#22C55E] bg-[#ECFDF5]'
+                            : 'border-[#E2E8F0] hover:border-[#0A1628] bg-white'
                       }`}
                     >
                       <button
@@ -374,7 +398,7 @@ function SignupPageContent() {
                             e.stopPropagation();
                             speakGuidanceText(track.audioText);
                           }}
-                          className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy text-yellow text-[10px] font-bold shadow hover:scale-105 transition-transform"
+                          className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy text-yellow text-[10px] font-bold"
                         >
                           <Volume2 className="w-3 h-3" /> Hear Audio
                         </button>
@@ -472,7 +496,7 @@ function SignupPageContent() {
                 </div>
                 <div>
                   <label className="block text-sm font-extrabold text-navy mb-1.5 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-500" /> 3. Pick Any 4-Number PIN
+                    <Sparkles className="w-4 h-4 text-amber-500" /> 3. Pick a Secret Access Passcode
                   </label>
                   <input
                     type="password"
@@ -482,16 +506,16 @@ function SignupPageContent() {
                     required
                     value={literacyPin}
                     onChange={(e) => setLiteracyPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="e.g. 2580"
+                    placeholder="••••"
                     className="w-full px-4 py-3.5 rounded-xl border-2 border-grey-light bg-off-white text-navy text-2xl font-black tracking-[0.5em] text-center focus:outline-none focus:border-emerald-500"
                   />
-                  <p className="text-xs text-grey mt-1">Write these 4 numbers down — they unlock your reading lessons.</p>
+                  <p className="text-xs text-grey mt-1">Keep your secret passcode safe — it unlocks your reading lessons.</p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLiteracySubmitting}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-extrabold py-4 rounded-xl transition-colors text-base flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                  className="w-full bg-[#059669] hover:bg-[#047857] text-white font-heading font-extrabold py-4 rounded-xl transition-colors text-base flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isLiteracySubmitting ? 'Preparing Your Studio...' : 'Start My Reading Studio →'}
                 </button>
