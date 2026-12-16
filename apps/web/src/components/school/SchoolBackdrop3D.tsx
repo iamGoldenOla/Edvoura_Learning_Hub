@@ -2408,7 +2408,7 @@ export default function SchoolBackdrop3D({
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (e.target !== renderer.domElement) return;
+      if (e.pointerType === 'touch' || e.target !== renderer.domElement) return;
       isDragging = true;
       dragMoved = false;
       downPtrX = e.clientX;
@@ -2419,6 +2419,7 @@ export default function SchoolBackdrop3D({
 
     let lastHoverMs = 0;
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       pointerNormX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
       pointerNormY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
 
@@ -2455,6 +2456,10 @@ export default function SchoolBackdrop3D({
     };
 
     const handlePointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        isDragging = false;
+        return;
+      }
       const movedDist = Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY);
       if (isDragging && !dragMoved && movedDist <= 6 && e.target === renderer.domElement) {
         const hit = pickTarget(e.clientX, e.clientY);
@@ -2466,25 +2471,63 @@ export default function SchoolBackdrop3D({
       isDragging = false;
     };
 
-    // Touch-swipe camera orbit when interacting directly on canvas
+    let cachedMaxScroll = 1;
+    const refreshMaxScroll = () => {
+      cachedMaxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+    };
+
+    // Mobile-first touch handler: vertical swipes scroll page cleanly at 60fps without fighting or halting orbit; horizontal swipes orbit smoothly; quick taps select buildings
+    let touchStartX = 0;
+    let touchStartY = 0;
     let lastTouchX = 0;
     let lastTouchY = 0;
+    let touchAxis: 'pending' | 'scroll' | 'orbit' = 'pending';
     const handleTouchStart = (e: TouchEvent) => {
+      refreshMaxScroll();
       if (e.touches.length === 1) {
-        lastTouchX = e.touches[0].clientX;
-        lastTouchY = e.touches[0].clientY;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        lastTouchX = touchStartX;
+        lastTouchY = touchStartY;
+        touchAxis = 'pending';
       }
     };
     const handleTouchMove = (e: TouchEvent) => {
-      if (e.touches.length === 1) {
-        const dx = e.touches[0].clientX - lastTouchX;
-        const dy = e.touches[0].clientY - lastTouchY;
-        if (Math.hypot(dx, dy) > 4) onUserInteractRef.current?.();
+      if (e.touches.length !== 1) return;
+      const cx = e.touches[0].clientX;
+      const cy = e.touches[0].clientY;
+      const dx = cx - lastTouchX;
+      const dy = cy - lastTouchY;
+      const totalDx = Math.abs(cx - touchStartX);
+      const totalDy = Math.abs(cy - touchStartY);
+
+      if (touchAxis === 'pending' && (totalDx > 5 || totalDy > 5)) {
+        touchAxis = totalDx > totalDy * 1.25 ? 'orbit' : 'scroll';
+      }
+
+      if (touchAxis === 'orbit') {
+        isDragging = true;
+        onUserInteractRef.current?.();
         lastInteractMs = performance.now();
-        dragYaw -= dx * 0.006;
-        dragPitch = Math.max(-0.4, Math.min(0.6, dragPitch + dy * 0.004));
-        lastTouchX = e.touches[0].clientX;
-        lastTouchY = e.touches[0].clientY;
+        dragYaw -= dx * 0.007;
+        dragPitch = Math.max(-0.4, Math.min(0.6, dragPitch + dy * 0.0035));
+      }
+      lastTouchX = cx;
+      lastTouchY = cy;
+    };
+    const handleTouchEnd = (e: TouchEvent) => {
+      const wasPendingTap = touchAxis === 'pending' && e.changedTouches.length === 1;
+      isDragging = false;
+      touchAxis = 'pending';
+      if (wasPendingTap && e.target === renderer.domElement) {
+        const touch = e.changedTouches[0];
+        if (Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY) <= 10) {
+          const hit = pickTarget(touch.clientX, touch.clientY);
+          if (hit?.kind === 'complex') onSelectComplexRef.current?.(hit.complex);
+          else if (hit?.kind === 'grade') onSelectGradeRef.current?.(hit.grade);
+          else if (hit?.kind === 'facility') onSelectFacilityRef.current?.(hit.facility);
+          else if (hit?.kind === 'plot') onSelectPlotRef.current?.(hit.plot);
+        }
       }
     };
 
@@ -2501,7 +2544,9 @@ export default function SchoolBackdrop3D({
     window.addEventListener('pointerup', handlePointerUp);
     dom.addEventListener('touchstart', handleTouchStart, { passive: true });
     dom.addEventListener('touchmove', handleTouchMove, { passive: true });
+    dom.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('wheel', handleWheel, { passive: true });
+    window.visualViewport?.addEventListener('resize', refreshMaxScroll);
 
     let targetProgress = 0;
     let currentProgress = 0;
@@ -2514,10 +2559,6 @@ export default function SchoolBackdrop3D({
     const tmpPos = new THREE.Vector3();
     const tmpLook = new THREE.Vector3();
 
-    let cachedMaxScroll = 1;
-    const refreshMaxScroll = () => {
-      cachedMaxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    };
     const updateTargetScroll = () => {
       const scrollTop = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0);
       targetProgress = Math.min(Math.max(scrollTop / cachedMaxScroll, 0), 1);
@@ -2623,8 +2664,9 @@ export default function SchoolBackdrop3D({
       const dt = Math.min(clock.getDelta(), 0.1);
       if (autoTourRef.current || !reducedRef.current) elapsed += dt;
 
-      const scrollDamp = reducedRef.current ? 1 : 1 - Math.exp(-16 * dt);
-      const camDamp = reducedRef.current ? 1 : 1 - Math.exp(-12 * dt);
+      const isMobileView = window.innerWidth < 768;
+      const scrollDamp = reducedRef.current ? 1 : 1 - Math.exp((isMobileView ? -24 : -16) * dt);
+      const camDamp = reducedRef.current ? 1 : 1 - Math.exp((isMobileView ? -15 : -12) * dt);
       currentProgress += (targetProgress - currentProgress) * scrollDamp;
 
       // Update OTS explorer avatar (WASD / Arrows or gentle auto-walk in OTS mode)
@@ -2759,9 +2801,9 @@ export default function SchoolBackdrop3D({
         // Shift lookAt slightly right so the zoomed building sits unobstructed left of the side card
         tmpLook.set(focusX + 2.4, 2.2, focusZ);
         tmpPos.set(focusX + (focusX < 0 ? 7.5 : -7.5), 8.2, focusZ + 12.5);
-      } else if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 3000 && currentProgress < 0.045) {
+      } else if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 1800 && currentProgress < 0.045) {
         // Seamless closed-loop aerial drone tour around all complexes when un-scrolled (~31s calm campus orbit)
-        const tourT = (elapsed * 0.032) % 1;
+        const tourT = (elapsed * 0.036) % 1;
         desiredFov = 42 + baseMobileBoost;
         ambientCamSpline.getPointAt(tourT, tmpPos);
         ambientLookSpline.getPointAt(tourT, tmpLook);
@@ -2769,17 +2811,21 @@ export default function SchoolBackdrop3D({
         camSpline.getPointAt(currentProgress, tmpPos);
         lookSpline.getPointAt(currentProgress, tmpLook);
         if (autoTourRef.current && !isDragging && performance.now() - lastInteractMs > 1500) {
-          tmpPos.x += Math.sin(elapsed * 0.25) * 1.1;
-          tmpPos.y += Math.cos(elapsed * 0.2) * 0.35;
+          tmpPos.x += Math.sin(elapsed * 0.28) * 1.8;
+          tmpPos.y += Math.cos(elapsed * 0.22) * 0.55;
         }
       }
 
-      // Apply subtle pointer parallax + user drag-orbit + automatic Eagle View rotation + zoom scaling
+      // Apply subtle pointer parallax + user drag-orbit + automatic continuous Campus/Eagle Orbit + zoom scaling
       if (angleMode !== 'ots') {
         const dx = tmpPos.x - tmpLook.x;
         const dz = tmpPos.z - tmpLook.z;
-        const eagleAutoYaw = angleMode === 'birdseye' && autoTourRef.current && !isDragging ? elapsed * 0.085 : 0;
-        const totalYaw = dragYaw + eagleAutoYaw + (isDragging || angleMode === 'birdseye' ? 0 : pointerNormX * 0.06);
+        const eagleAutoYaw = angleMode === 'birdseye' && autoTourRef.current && !isDragging ? elapsed * 0.11 : 0;
+        const storyOrbitYaw =
+          angleMode === 'story' && autoTourRef.current && !isDragging && !targetKey && currentProgress >= 0.045
+            ? Math.sin(elapsed * 0.22) * 0.32
+            : 0;
+        const totalYaw = dragYaw + eagleAutoYaw + storyOrbitYaw + (isDragging || angleMode === 'birdseye' ? 0 : pointerNormX * 0.06);
         const cosY = Math.cos(totalYaw);
         const sinY = Math.sin(totalYaw);
         const zoomScale = angleMode === 'birdseye' || angleMode === 'drone' ? 1 : Math.max(0.58, Math.min(1.85, 1 + zoomDelta * 0.02));
@@ -3148,7 +3194,9 @@ export default function SchoolBackdrop3D({
       window.removeEventListener('pointerup', handlePointerUp);
       dom.removeEventListener('touchstart', handleTouchStart);
       dom.removeEventListener('touchmove', handleTouchMove);
+      dom.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('wheel', handleWheel);
+      window.visualViewport?.removeEventListener('resize', refreshMaxScroll);
       document.removeEventListener('visibilitychange', syncPlayback);
       for (const d of disposables) d.dispose();
       renderer.dispose();

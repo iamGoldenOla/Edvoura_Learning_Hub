@@ -372,6 +372,7 @@ export default function Classroom360Tour({
   const [edinaSpeaking, setEdinaSpeaking] = useState(false);
   const [edinaMuted, setEdinaMuted] = useState(false);
   const [edinaCardOpen, setEdinaCardOpen] = useState(true);
+  const [mobileCardOpen, setMobileCardOpen] = useState(false);
   const playedWelcomeRef = useRef(false);
 
   const complexGrades = useMemo(
@@ -565,6 +566,7 @@ export default function Classroom360Tour({
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
 
     const disposables: Array<{ dispose: () => void }> = [];
@@ -1049,15 +1051,64 @@ export default function Classroom360Tour({
         >
           Home
         </Link>
-        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/94 text-[#0A1628] text-[11px] font-bold border border-[#0A1628]/15 shadow-md">
+        <button
+          type="button"
+          onClick={() => setMobileCardOpen((v) => !v)}
+          className="pointer-events-auto md:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A1628] text-xs font-extrabold border border-[#0A1628]/20 shadow-md"
+        >
+          {mobileCardOpen ? 'Hide Details' : 'Class Info'}
+        </button>
+        <span className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/94 text-[#0A1628] text-[11px] font-bold border border-[#0A1628]/15 shadow-md">
           <Compass className="w-3.5 h-3.5 text-[#1D4ED8]" />
           Preview Tour · Drag to look around classroom, avatars &amp; bookshelves
         </span>
       </div>
 
-      {/* Tutor Edina's <30s Welcome & Quick-Enrollment Guide Card (Bottom-Left) */}
+      {/* Mobile-First Bottom Action Bar (leaves full 3D classroom completely unobstructed) */}
+      {!mobileCardOpen && (
+        <div className="fixed bottom-4 left-3 right-20 z-20 flex md:hidden items-center justify-between gap-2 rounded-2xl border-2 border-[#0A1628] bg-white/97 p-2.5 shadow-[4px_4px_0_0_#0A1628]">
+          <button
+            type="button"
+            onClick={() => {
+              if (edinaMuted || !edinaSpeaking) {
+                playEdinaWelcome();
+              } else {
+                stopGuidanceAudio();
+                setEdinaSpeaking(false);
+                setEdinaMuted(true);
+              }
+            }}
+            className="inline-flex items-center gap-2 min-w-0 text-left cursor-pointer"
+          >
+            <img
+              src={TUTOR_EDINA_AVATAR.src}
+              alt="Tutor Edina"
+              className="w-9 h-9 rounded-full object-cover object-top border-2 border-[#F5C518] shrink-0"
+            />
+            <span className="min-w-0">
+              <span className="block text-[10px] font-black uppercase tracking-wider text-[#B8860B] truncate">
+                Tutor Edina
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A1628]">
+                {edinaMuted ? <VolumeX className="w-3 h-3 text-rose-600" /> : <Volume2 className="w-3 h-3 text-emerald-700" />}
+                {edinaSpeaking && !edinaMuted ? 'Speaking...' : 'Hear Welcome'}
+              </span>
+            </span>
+          </button>
+
+          <Link
+            href={parentSignupHref}
+            onClick={() => stopGuidanceAudio()}
+            className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-[#F5C518] border-2 border-[#0A1628] text-[11px] font-heading font-black text-[#0A1628] shrink-0 uppercase tracking-wider"
+          >
+            Sign Up →
+          </Link>
+        </div>
+      )}
+
+      {/* Tutor Edina's <30s Welcome & Quick-Enrollment Guide Card (Desktop Bottom-Left) */}
       {edinaCardOpen && (
-        <div className="hidden sm:flex fixed bottom-4 left-4 z-20 w-[370px] rounded-2xl border-2 border-[#0A1628] bg-white/97 p-3.5 shadow-[6px_6px_0_0_#0A1628] flex-col gap-2.5">
+        <div className="hidden md:flex fixed bottom-4 left-4 z-20 w-[370px] rounded-2xl border-2 border-[#0A1628] bg-white/97 p-3.5 shadow-[6px_6px_0_0_#0A1628] flex-col gap-2.5">
           <div className="flex items-start justify-between gap-2.5">
             <div className="flex items-center gap-2.5">
               <div className="relative w-11 h-11 rounded-full overflow-hidden border-2 border-[#F5C518] shrink-0">
@@ -1137,8 +1188,12 @@ export default function Classroom360Tour({
         </div>
       )}
 
-      {/* Crisp Unblurred Side Action Panel */}
-      <div className="fixed bottom-4 right-4 left-4 md:left-auto md:top-[84px] md:bottom-auto md:w-[395px] max-h-[55vh] md:max-h-[calc(100vh-110px)] overflow-y-auto z-20 rounded-3xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] p-5 shadow-[8px_8px_0_0_#0A1628] space-y-3.5">
+      {/* Crisp Unblurred Side Action Panel (Desktop Always Open, Mobile Hidden Unless Expanded via Class Info) */}
+      <div
+        className={`${
+          mobileCardOpen ? 'flex' : 'hidden md:flex'
+        } flex-col fixed bottom-4 right-4 left-4 md:left-auto md:top-[84px] md:bottom-auto md:w-[395px] max-h-[62vh] md:max-h-[calc(100vh-110px)] overflow-y-auto z-20 rounded-3xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] p-5 shadow-[8px_8px_0_0_#0A1628] space-y-3.5`}
+      >
         <div className="flex items-start justify-between gap-2">
           <div>
             <span
@@ -1159,7 +1214,14 @@ export default function Classroom360Tour({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (mobileCardOpen) {
+                setMobileCardOpen(false);
+              } else {
+                stopGuidanceAudio();
+                onClose();
+              }
+            }}
             aria-label="Close 360 tour"
             className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer shrink-0"
           >

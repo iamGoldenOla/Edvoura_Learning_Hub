@@ -138,19 +138,19 @@ export default function Footer({
             <ul className="space-y-3 text-sm text-white/90 font-semibold">
               <li className="hover:text-yellow transition-colors duration-200">
                 <span className="text-xs uppercase tracking-wider text-yellow font-bold block">General / Admissions</span>
-                <a href={`mailto:${siteContact.email.info}`} className="whitespace-nowrap">{siteContact.email.info}</a>
+                <a href={`mailto:${siteContact.email.info}`} className="break-all sm:whitespace-nowrap">{siteContact.email.info}</a>
               </li>
               <li className="hover:text-emerald-300 transition-colors duration-200">
                 <span className="text-xs uppercase tracking-wider text-emerald-400 font-bold block">Tutor Careers</span>
-                <a href={`mailto:${siteContact.email.careers}`} className="whitespace-nowrap">{siteContact.email.careers}</a>
+                <a href={`mailto:${siteContact.email.careers}`} className="break-all sm:whitespace-nowrap">{siteContact.email.careers}</a>
               </li>
               <li className="hover:text-sky-300 transition-colors duration-200">
                 <span className="text-xs uppercase tracking-wider text-sky-400 font-bold block">Platform Support</span>
-                <a href={`mailto:${siteContact.email.support}`} className="whitespace-nowrap">{siteContact.email.support}</a>
+                <a href={`mailto:${siteContact.email.support}`} className="break-all sm:whitespace-nowrap">{siteContact.email.support}</a>
               </li>
               <li className="hover:text-yellow transition-colors duration-200">
                 <span className="text-xs uppercase tracking-wider text-yellow font-bold block">Billing &amp; Payments</span>
-                <a href={`mailto:${siteContact.email.payment}`} className="whitespace-nowrap">{siteContact.email.payment}</a>
+                <a href={`mailto:${siteContact.email.payment}`} className="break-all sm:whitespace-nowrap">{siteContact.email.payment}</a>
               </li>
               <li className="pt-2.5 border-t border-white/15 hover:text-yellow transition-colors duration-200">
                 <a href={`tel:${siteContact.phone.support}`}>Tel: {siteContact.phone.support}</a>

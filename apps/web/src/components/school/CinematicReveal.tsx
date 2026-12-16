@@ -21,7 +21,7 @@ export function CinematicReveal({
   className = '',
   preset = 'lift',
   delayMs = 0,
-  threshold = 0.12,
+  threshold = 0.04,
 }: CinematicRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
@@ -45,7 +45,7 @@ export function CinematicReveal({
           }
         }
       },
-      { threshold, rootMargin: '0px 0px -48px 0px' },
+      { threshold, rootMargin: '0px 0px -12px 0px' },
     );
 
     observer.observe(el);

@@ -564,11 +564,11 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
       {/* Hover Tooltip (Isolated layer) */}
       <HoverTooltipLayer registerSetter={registerHoverSetter} visible={hasWebGL} />
 
-      {/* Always-Visible Campus Quick Actions & Sign Up CTA (Top-Left) */}
-      <div className={`fixed top-[80px] left-4 z-40 flex flex-wrap items-center gap-2 transition-opacity duration-300 ${curtainOpen && !isInspecting ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+      {/* Always-Visible Campus Quick Actions & Sign Up CTA (Bottom Thumb-Zone on Mobile, Top-Left on Desktop) */}
+      <div className={`fixed bottom-4 left-3 right-20 md:right-auto md:top-[80px] md:left-4 md:bottom-auto z-40 flex flex-wrap items-center gap-2 transition-opacity duration-300 ${curtainOpen && !isInspecting ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         <Link
           href={focusedComplex?.gradeNumbers[0] ? `/signup?role=parent&grade=${focusedComplex.gradeNumbers[0]}` : '/signup?role=parent'}
-          className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-heading font-black uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
+          className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-heading font-black uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
         >
           <span>Enroll / Sign Up Free</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -672,11 +672,11 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
         </div>
       </div>
 
-      {/* Subtle Architectural Compass & Zoom Controls (Bottom-Right) */}
+      {/* Subtle Architectural Compass & Zoom Controls (Bottom-Right, lifted cleanly above bottom Sign Up / ChatWidget on mobile) */}
       {hasWebGL && curtainOpen && !hideDotsNearFooter && (
         <div
           aria-label="Camera zoom and orbit controls"
-          className="fixed bottom-[92px] right-4 z-40 flex flex-col items-center gap-1 opacity-75 hover:opacity-100 transition-opacity duration-200"
+          className="fixed bottom-[86px] right-3 md:bottom-[92px] md:right-4 z-40 flex flex-col items-center gap-1 opacity-80 hover:opacity-100 transition-opacity duration-200"
         >
           <div className="campus-glass-card flex flex-col p-1 rounded-xl gap-1">
             <button
@@ -721,11 +721,11 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
         </div>
       )}
 
-      {/* Sticky 3-Second "Who Is This For?" Bottom Audience Switcher & Focused Complex Preview */}
+      {/* Sticky 3-Second "Who Is This For?" Bottom Audience Switcher (Hidden on Mobile; Desktop Always Available) */}
       <div
         role="region"
         aria-label="Campus audience switcher"
-        className={`fixed bottom-3 left-3 right-[188px] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 z-40 lg:w-auto lg:max-w-[960px] flex flex-col items-start lg:items-center gap-2 transition-all duration-300 ${
+        className={`fixed bottom-16 left-3 right-3 md:bottom-3 md:left-1/2 md:right-auto md:-translate-x-1/2 z-40 md:w-auto md:max-w-[960px] flex flex-col items-start md:items-center gap-2 transition-all duration-300 ${
           uiVisible && !pureView && !hideDotsNearFooter
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-4 pointer-events-none'
@@ -774,7 +774,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
           </div>
         )}
 
-        <div className="campus-glass-card flex items-center gap-1 px-2 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar">
+        <div className="campus-glass-card hidden md:flex items-center gap-1 px-2 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar">
           <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-heading font-bold uppercase tracking-wider text-white/75 shrink-0">
             School Wings:
           </span>
