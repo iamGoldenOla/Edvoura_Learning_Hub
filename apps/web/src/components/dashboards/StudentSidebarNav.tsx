@@ -145,46 +145,31 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
   ],
   '4-6': [
     {
-      title: 'Mission Core',
+      title: 'Learn & Classes',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
-        { href: '/dash/student/3d-lab', icon: Glasses, label: '3D & VR Lab' },
-        { href: '/dash/student/planner', icon: Calendar, label: 'Planner' },
-        { href: '/dash/student/classes', icon: BookOpen, label: 'Classes' },
-        { href: '/dash/student/subjects', icon: GraduationCap, label: 'Subjects' },
+        { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Assignments' },
+        { href: '/dash/student/library', icon: Library, label: 'Library & Notes' },
       ],
     },
     {
-      title: 'Studios & Practice',
+      title: 'Interactive Studios',
       items: [
         { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
         { href: '/dash/student/math-studio', icon: Calculator, label: 'Math Studio' },
         { href: '/dash/student/anatomy-lab', icon: Cog, label: 'STEM MechLab' },
         { href: '/dash/student/roadmap', icon: Network, label: 'Skill Roadmap' },
-        { href: '/dash/student/games', icon: Gamepad2, label: 'Games' },
-        { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Rooms' },
-        { href: '/dash/student/assembly', icon: Sparkles, label: 'Assembly & Values' },
-        { href: '/dash/student/quiz', icon: Sparkles, label: 'AI Study Hub' },
-        { href: '/dash/student/flashcards', icon: Layers, label: 'Flashcards' },
-        { href: '/dash/student/library', icon: Library, label: 'Library' },
-        { href: '/dash/student/videos', icon: Tv, label: 'Videos' },
+        { href: '/dash/student/3d-lab', icon: Glasses, label: '3D & VR Lab' },
       ],
     },
     {
-      title: 'Growth',
+      title: 'Community & Growth',
       items: [
-        { href: '/dash/student/tracker', icon: LineChart, label: 'Progress' },
-        { href: '/dash/student/streak', icon: Flame, label: 'Streak' },
-        { href: '/dash/student/leaderboard', icon: Trophy, label: 'Leaderboard' },
-        { href: '/dash/student/badges', icon: BadgeCheck, label: 'Badges' },
-        { href: '/dash/student/rewards', icon: Star, label: 'Rewards' },
-      ],
-    },
-    {
-      title: 'Support',
-      items: [
+        { href: '/dash/student/assembly', icon: Users, label: 'Assembly & Peer Rooms' },
+        { href: '/dash/student/games', icon: Gamepad2, label: 'Play Zone' },
+        { href: '/dash/student/tracker', icon: LineChart, label: 'Progress & Badges' },
         { href: '/dash/student/message', icon: MessageSquare, label: 'Messages' },
         { href: '/dash/profile', icon: UserCircle2, label: 'Profile' },
       ],
@@ -192,62 +177,35 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
   ],
   '7-12': [
     {
-      title: 'Academic Core',
+      title: 'Academic & Exams',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
-        { href: '/dash/student/3d-lab', icon: Glasses, label: '3D & VR Lab' },
-        { href: '/dash/student/planner', icon: Calendar, label: 'Planner' },
-        { href: '/dash/student/classes', icon: BookOpen, label: 'Classes' },
-        { href: '/dash/student/subjects', icon: GraduationCap, label: 'Subjects' },
+        { href: '/dash/student/live', icon: Video, label: 'Live Class' },
+        { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Assignments' },
-      ],
-    },
-    {
-      title: 'Exam Readiness',
-      items: [
-        { href: '/dash/student/exam-prep', icon: Target, label: 'Exam Prep' },
-        { href: '/dash/student/mock-exams', icon: ShieldCheck, label: 'Mock Exams' },
+        { href: '/dash/student/exam-prep', icon: Target, label: 'Exam Prep & Mocks' },
         { href: '/dash/student/past-questions', icon: ScrollText, label: 'Past Questions' },
-        { href: '/dash/student/quiz', icon: Sparkles, label: 'AI Study Hub' },
       ],
     },
     {
-      title: 'Interactive Studios & Revision',
+      title: 'Interactive Studios',
       items: [
         { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
         { href: '/dash/student/math-studio', icon: Calculator, label: 'Math Studio' },
         { href: '/dash/student/anatomy-lab', icon: Cog, label: 'STEM MechLab' },
         { href: '/dash/student/roadmap', icon: Network, label: 'Skill Roadmap' },
-        { href: '/dash/student/games', icon: Gamepad2, label: 'Educational Games' },
-        { href: '/dash/student/games/rooms', icon: Users, label: 'Peer Game Rooms' },
-        { href: '/dash/student/assembly', icon: Sparkles, label: 'School Assembly' },
-        { href: '/dash/student/notes', icon: NotebookPen, label: 'Notes' },
-        { href: '/dash/student/library', icon: Library, label: 'Library' },
-        { href: '/dash/student/videos', icon: MonitorPlay, label: 'Videos' },
-        { href: '/dash/student/read', icon: BookOpen, label: 'Study Articles' },
-        { href: '/dash/student/flashcards', icon: Layers, label: 'Revision Cards' },
+        { href: '/dash/student/3d-lab', icon: Glasses, label: '3D & VR Lab' },
       ],
     },
     {
-      title: 'Performance',
+      title: 'Community & Growth',
       items: [
-        { href: '/dash/student/tracker', icon: LineChart, label: 'Subject Mastery' },
-        { href: '/dash/student/analytics', icon: LineChart, label: 'Analytics' },
-        { href: '/dash/student/leaderboard', icon: Trophy, label: 'Leaderboard' },
-        { href: '/dash/student/badges', icon: BadgeCheck, label: 'Badges' },
-        { href: '/dash/student/rewards', icon: Star, label: 'Rewards' },
-      ],
-    },
-    {
-      title: 'Communication',
-      items: [
-        { href: '/dash/student/live', icon: PlayCircle, label: 'Live Room' },
+        { href: '/dash/student/games', icon: Gamepad2, label: 'Play Zone & Rooms' },
+        { href: '/dash/student/assembly', icon: Users, label: 'School Assembly' },
+        { href: '/dash/student/analytics', icon: LineChart, label: 'Analytics & Progress' },
         { href: '/dash/student/tutor-chat', icon: MessageCircle, label: 'Messages' },
+        { href: '/dash/profile', icon: UserCircle2, label: 'Profile' },
       ],
-    },
-    {
-      title: 'Account',
-      items: [{ href: '/dash/profile', icon: UserCircle2, label: 'Profile' }],
     },
   ],
 };
@@ -314,16 +272,11 @@ function StudentSidebarNavContent({
 
   return (
     <div>
-      {!isExplorer && (
-        <div className="mb-3 px-4 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow/80">
-          <span>LEARN</span> · <span>DO</span> · <span>TRACK</span>
-        </div>
-      )}
       {renderSections(pathname, sections)}
       <div className="mt-5 mx-2 rounded-2xl border-2 border-white/15 bg-white/5 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white/75">
-          <span>Campus &amp; VR</span>
-          <span className="text-yellow">3D</span>
+          <span>3D Campus</span>
+          <span className="text-yellow">TOUR</span>
         </div>
         {isAdultLiteracy && (
           <Link
@@ -331,14 +284,6 @@ function StudentSidebarNavContent({
             className="block w-full rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors"
           >
             Literacy Studio (Audio) →
-          </Link>
-        )}
-        {!isExplorer && (
-          <Link
-            href="/dash/student/3d-lab"
-            className="block w-full rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 px-3 py-2 text-xs font-extrabold text-purple-200 transition-colors"
-          >
-            Open 3D &amp; VR Lab →
           </Link>
         )}
         <Link

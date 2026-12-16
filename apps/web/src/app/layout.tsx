@@ -3,7 +3,6 @@ import { Syne, DM_Sans, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import FloatingQuickChat from "@/components/marketing/FloatingQuickChat";
 import { OfflineStatusIndicator } from "@/components/offline/OfflineStatusIndicator";
-import { PWAInstallConnector } from "@/components/pwa/PWAInstallConnector";
 
 const syne = Syne({
   variable: "--font-syne",
@@ -259,7 +258,6 @@ export default function RootLayout({
         {children}
         <FloatingQuickChat />
         <OfflineStatusIndicator />
-        <PWAInstallConnector variant="banner" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

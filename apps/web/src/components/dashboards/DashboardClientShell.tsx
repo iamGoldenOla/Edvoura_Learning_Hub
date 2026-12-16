@@ -607,7 +607,7 @@ export default function DashboardClientShell({
             </div>
           </header>
 
-          <main className={`custom-scrollbar flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 xl:p-12 w-full min-w-0 overflow-x-hidden relative ${showStudentBottomNav || showTutorBottomNav || showParentBottomNav || showAdminBottomNav ? 'pb-28' : ''}`}>
+          <main className={`custom-scrollbar flex-1 overflow-y-auto p-4 sm:p-5 lg:p-7 w-full min-w-0 overflow-x-hidden relative ${showStudentBottomNav || showTutorBottomNav || showParentBottomNav || showAdminBottomNav ? 'pb-28' : ''}`}>
             <div className="mx-auto w-full max-w-[1760px] min-w-0">{children}</div>
           </main>
         </div>

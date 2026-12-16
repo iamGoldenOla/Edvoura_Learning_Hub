@@ -17,7 +17,6 @@ import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
 import { CelebrationBanner } from '@/components/ui/CelebrationBanner';
 import { StudentSkillHeatmap } from '@/components/dashboards/student/StudentSkillHeatmap';
 import { EdvouraOfflineBackpack } from '@/components/offline/EdvouraOfflineBackpack';
-import { PWAInstallConnector } from '@/components/pwa/PWAInstallConnector';
 import { ClassroomDoorReveal } from '@/components/dashboards/student/ClassroomDoorReveal';
 import { PodClassroom3D } from '@/components/dashboards/student/PodClassroom3D';
 import { NoticeBoardCarousel } from '@/components/dashboards/student/NoticeBoardCarousel';
@@ -192,7 +191,6 @@ export default function StudentBandClientWrapper({
               >
                 <Volume2 className="w-3.5 h-3.5" /> Read My Screen
               </button>
-              <PWAInstallConnector variant="button" />
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-black tracking-tight leading-none break-words">
               Hi, {firstName}! 👋
@@ -603,9 +601,9 @@ export default function StudentBandClientWrapper({
         dateOfBirth={dashboard.profile.dateOfBirth}
       />
 
-      <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[28px] bg-white shadow-[6px_6px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
-        <div className={`p-4 sm:p-6 md:p-8 border-b-[3px] sm:border-b-[4px] border-dark bg-gradient-to-r ${gradeTheme.bannerGradient} text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4`}>
-          <div>
+      <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[28px] bg-white shadow-[6px_6px_0px_#060E1C] overflow-hidden min-w-0">
+        <div className={`p-5 sm:p-6 border-b-[3px] sm:border-b-[4px] border-dark bg-gradient-to-r ${gradeTheme.bannerGradient} text-white flex flex-col xl:flex-row xl:items-center justify-between gap-4`}>
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="rounded-full bg-white text-dark border-2 border-dark px-3 py-0.5 text-[10px] font-black uppercase tracking-widest">
                 {gradeTheme.houseName} · {gradeTheme.label}
@@ -614,10 +612,10 @@ export default function StudentBandClientWrapper({
                 {copy.label}
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.95] break-words">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-snug break-words">
               {gradeTheme.studioTitle}
             </h1>
-            <p className="mt-2.5 text-sm md:text-base font-bold text-white/90 max-w-2xl">
+            <p className="mt-1.5 text-xs sm:text-sm font-bold text-white/90 max-w-2xl break-words">
               {gradeTheme.tagline}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -628,7 +626,7 @@ export default function StudentBandClientWrapper({
               ))}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href={readOnlyPreview ? '#' : '/dash/student/assignments'}
               aria-disabled={readOnlyPreview}
@@ -646,49 +644,14 @@ export default function StudentBandClientWrapper({
               <Glasses className="w-4 h-4 text-purple-700" />
               {gradeTheme.vrWorld.label}
             </Link>
-            <PWAInstallConnector variant="button" />
           </div>
         </div>
         
-        <div className="p-4 sm:p-8 bg-off-white grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="p-4 sm:p-6 bg-off-white grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatCard label="Upcoming lessons" value={String(dashboard.stats.upcomingLessons)} icon={Clock3} color="bg-emerald-100" />
           <StatCard label="Pending tasks" value={String(dashboard.stats.pendingAssignments)} icon={CheckCircle2} color="bg-blue-100" />
           <StatCard label="Average score" value={formatPercent(dashboard.stats.averageScore)} icon={TrendingUp} color="bg-rose-100" />
           <StatCard label="Attendance" value={formatPercent(dashboard.stats.attendanceRate)} icon={Target} color="bg-amber-100" />
-        </div>
-      </div>
-
-      {/* 🎒 EDVOURA OFFLINE BACKPACK */}
-      <EdvouraOfflineBackpack grade={backpackGradeSlug} region="NG" />
-
-      {/* Group School Assembly & Peer Game Rooms Banner */}
-      <div className="rounded-[24px] border-[3px] border-dark bg-[#0A1628] text-white p-5 sm:p-6 shadow-[6px_6px_0px_#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5C518] px-2.5 py-0.5 text-[10px] font-black uppercase text-dark">
-              <Users className="h-3 w-3" /> School Assembly &amp; Peer Games
-            </span>
-            <span className="text-[10px] font-bold text-sky-300 uppercase tracking-wider">
-              Format: {classFormatMeta.label}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm font-bold text-slate-200">
-            Open weekly soft skills &amp; morals assembly, inter-grade quizzes, and Key-Stage peer game rooms.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 shrink-0">
-          <Link
-            href="/dash/student/assembly"
-            className="rounded-xl border-2 border-dark bg-[#F5C518] px-4 py-2 text-xs font-black uppercase text-dark hover:bg-yellow-300"
-          >
-            Assembly Hall
-          </Link>
-          <Link
-            href="/dash/student/games/rooms"
-            className="rounded-xl border-2 border-white/30 bg-white/10 px-4 py-2 text-xs font-black uppercase text-white hover:bg-white/20"
-          >
-            Peer Game Rooms
-          </Link>
         </div>
       </div>
 
@@ -979,11 +942,28 @@ export default function StudentBandClientWrapper({
         </div>
 
         <div className="space-y-6 sm:space-y-8 xl:col-span-4 flex flex-col">
-          <DashboardFeedWidget
-            title="Learning Lanes"
-            subtitle="Live updates across your assigned classes, homework, shared resources, and school announcements."
-            lanes={studentFeedLanes}
-          />
+          <Panel title={band === '4-6' ? 'Interactive Studios' : 'Studios & Exam Prep'} icon={Sparkles} color={band === '4-6' ? 'bg-indigo-100' : 'bg-yellow/40'}>
+            <div className="grid grid-cols-2 gap-2.5">
+              <FunCard icon={BookMarked} label="Word Atlas" href="/dash/student/vocabulary" color="bg-pink-200" />
+              <FunCard icon={Compass} label="Math Studio" href="/dash/student/math-studio" color="bg-yellow" />
+              <FunCard icon={Cog} label="STEM Lab" href="/dash/student/anatomy-lab" color="bg-cyan-200" />
+              <FunCard icon={Network} label="Skill Roadmap" href="/dash/student/roadmap" color="bg-emerald-200" />
+              {band === '7-12' && (
+                <>
+                  <FunCard icon={Target} label="Exam Prep" href="/dash/student/exam-prep" color="bg-rose-200" />
+                  <FunCard icon={FileText} label="Past Papers" href="/dash/student/past-questions" color="bg-indigo-200" />
+                </>
+              )}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link href="/dash/student/assembly" className="rounded-xl border-2 border-dark bg-[#0A1628] text-yellow py-2.5 px-3 text-center text-xs font-black uppercase">
+                Assembly Hall
+              </Link>
+              <Link href="/dash/student/games/rooms" className="rounded-xl border-2 border-dark bg-white text-dark py-2.5 px-3 text-center text-xs font-black uppercase hover:bg-slate-50">
+                Peer Rooms
+              </Link>
+            </div>
+          </Panel>
 
           <Panel title="Subject progress" icon={TrendingUp} color="bg-emerald-100">
             <div className="space-y-4">
@@ -1009,64 +989,35 @@ export default function StudentBandClientWrapper({
             </div>
           </Panel>
 
-          <Panel title={band === '4-6' ? 'Mission Quick Actions' : 'Senior Academic Tools'} icon={Sparkles} color={band === '4-6' ? 'bg-indigo-100' : 'bg-yellow/40'}>
-            <div className="grid grid-cols-1 gap-3">
-              {band === '4-6' ? (
-                <>
-                  <QuickLink href="/dash/student/live" label="🎥 Join Live Class" />
-                  <QuickLink href="/dash/student/3d-lab" label="🥽 3D & Virtual Reality Lab (8 Interactive Worlds)" />
-                  <QuickLink href="/dash/student/math-studio" label="📐 MathMotion Studio" />
-                  <QuickLink href="/dash/student/vocabulary" label="📖 Word Atlas & Audio" />
-                  <QuickLink href="/dash/student/anatomy-lab" label="⚙️ STEM & Anatomy Lab" />
-                  <QuickLink href="/dash/student/roadmap" label="🗺️ Curriculum Roadmap" />
-                  <QuickLink href="/dash/student/homework" label="📋 My Homework" />
-                  <QuickLink href="/dash/student/quiz" label="🤖 AI Study Hub" />
-                  <QuickLink href="/dash/student/games" label="🎮 Play Zone (Separate Game Hub)" />
-                  <QuickLink href="/dash/student/library" label="📚 Class Library" />
-                </>
-              ) : (
-                <>
-                  <QuickLink href="/dash/student/3d-lab" label="🥽 3D & Virtual Reality Lab (8 Interactive Worlds)" />
-                  <QuickLink href="/dash/student/live" label="🎥 Join Live Class" />
-                  <QuickLink href="/dash/student/roadmap" label="🗺️ Curriculum Skill Tree & Roadmap" />
-                  <QuickLink href="/dash/student/vocabulary" label="📖 Visual Vocabulary Atlas (7,298 Words)" />
-                  <QuickLink href="/dash/student/exam-prep" label="🎯 Exam Prep & Practice" />
-                  <QuickLink href="/dash/student/mock-exams" label="🛡️ Simulated Mock Exams" />
-                  <QuickLink href="/dash/student/past-questions" label="📜 JAMB & WAEC Past Questions" />
-                  <QuickLink href="/dash/student/games" label="🎮 Play Zone (Separate Game Hub)" />
-                  <QuickLink href="/dash/student/analytics" label="📊 Subject Mastery Analytics" />
-                  <QuickLink href="/dash/student/flashcards" label="🎴 Revision Cards" />
-                </>
-              )}
-            </div>
-          </Panel>
-
-          <SecurityPassCard
-            fullName={dashboard.profile.fullName || 'Student Explorer'}
-            email={dashboard.profile.email}
-            userId={dashboard.profile.userId}
-            canonicalUniqueCode={dashboard.profile.uniqueCode ?? null}
-            role="student"
-          />
-
-          <Panel title="Learner Membership" icon={Target} color="bg-purple-100" className="mt-auto">
-            <div className="rounded-[20px] sm:rounded-2xl border-[3px] border-dark bg-white p-4 sm:p-5 shadow-[4px_4px_0px_#060E1C] space-y-4">
-              <div className="flex justify-between items-center border-b-[3px] border-dark/10 pb-3">
-                <span className="text-[10px] font-black uppercase tracking-widest text-dark/60">Status</span>
-                <span className="inline-flex rounded-md border-[2px] border-dark px-2 py-1 text-[10px] font-black uppercase tracking-widest shadow-[2px_2px_0px_#060E1C] bg-emerald-300 text-dark">
-                  Active Student Pass
-                </span>
+          <div className="rounded-[24px] border-[3px] border-dark bg-white p-4 shadow-[4px_4px_0px_#060E1C]">
+            <button
+              type="button"
+              onClick={() => setShowMoreExplorer((v) => !v)}
+              className="w-full flex items-center justify-between text-left font-black text-xs sm:text-sm text-dark cursor-pointer"
+            >
+              <span>🎒 Offline Backpack, Access Pass &amp; Lanes ({classFormatMeta.label})</span>
+              <span className="rounded-lg bg-yellow border-2 border-dark px-2.5 py-1 text-xs">
+                {showMoreExplorer ? 'Hide' : 'Open'}
+              </span>
+            </button>
+            {showMoreExplorer && (
+              <div className="mt-4 space-y-5">
+                <EdvouraOfflineBackpack grade={backpackGradeSlug} region="NG" />
+                <DashboardFeedWidget
+                  title="Learning Lanes"
+                  subtitle="Updates across your classes, tasks, and school announcements."
+                  lanes={studentFeedLanes}
+                />
+                <SecurityPassCard
+                  fullName={dashboard.profile.fullName || 'Student Explorer'}
+                  email={dashboard.profile.email}
+                  userId={dashboard.profile.userId}
+                  canonicalUniqueCode={dashboard.profile.uniqueCode ?? null}
+                  role="student"
+                />
               </div>
-              <div className="flex justify-between items-center border-b-[3px] border-dark/10 pb-3">
-                <span className="text-[10px] font-black uppercase tracking-widest text-dark/60">Program</span>
-                <span className="text-sm font-black text-dark">{planName}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black uppercase tracking-widest text-dark/60">Tier</span>
-                <span className="text-sm font-black text-purple-900">Edvoura Scholar 🎓</span>
-              </div>
-            </div>
-          </Panel>
+            )}
+          </div>
         </div>
       </section>
       <PDFViewerModal
