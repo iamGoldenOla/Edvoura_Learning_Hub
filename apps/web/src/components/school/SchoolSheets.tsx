@@ -564,6 +564,26 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
       {/* Hover Tooltip (Isolated layer) */}
       <HoverTooltipLayer registerSetter={registerHoverSetter} visible={hasWebGL} />
 
+      {/* Always-Visible Campus Quick Actions & Sign Up CTA (Top-Left) */}
+      <div className={`fixed top-[80px] left-4 z-40 flex flex-wrap items-center gap-2 transition-opacity duration-300 ${curtainOpen && !isInspecting ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+        <Link
+          href={focusedComplex?.gradeNumbers[0] ? `/signup?role=parent&grade=${focusedComplex.gradeNumbers[0]}` : '/signup?role=parent'}
+          className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-heading font-black uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
+        >
+          <span>Enroll / Sign Up Free</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+        {campusOnly && (
+          <Link
+            href="/"
+            className="campus-glass-card inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-heading font-bold text-white hover:bg-white/20 transition-all"
+          >
+            <Home className="w-3.5 h-3.5 text-[#F5C518]" />
+            <span className="hidden sm:inline">Home</span>
+          </Link>
+        )}
+      </div>
+
       {/* Refined Studio View Controls (Top-Right) */}
       <div className={`fixed top-[80px] right-4 z-40 flex items-center gap-1.5 transition-opacity duration-300 ${curtainOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         <div className="campus-glass-card flex flex-wrap items-center justify-end gap-1 p-1 rounded-full">

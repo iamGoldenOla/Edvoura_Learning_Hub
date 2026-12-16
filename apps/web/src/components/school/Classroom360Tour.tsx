@@ -12,8 +12,11 @@ import {
   Glasses,
   GraduationCap,
   MonitorPlay,
+  Play,
   Users,
   Video,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -24,11 +27,13 @@ import {
   type GradeBuilding,
 } from '@/lib/school/grades';
 import { EDVOURA_AVATARS, TUTOR_EDINA_AVATAR } from '@/lib/avatars';
+import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
 
 interface Classroom360TourProps {
   complex: CampusComplex;
   initialGradeNumber?: number;
   backLabel?: string;
+  doorUnlocked?: boolean;
   onClose: () => void;
 }
 
@@ -354,6 +359,7 @@ export default function Classroom360Tour({
   complex,
   initialGradeNumber,
   backLabel = 'Back to School Grounds',
+  doorUnlocked = true,
   onClose,
 }: Classroom360TourProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -363,6 +369,10 @@ export default function Classroom360Tour({
 
   const [lessonActive, setLessonActive] = useState(false);
   const [activeHotspot, setActiveHotspot] = useState<ClassroomHotspot | null>(null);
+  const [edinaSpeaking, setEdinaSpeaking] = useState(false);
+  const [edinaMuted, setEdinaMuted] = useState(false);
+  const [edinaCardOpen, setEdinaCardOpen] = useState(true);
+  const playedWelcomeRef = useRef(false);
 
   const complexGrades = useMemo(
     () =>
@@ -384,14 +394,51 @@ export default function Classroom360Tour({
     [activeGradeNum, complexGrades],
   );
 
-  // Sync Escape key
+  // Sync Escape key + cleanup Edina voice audio on exit
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        stopGuidanceAudio();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      stopGuidanceAudio();
+    };
   }, [onClose]);
+
+  const edinaPitchText = useMemo(() => {
+    const roomTitle = activeGrade
+      ? `Grade ${activeGrade.gradeNumber}, ${activeGrade.gemstoneName}`
+      : complex.shortLabel;
+    return `Welcome to Edvoura Learning Hub! Inside ${roomTitle}, your child learns live with real educators over Google Meet, explores interactive 3D VR Science labs, MathMotion proofs, our LexiCore book library, and quiz pods. Ready to begin? Click Enroll Child on the right to sign up now and unlock your personalized dashboard.`;
+  }, [activeGrade, complex.shortLabel]);
+
+  const playEdinaWelcome = () => {
+    setEdinaMuted(false);
+    setEdinaCardOpen(true);
+    setEdinaSpeaking(true);
+    speakGuidanceText(edinaPitchText, {
+      rate: 0.96,
+      onDone: () => setEdinaSpeaking(false),
+    });
+  };
+
+  // Trigger Tutor Edina's <30s voice welcome right after the classroom doors swing open
+  useEffect(() => {
+    if (!doorUnlocked || playedWelcomeRef.current || edinaMuted) return;
+    playedWelcomeRef.current = true;
+    const t = window.setTimeout(() => {
+      setEdinaSpeaking(true);
+      speakGuidanceText(edinaPitchText, {
+        rate: 0.96,
+        onDone: () => setEdinaSpeaking(false),
+      });
+    }, 280);
+    return () => window.clearTimeout(t);
+  }, [doorUnlocked, edinaMuted, edinaPitchText]);
 
   // Repaint front chalkboard dynamically when grade/class or Live Mini-Lesson mode changes
   useEffect(() => {
@@ -986,7 +1033,10 @@ export default function Classroom360Tour({
       <div className="fixed top-[80px] left-4 right-4 sm:right-auto z-20 flex flex-wrap items-center gap-2 pointer-events-none">
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            stopGuidanceAudio();
+            onClose();
+          }}
           className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0A1628] text-[#F5C518] text-xs font-extrabold border border-[#F5C518]/40 shadow-lg hover:bg-[#1B3461] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -994,6 +1044,7 @@ export default function Classroom360Tour({
         </button>
         <Link
           href="/"
+          onClick={() => stopGuidanceAudio()}
           className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A1628] text-xs font-extrabold border border-[#0A1628]/20 shadow-md hover:bg-[#F5C518] transition-colors"
         >
           Home
@@ -1003,6 +1054,88 @@ export default function Classroom360Tour({
           Preview Tour · Drag to look around classroom, avatars &amp; bookshelves
         </span>
       </div>
+
+      {/* Tutor Edina's <30s Welcome & Quick-Enrollment Guide Card (Bottom-Left) */}
+      {edinaCardOpen && (
+        <div className="hidden sm:flex fixed bottom-4 left-4 z-20 w-[370px] rounded-2xl border-2 border-[#0A1628] bg-white/97 p-3.5 shadow-[6px_6px_0_0_#0A1628] flex-col gap-2.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="relative w-11 h-11 rounded-full overflow-hidden border-2 border-[#F5C518] shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={TUTOR_EDINA_AVATAR.src}
+                  alt="Tutor Edina"
+                  className="w-full h-full object-cover object-top"
+                />
+                {edinaSpeaking && !edinaMuted && (
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] border-2 border-white animate-pulse" />
+                )}
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-heading font-black uppercase tracking-wider text-[#B8860B]">
+                  Tutor Edina · School Welcome (22s)
+                </span>
+                <p className="text-xs font-extrabold text-[#0A1628]">
+                  Welcome to {activeGrade ? `Grade ${activeGrade.gradeNumber} (${activeGrade.gemstoneName})` : complex.shortLabel}!
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                stopGuidanceAudio();
+                setEdinaSpeaking(false);
+                setEdinaCardOpen(false);
+              }}
+              aria-label="Close Tutor Edina welcome card"
+              className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-[#0A1628]/70 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <p className="text-[11px] text-[#334155] leading-relaxed">
+            &ldquo;Inside Edvoura, learners get live Google Meet teachers, 3D VR Science &amp; MathMotion labs, LexiCore books, and Pod quizzes. Ready to begin? Click <strong>Sign Up Free</strong> below!&rdquo;
+          </p>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={playEdinaWelcome}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF7F0] border border-[#0A1628]/20 text-[11px] font-bold text-[#0A1628] hover:bg-[#F5C518]/30 cursor-pointer"
+              >
+                <Play className="w-3 h-3" />
+                {edinaSpeaking ? 'Replay' : 'Listen'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (edinaMuted) {
+                    playEdinaWelcome();
+                  } else {
+                    stopGuidanceAudio();
+                    setEdinaSpeaking(false);
+                    setEdinaMuted(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF7F0] border border-[#0A1628]/20 text-[11px] font-bold text-[#0A1628] hover:bg-slate-100 cursor-pointer"
+              >
+                {edinaMuted ? <VolumeX className="w-3 h-3 text-rose-600" /> : <Volume2 className="w-3 h-3 text-emerald-700" />}
+                {edinaMuted ? 'Muted' : 'Mute'}
+              </button>
+            </div>
+
+            <Link
+              href={parentSignupHref}
+              onClick={() => stopGuidanceAudio()}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F5C518] border border-[#0A1628] text-[11px] font-heading font-black text-[#0A1628] hover:brightness-105"
+            >
+              Sign Up Free →
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Crisp Unblurred Side Action Panel */}
       <div className="fixed bottom-4 right-4 left-4 md:left-auto md:top-[84px] md:bottom-auto md:w-[395px] max-h-[55vh] md:max-h-[calc(100vh-110px)] overflow-y-auto z-20 rounded-3xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] p-5 shadow-[8px_8px_0_0_#0A1628] space-y-3.5">

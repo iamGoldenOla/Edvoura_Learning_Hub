@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ClassroomDoorReveal } from '@/components/dashboards/student/ClassroomDoorReveal';
 import Classroom360Tour from '@/components/school/Classroom360Tour';
@@ -16,6 +16,7 @@ export default function GradeClassroomExperience({
   complex,
 }: GradeClassroomExperienceProps) {
   const router = useRouter();
+  const [doorUnlocked, setDoorUnlocked] = useState(false);
 
   return (
     <>
@@ -24,13 +25,15 @@ export default function GradeClassroomExperience({
         alwaysPlay
         campusLabel="EDVOURA VIRTUAL SCHOOL"
         gradeLabel={`GRADE ${grade.gradeNumber} · ${grade.gemstoneName.toUpperCase()}`}
+        onUnlocked={() => setDoorUnlocked(true)}
       />
 
       <Classroom360Tour
         complex={complex}
         initialGradeNumber={grade.gradeNumber}
-        backLabel="Back to Grades 1–12"
-        onClose={() => router.push('/#community')}
+        backLabel="Tour 3D Campus"
+        doorUnlocked={doorUnlocked}
+        onClose={() => router.push('/campus')}
       />
     </>
   );
