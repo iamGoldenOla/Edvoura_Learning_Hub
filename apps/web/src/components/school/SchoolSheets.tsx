@@ -207,11 +207,12 @@ function HoverTooltipLayer({
   );
 }
 
-export default function SchoolSheets() {
+export default function SchoolSheets({ campusOnly = false }: { campusOnly?: boolean }) {
   const router = useRouter();
   const sceneRef = useRef<HTMLDivElement>(null);
   const [sceneReady, setSceneReady] = useState(false);
-  const [curtainOpen, setCurtainOpen] = useState(false);
+  const [curtainOpen, setCurtainOpen] = useState(campusOnly);
+  const [showDirectoryModal, setShowDirectoryModal] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState<GradeBuilding | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<CampusFacility | null>(null);
   const [selectedPlot, setSelectedPlot] = useState<StudentLandPlot | null>(null);
@@ -228,7 +229,7 @@ export default function SchoolSheets() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isSceneActive, setIsSceneActive] = useState(true);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
-  const [autoTour, setAutoTour] = useState(false);
+  const [autoTour, setAutoTour] = useState(campusOnly);
   const [cameraAngle, setCameraAngle] = useState<CameraAngleId>('story');
   const cameraControlRef = useRef<SchoolCameraControls | null>(null);
   const [pureView, setPureView] = useState(false);
@@ -475,12 +476,41 @@ export default function SchoolSheets() {
 
   return (
     <div ref={sceneRef} className="relative overflow-x-clip">
-      <SchoolGatesIntro
-        isLite={!hasWebGL}
-        reducedMotion={reducedMotion}
-        sceneReady={sceneReady}
-        onRevealStart={handleRevealStart}
-      />
+      {!campusOnly && (
+        <SchoolGatesIntro
+          isLite={!hasWebGL}
+          reducedMotion={reducedMotion}
+          sceneReady={sceneReady}
+          onRevealStart={handleRevealStart}
+        />
+      )}
+
+      {campusOnly && (
+        <div className="fixed top-[80px] left-4 z-40 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          <div className="campus-glass-card flex items-center gap-1 p-1 rounded-full">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold text-white/95 hover:bg-white/15 transition-colors"
+            >
+              ← School Home
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowDirectoryModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              Directory
+            </button>
+            <Link
+              href={dashboardHref ?? '/signup?role=parent'}
+              className="campus-btn-3d-gold inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-black uppercase tracking-wider"
+            >
+              {dashboardHref ? 'Dashboard' : 'Enroll'}
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Interactive 3D Campus Stage */}
       {hasWebGL && mount3D ? (
@@ -574,19 +604,21 @@ export default function SchoolSheets() {
                 <MapIcon className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{cameraAngle === 'birdseye' ? 'Campus Walk' : 'Aerial Map'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setPureView((v) => !v)}
-                aria-label={pureView ? 'Show info cards' : 'Hide info cards for clean view'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
-                  pureView
-                    ? 'campus-btn-3d-gold'
-                    : 'text-white/85 hover:bg-white/15'
-                }`}
-              >
-                {pureView ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">{pureView ? 'Show Info' : 'Clean View'}</span>
-              </button>
+              {!campusOnly && (
+                <button
+                  type="button"
+                  onClick={() => setPureView((v) => !v)}
+                  aria-label={pureView ? 'Show info cards' : 'Hide info cards for clean view'}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
+                    pureView
+                      ? 'campus-btn-3d-gold'
+                      : 'text-white/85 hover:bg-white/15'
+                  }`}
+                >
+                  {pureView ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  <span className="hidden sm:inline">{pureView ? 'Show Info' : 'Clean View'}</span>
+                </button>
+              )}
             </>
           )}
           <button
@@ -746,30 +778,35 @@ export default function SchoolSheets() {
         </div>
       </div>
 
-      {/* Subtle Right-Edge 7-Chapter Vertical Progress Dots (Desktop) */}
-      <nav
-        aria-label="Campus story sections"
-        className={`campus-glass-card fixed right-4 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5 px-2 py-2.5 rounded-full transition-opacity duration-200 ${
-          hideDotsNearFooter || !uiVisible || pureView ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
-        }`}
-      >
-        {CHAPTERS.map((chap, idx) => (
-          <a
-            key={chap.id}
-            href={`#${chap.id}`}
-            title={chap.label}
-            aria-label={chap.label}
-            className={`block w-2.5 h-2.5 rounded-full transition-all ${
-              activeChapter === idx
-                ? 'bg-[#F5C518] scale-125 ring-2 ring-white/80 shadow-[0_0_10px_#F5C518]'
-                : 'bg-white/35 hover:bg-white/80'
-            }`}
-          />
-        ))}
-      </nav>
+      {/* Subtle Right-Edge 7-Chapter Vertical Progress Dots (Desktop, Story Mode Only) */}
+      {!campusOnly && (
+        <nav
+          aria-label="Campus story sections"
+          className={`campus-glass-card fixed right-4 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5 px-2 py-2.5 rounded-full transition-opacity duration-200 ${
+            hideDotsNearFooter || !uiVisible || pureView ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+          }`}
+        >
+          {CHAPTERS.map((chap, idx) => (
+            <a
+              key={chap.id}
+              href={`#${chap.id}`}
+              title={chap.label}
+              aria-label={chap.label}
+              className={`block w-2.5 h-2.5 rounded-full transition-all ${
+                activeChapter === idx
+                  ? 'bg-[#F5C518] scale-125 ring-2 ring-white/80 shadow-[0_0_10px_#F5C518]'
+                  : 'bg-white/35 hover:bg-white/80'
+              }`}
+            />
+          ))}
+        </nav>
+      )}
 
-      {/* 7-CHAPTER CAMPUS EXPERIENCE */}
-      <div className={`relative z-10 pointer-events-none transition-opacity duration-200 ${uiVisible && !pureView && !isInspecting ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
+      {/* Clean Pure Campus Scroll Spacer when campusOnly=true, or 7-Chapter Cards when false */}
+      {campusOnly ? (
+        <div className="min-h-[220vh] pointer-events-none" aria-hidden="true" />
+      ) : (
+        <div className={`relative z-10 pointer-events-none transition-opacity duration-200 ${uiVisible && !pureView && !isInspecting ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
         {/* SECTION A — ARRIVAL AT EDVOURA (Clean Calm Single-Card Entry so Campus Breathes) */}
         <section
           id="arrival"
@@ -1356,6 +1393,45 @@ export default function SchoolSheets() {
           </div>
         </section>
       </div>
+      )}
+
+      {/* Searchable Campus Directory Drawer for Pure 3D Campus Mode */}
+      {showDirectoryModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060E1C]/60 backdrop-blur-sm p-4"
+          onClick={() => setShowDirectoryModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Campus Directory"
+        >
+          <div
+            className="w-full max-w-2xl max-h-[82vh] overflow-y-auto rounded-3xl border-2 border-[#0A1628] bg-[#FAF7F0] text-[#0A1628] p-5 sm:p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-[#0A1628]/15">
+              <div>
+                <h3 className="font-heading text-xl font-extrabold text-[#0A1628]">Edvoura Campus Directory</h3>
+                <p className="text-xs text-[#0A1628]/65 font-semibold">Search Grades 1–12 and school facilities</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDirectoryModal(false)}
+                aria-label="Close directory"
+                className="w-8 h-8 rounded-full border border-[#0A1628]/25 bg-white flex items-center justify-center cursor-pointer hover:bg-[#F5C518]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <CampusDirectory
+              selectedGradeId={selectedGrade?.id ?? null}
+              onSelectGrade={(grade) => {
+                setShowDirectoryModal(false);
+                router.push(`/campus/${grade.id}`);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* 360° Sunlit Interactive Classroom & Building Interior Tour */}
       {tourTarget && (

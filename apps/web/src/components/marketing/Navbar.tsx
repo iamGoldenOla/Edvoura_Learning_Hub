@@ -11,6 +11,7 @@ import { createClient } from '@/utils/supabase/client';
 
 const navLinks = [
   { label: 'Home', href: '/' },
+  { label: '3D Campus', href: '/campus' },
   { label: 'About', href: '/about' },
   { label: 'Services', href: '/services' },
   { label: 'Pricing', href: '/pricing' },
@@ -119,7 +120,7 @@ export default function Navbar() {
     window.location.href = '/';
   };
 
-  const isHomeCampus = pathname === '/';
+  const isHomeCampus = pathname === '/campus';
 
   return (
     <>
