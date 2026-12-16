@@ -2026,7 +2026,7 @@ export default function SchoolBackdrop3D({
 
     // 7. ANIMATED CAMPUS CROWD + INTERACTIVE OTS EXPLORER AVATAR
     const skinColors = ['#6b3e26', '#8d5524', '#c68642', '#e0ac69', '#f1c27d'];
-    const jacketColors = ['#1d4ed8', '#0f766e', '#b45309', '#7e22ce', '#be123c', '#0369a1'];
+    const jacketColors = ['#2563eb', '#0d9488', '#d97706', '#9333ea', '#e11d48', '#0284c7'];
     const trouserMat = track(new THREE.MeshLambertMaterial({ color: '#1e293b' }));
 
     type HumanRig = {
@@ -2052,10 +2052,10 @@ export default function SchoolBackdrop3D({
       const sMat = track(new THREE.MeshLambertMaterial({ color: skinColors[i % skinColors.length] }));
       const topMat = track(
         new THREE.MeshLambertMaterial({
-          color: customJacket ?? (isEducator ? '#0f172a' : jacketColors[i % jacketColors.length]),
+          color: customJacket ?? (isEducator ? '#f59e0b' : jacketColors[i % jacketColors.length]),
         }),
       );
-      root.scale.setScalar(isEducator ? 1.08 : 0.92 + (i % 3) * 0.06);
+      root.scale.setScalar(isEducator ? 1.24 : 1.06 + (i % 3) * 0.06);
 
       makeMesh(root, new THREE.CylinderGeometry(0.18, 0.16, 0.56, 7), topMat).position.y = 0.92;
       if (!isEducator) {
@@ -2190,8 +2190,8 @@ export default function SchoolBackdrop3D({
       badgeImg.src = avatarUrl;
       const mat = track(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
       const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(2.35, 0.78, 1);
-      sprite.position.set(0, 2.05, 0);
+      sprite.scale.set(2.7, 0.9, 1);
+      sprite.position.set(0, 2.15, 0);
       sprite.renderOrder = 6;
       return sprite;
     };
@@ -2228,6 +2228,21 @@ export default function SchoolBackdrop3D({
         walkerIdx++;
       }
     }
+
+    // Welcoming Faculty Greeters stationed inside the South Entrance Gate
+    const gateGreeters: Array<{ x: number; z: number; label: string; avatar: string; jacket: string; rotY: number }> = [
+      { x: -2.6, z: 39.2, label: 'Tutor Edina', avatar: '/images/avatars/tutor-edina.jpg', jacket: '#f59e0b', rotY: 0.25 },
+      { x: 2.6, z: 39.2, label: 'Mr. Akinola', avatar: '/images/avatars/avatar-mentor-tech.jpg', jacket: '#1e3a8a', rotY: -0.25 },
+    ];
+    gateGreeters.forEach((greeter, gi) => {
+      const gRig = createHuman(gi + 1, true, greeter.jacket);
+      gRig.root.position.set(greeter.x, 0.22, greeter.z);
+      gRig.root.rotation.y = greeter.rotY;
+      gRig.rightArm.rotation.x = -0.55;
+      const gBadge = createWalkerBadgeSprite(greeter.label, greeter.avatar);
+      gRig.root.add(gBadge);
+      walkerBadges.push(gBadge);
+    });
 
     // Active Football Players (6) with Home Formations, Plus Track Runners (4) & Basketball Players (4)
     const footballSlots: Array<[number, number, boolean]> = [
