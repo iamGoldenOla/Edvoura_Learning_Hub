@@ -8,8 +8,6 @@ import {
   Building2,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Globe,
   Hammer,
   HelpCircle,
@@ -239,23 +237,6 @@ export default function HumanSchoolHome() {
                     }`}
                   />
                 ))}
-
-                <button
-                  type="button"
-                  onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-                  aria-label="Previous showcase slide"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FAF7F0] border-2 border-[#0A1628] text-[#0A1628] flex items-center justify-center hover:bg-[#F5C518] transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
-                  aria-label="Next showcase slide"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FAF7F0] border-2 border-[#0A1628] text-[#0A1628] flex items-center justify-center hover:bg-[#F5C518] transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
               </div>
 
               <div className="px-5 py-4 bg-[#0A1628] text-white border-t-[3px] border-[#F5C518] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
