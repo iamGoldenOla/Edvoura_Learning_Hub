@@ -27,21 +27,29 @@ const supportLinks = [
   { label: 'Parent Guide', href: '/guide/parent' },
 ];
 
-export default function Footer({ transparentCampus = false }: { transparentCampus?: boolean }) {
+export default function Footer({
+  transparentCampus = false,
+  showDispatch = true,
+}: {
+  transparentCampus?: boolean;
+  showDispatch?: boolean;
+}) {
   return (
     <>
       {/* Dedicated Edvoura Dispatch Section Above Footer */}
-      <section
-        className={`relative z-20 border-t py-10 sm:py-12 ${
-          transparentCampus
-            ? 'bg-[#0A1628]/24 backdrop-blur-[4px] border-white/20'
-            : 'bg-[#0A1628] border-white/10'
-        }`}
-      >
-        <div className="w-full px-3 sm:px-5 lg:px-6">
-          <NewsletterSubscription variant="footer" source="Global Dispatch Section" />
-        </div>
-      </section>
+      {showDispatch && (
+        <section
+          className={`relative z-20 border-t py-10 sm:py-12 ${
+            transparentCampus
+              ? 'bg-[#0A1628]/24 backdrop-blur-[4px] border-white/20'
+              : 'bg-[#0A1628] border-white/10'
+          }`}
+        >
+          <div className="w-full px-3 sm:px-5 lg:px-6">
+            <NewsletterSubscription variant="footer" source="Global Dispatch Section" />
+          </div>
+        </section>
+      )}
 
       <footer
         className={`relative z-20 text-white border-t ${

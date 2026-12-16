@@ -9,7 +9,7 @@ export default function Home() {
       <main className="flex-1">
         <SchoolSheets />
       </main>
-      <Footer transparentCampus />
+      <Footer transparentCampus showDispatch={false} />
     </div>
   );
 }

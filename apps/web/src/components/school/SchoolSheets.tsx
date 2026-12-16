@@ -818,15 +818,15 @@ export default function SchoolSheets() {
                 Dedicated 1-on-1 mentoring &amp; small-group classes for Elementary (G1–6), Junior &amp; Senior High (G7–12), Exam Prep, and Adult Study.
               </p>
 
-              {/* Prominent Human Class Visual (object-top & taller frame so head is never cropped) */}
+              {/* Prominent Human Class Visual (full face & smile cleanly framed inside 1:1 / 5:4 container) */}
               <div className="mt-3.5 rounded-2xl overflow-hidden border border-white/25 bg-white/10">
-                <div className="relative h-44 sm:h-48 w-full">
+                <div className="relative h-56 sm:h-60 w-full">
                   <img
                     src="/images/tutor_session.png"
                     alt="Live 1-on-1 tutoring session with an Edvoura educator"
-                    className="w-full h-full object-cover object-top"
+                    className="w-full h-full object-cover object-[50%_26%]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/85 via-transparent to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0A1628]/90 via-[#0A1628]/45 to-transparent" />
                   <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-heading font-extrabold text-white">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -875,15 +875,15 @@ export default function SchoolSheets() {
               Click any wing below — or tap a building on campus — to step inside our real classrooms.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/25">
-                <img src="/images/avatars/avatar-boy-curly.jpg" alt="Elementary learner" className="w-full h-full object-cover object-top" />
-                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0A1628]/85 to-transparent" />
-                <span className="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#0A1628]/80 text-[10px] font-bold text-white">Elementary</span>
+              <div className="relative aspect-square rounded-xl overflow-hidden border border-white/25">
+                <img src="/images/client_china.png" alt="Elementary and middle school student smiling at desk" className="w-full h-full object-cover object-[50%_20%]" />
+                <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0A1628]/85 to-transparent" />
+                <span className="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#0A1628]/80 text-[10px] font-bold text-white">Elementary &amp; Junior</span>
               </div>
-              <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/25">
-                <img src="/images/avatars/avatar-female-glasses.jpg" alt="Senior school student" className="w-full h-full object-cover object-top" />
-                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0A1628]/85 to-transparent" />
-                <span className="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#0A1628]/80 text-[10px] font-bold text-white">Junior &amp; Senior</span>
+              <div className="relative aspect-square rounded-xl overflow-hidden border border-white/25">
+                <img src="/images/hero_student.png" alt="Senior high student studying online" className="w-full h-full object-cover object-[50%_20%]" />
+                <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0A1628]/85 to-transparent" />
+                <span className="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#0A1628]/80 text-[10px] font-bold text-white">Senior &amp; Exam Prep</span>
               </div>
             </div>
             <div className="mt-4 space-y-2.5">
@@ -1132,23 +1132,24 @@ export default function SchoolSheets() {
               Every classroom inside Elementary, Junior, Senior High, Exam Prep, and Adult Education is led by dedicated academic instruction.
             </p>
             <div className="mt-4 space-y-2.5">
-              {CAMPUS_FACULTY.map((tutor, idx) => {
-                const avatarSrc =
-                  idx === 0
-                    ? '/images/avatars/tutor-edina.jpg'
-                    : idx === 1
-                    ? '/images/avatars/avatar-mentor-tech.jpg'
-                    : '/images/avatars/avatar-woman-afro-pearls.jpg';
+              {CAMPUS_FACULTY.map((tutor) => {
+                const initials = tutor.name
+                  .split(/\s+/)
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase();
                 return (
                 <div
                   key={tutor.id}
                   className="campus-glass-tile p-3.5 rounded-2xl flex items-start gap-3"
                 >
-                  <img
-                    src={avatarSrc}
-                    alt={tutor.name}
-                    className="w-12 h-12 rounded-xl object-cover object-top border-2 border-[#F5C518]/70 shrink-0 mt-0.5"
-                  />
+                  <span
+                    className="w-11 h-11 rounded-xl border-2 border-[#F5C518]/70 flex items-center justify-center font-heading font-black text-xs text-white shrink-0 mt-0.5"
+                    style={{ backgroundColor: tutor.accentColor }}
+                  >
+                    {initials}
+                  </span>
                   <div>
                     <strong className="block text-sm font-heading font-extrabold text-white">{tutor.name}</strong>
                     <span className="block text-[11px] font-bold text-[#F5C518]">{tutor.title} · {tutor.department}</span>
@@ -1264,8 +1265,8 @@ export default function SchoolSheets() {
             </p>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/10 border border-white/20 p-3">
               <div className="flex -space-x-2 shrink-0">
-                <img src="/images/avatars/avatar-woman-red-glasses.jpg" alt="Parent advisor" className="w-11 h-11 rounded-full object-cover object-top border-2 border-[#F5C518]" />
-                <img src="/images/avatars/avatar-male-glasses.jpg" alt="Academic counselor" className="w-11 h-11 rounded-full object-cover object-top border-2 border-white/80" />
+                <img src="/images/client_canada.png" alt="Parent advisor" className="w-11 h-11 rounded-full object-cover object-[50%_20%] border-2 border-[#F5C518]" />
+                <img src="/images/client_usa.png" alt="Academic counselor" className="w-11 h-11 rounded-full object-cover object-[50%_20%] border-2 border-white/80" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-heading font-extrabold text-white">Personal Onboarding for Every Family</p>
