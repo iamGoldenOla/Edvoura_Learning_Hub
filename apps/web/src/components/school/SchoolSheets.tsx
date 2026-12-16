@@ -228,7 +228,7 @@ export default function SchoolSheets() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isSceneActive, setIsSceneActive] = useState(true);
   const [forceDusk, setForceDusk] = useState<boolean | null>(null);
-  const [autoTour, setAutoTour] = useState(true);
+  const [autoTour, setAutoTour] = useState(false);
   const [cameraAngle, setCameraAngle] = useState<CameraAngleId>('story');
   const cameraControlRef = useRef<SchoolCameraControls | null>(null);
   const [pureView, setPureView] = useState(false);
@@ -553,7 +553,7 @@ export default function SchoolSheets() {
                 }`}
               >
                 {autoTour ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                <span className="hidden sm:inline">{autoTour ? 'Orbiting' : 'Paused'}</span>
+                <span className="hidden sm:inline">{autoTour ? 'Orbiting' : 'Auto Orbit'}</span>
               </button>
               <button
                 type="button"
@@ -673,7 +673,7 @@ export default function SchoolSheets() {
       <div
         role="region"
         aria-label="Campus audience switcher"
-        className={`fixed bottom-3 left-3 right-[188px] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 z-40 lg:w-auto lg:max-w-[780px] flex flex-col items-start lg:items-center gap-2 transition-all duration-300 ${
+        className={`fixed bottom-3 left-3 right-[188px] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 z-40 lg:w-auto lg:max-w-[960px] flex flex-col items-start lg:items-center gap-2 transition-all duration-300 ${
           uiVisible && !pureView && !hideDotsNearFooter
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-4 pointer-events-none'
@@ -770,10 +770,10 @@ export default function SchoolSheets() {
 
       {/* 7-CHAPTER CAMPUS EXPERIENCE */}
       <div className={`relative z-10 pointer-events-none transition-opacity duration-200 ${uiVisible && !pureView && !isInspecting ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
-        {/* SECTION A — ARRIVAL AT EDVOURA (Left Welcome Card + Right Live Human Class & Educators Showcase) */}
+        {/* SECTION A — ARRIVAL AT EDVOURA (Clean Calm Single-Card Entry so Campus Breathes) */}
         <section
           id="arrival"
-          className="min-h-screen flex items-end justify-between gap-6 pt-24 pb-20 sm:pb-24 px-1.5 sm:px-2.5 lg:px-4 w-full"
+          className="min-h-screen flex items-end pt-24 pb-20 sm:pb-24 px-1.5 sm:px-2.5 lg:px-4 w-full"
         >
           {welcomeCollapsed && !focusedComplexId ? (
             <div
@@ -797,7 +797,7 @@ export default function SchoolSheets() {
             </div>
           ) : (
             <div
-              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[405px] rounded-[24px] p-4 sm:p-5`}
+              className={`${uiVisible && !pureView && !focusedComplexId ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} campus-glass-card transition-opacity duration-200 w-full max-w-[410px] rounded-[24px] p-4 sm:p-5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <Eyebrow label="Live Online School · Grades 1–12 & Adults" />
@@ -818,16 +818,16 @@ export default function SchoolSheets() {
                 Dedicated 1-on-1 mentoring &amp; small-group classes for Elementary (G1–6), Junior &amp; Senior High (G7–12), Exam Prep, and Adult Study.
               </p>
 
-              {/* Prominent Human Class Visual on First Paint */}
+              {/* Prominent Human Class Visual (object-top & taller frame so head is never cropped) */}
               <div className="mt-3.5 rounded-2xl overflow-hidden border border-white/25 bg-white/10">
-                <div className="relative h-28 w-full">
+                <div className="relative h-44 sm:h-48 w-full">
                   <img
                     src="/images/tutor_session.png"
                     alt="Live 1-on-1 tutoring session with an Edvoura educator"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/80 via-transparent to-transparent" />
-                  <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/85 via-transparent to-transparent" />
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-heading font-extrabold text-white">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
                       Real Tutors Live Daily
@@ -859,47 +859,6 @@ export default function SchoolSheets() {
               </div>
             </div>
           )}
-
-          {/* Desktop Right Human Showcase Panel (Balances the Open Canvas with Real People) */}
-          {!welcomeCollapsed && !focusedComplexId && (
-            <div
-              className={`${uiVisible && !pureView ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible hidden'} hidden xl:flex flex-col campus-glass-card w-[310px] mr-14 rounded-[24px] p-4 gap-3 shrink-0`}
-            >
-              <div className="flex items-center gap-3">
-                <img
-                  src="/images/avatars/tutor-edina.jpg"
-                  alt="Tutor Edina"
-                  className="w-12 h-12 rounded-2xl object-cover border-2 border-[#F5C518] shrink-0"
-                />
-                <div className="min-w-0">
-                  <span className="text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518] block">
-                    Personal Mentorship
-                  </span>
-                  <strong className="text-sm font-heading font-extrabold text-white block truncate">
-                    Real Educators Every Week
-                  </strong>
-                </div>
-              </div>
-
-              <p className="text-xs text-white/90 leading-relaxed italic">
-                &ldquo;Your child knows their tutor by name, builds real confidence step by step, and never feels lost in a crowd.&rdquo;
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="relative h-20 rounded-xl overflow-hidden border border-white/25">
-                  <img src="/images/hero_student.png" alt="Student studying at desk" className="w-full h-full object-cover" />
-                </div>
-                <div className="relative h-20 rounded-xl overflow-hidden border border-white/25">
-                  <img src="/images/avatars/avatar-girl-library.jpg" alt="Student reading in library" className="w-full h-full object-cover" />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-white/80 font-semibold pt-1 border-t border-white/15">
-                <span>1-on-1 &amp; Small Pods</span>
-                <span className="text-[#F5C518] font-bold">From $20 / session</span>
-              </div>
-            </div>
-          )}
         </section>
 
         {/* SECTION B — DISCOVER THE MASTER-PLANNED SCHOOL COMPLEXES */}
@@ -915,14 +874,16 @@ export default function SchoolSheets() {
             <p className="mt-2 text-sm text-white/85 font-medium">
               Click any wing below — or tap a building on campus — to step inside our real classrooms.
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="relative h-20 rounded-xl overflow-hidden border border-white/25">
-                <img src="/images/avatars/avatar-boy-curly.jpg" alt="Elementary learner" className="w-full h-full object-cover" />
-                <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-[#0A1628]/75 text-[9px] font-bold text-white">Elementary</span>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/25">
+                <img src="/images/avatars/avatar-boy-curly.jpg" alt="Elementary learner" className="w-full h-full object-cover object-top" />
+                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0A1628]/85 to-transparent" />
+                <span className="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#0A1628]/80 text-[10px] font-bold text-white">Elementary</span>
               </div>
-              <div className="relative h-20 rounded-xl overflow-hidden border border-white/25">
-                <img src="/images/avatars/avatar-female-glasses.jpg" alt="Senior school student" className="w-full h-full object-cover" />
-                <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-[#0A1628]/75 text-[9px] font-bold text-white">Junior &amp; Senior</span>
+              <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/25">
+                <img src="/images/avatars/avatar-female-glasses.jpg" alt="Senior school student" className="w-full h-full object-cover object-top" />
+                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0A1628]/85 to-transparent" />
+                <span className="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#0A1628]/80 text-[10px] font-bold text-white">Junior &amp; Senior</span>
               </div>
             </div>
             <div className="mt-4 space-y-2.5">
@@ -1186,7 +1147,7 @@ export default function SchoolSheets() {
                   <img
                     src={avatarSrc}
                     alt={tutor.name}
-                    className="w-11 h-11 rounded-xl object-cover border-2 border-[#F5C518]/70 shrink-0 mt-0.5"
+                    className="w-12 h-12 rounded-xl object-cover object-top border-2 border-[#F5C518]/70 shrink-0 mt-0.5"
                   />
                   <div>
                     <strong className="block text-sm font-heading font-extrabold text-white">{tutor.name}</strong>
@@ -1237,7 +1198,7 @@ export default function SchoolSheets() {
               <img
                 src="/images/tutor_session.png"
                 alt="Live 1-on-1 online tutoring session"
-                className="w-20 h-14 rounded-xl object-cover shrink-0 border border-white/30"
+                className="w-24 h-20 rounded-xl object-cover object-top shrink-0 border border-white/30"
               />
               <div className="min-w-0">
                 <p className="text-xs font-heading font-extrabold text-white">Live Google Meet + Digital Classroom</p>
@@ -1303,8 +1264,8 @@ export default function SchoolSheets() {
             </p>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/10 border border-white/20 p-3">
               <div className="flex -space-x-2 shrink-0">
-                <img src="/images/avatars/avatar-woman-red-glasses.jpg" alt="Parent advisor" className="w-10 h-10 rounded-full object-cover border-2 border-[#F5C518]" />
-                <img src="/images/avatars/avatar-male-glasses.jpg" alt="Academic counselor" className="w-10 h-10 rounded-full object-cover border-2 border-white/80" />
+                <img src="/images/avatars/avatar-woman-red-glasses.jpg" alt="Parent advisor" className="w-11 h-11 rounded-full object-cover object-top border-2 border-[#F5C518]" />
+                <img src="/images/avatars/avatar-male-glasses.jpg" alt="Academic counselor" className="w-11 h-11 rounded-full object-cover object-top border-2 border-white/80" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-heading font-extrabold text-white">Personal Onboarding for Every Family</p>
