@@ -72,10 +72,9 @@ export default function AnatomyLabExplorer() {
               {activePreset.summary}
             </p>
 
-            {/* Metaphor Pill */}
             <div className="mt-4 rounded-xl border-[2px] border-dark bg-off-white p-3.5 space-y-1">
               <span className="text-[10px] font-black uppercase tracking-widest text-dark/50">
-                Physical Mechanical Metaphor
+                How This Model Works
               </span>
               <p className="text-xs font-bold text-dark">
                 {activePreset.metaphor}
@@ -86,19 +85,19 @@ export default function AnatomyLabExplorer() {
           {/* Interactive Mechanical Canvas */}
           <AnatomyMachineCanvas preset={activePreset} state={controlState} />
 
-          {/* Live Classroom Sync Action */}
+          {/* Live Classroom Practice Action */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-[3px] border-dark bg-emerald-100 p-4 shadow-[4px_4px_0px_#060E1C]">
             <div className="flex items-center gap-2">
               <Wrench className="h-5 w-5 text-dark" />
               <span className="text-xs font-black uppercase tracking-wider text-dark">
-                Want to demonstrate this machine in live class?
+                Explore this science model together in your live class room
               </span>
             </div>
             <Link
               href={`/dash/student/live?anatomyMachine=${encodeURIComponent(activePreset.id)}`}
               className="inline-flex items-center gap-2 rounded-xl border-[2px] border-dark bg-dark text-white hover:bg-yellow hover:text-dark px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
             >
-              <Send className="h-3.5 w-3.5" /> Project to Whiteboard
+              <Send className="h-3.5 w-3.5" /> Open in Live Class
             </Link>
           </div>
         </div>
@@ -173,19 +172,19 @@ export default function AnatomyLabExplorer() {
               ) : (
                 <div className="space-y-4">
                   <div className="rounded-xl border-[2px] border-dark bg-off-white p-3">
-                    <span className="text-[10px] font-black uppercase text-dark/50">Physical Mechanism</span>
+                    <span className="text-[10px] font-black uppercase text-dark/50">How It Moves</span>
                     <p className="mt-1 text-xs font-bold text-dark leading-relaxed">
                       {activePreset.explanation.physicalMechanism}
                     </p>
                   </div>
                   <div className="rounded-xl border-[2px] border-dark bg-blue-50 p-3">
-                    <span className="text-[10px] font-black uppercase text-blue-700">Real-World STEM Parallel</span>
+                    <span className="text-[10px] font-black uppercase text-blue-700">Real-World Science</span>
                     <p className="mt-1 text-xs font-bold text-dark leading-relaxed">
-                      {activePreset.explanation.computingParallel}
+                      {activePreset.explanation.everydayScience}
                     </p>
                   </div>
                   <div className="rounded-xl border-[2px] border-dark bg-emerald-50 p-3">
-                    <span className="text-[10px] font-black uppercase text-emerald-800">Exam Application</span>
+                    <span className="text-[10px] font-black uppercase text-emerald-800">Curriculum Focus</span>
                     <p className="mt-1 text-xs font-bold text-dark leading-relaxed">
                       {activePreset.explanation.examApplication}
                     </p>

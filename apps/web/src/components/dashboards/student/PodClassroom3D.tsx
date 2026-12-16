@@ -377,13 +377,19 @@ export function PodClassroom3D({
     cameraAngleRef.current = cameraAngle;
   }, [cameraAngle]);
 
+  const displayFirstName = (() => {
+    const parts = studentName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length > 1) return parts[parts.length - 1];
+    return parts[0] || 'You';
+  })();
+
   const selfPortrait = studentAvatarSrc || getDefaultAvatar('student', studentName).src;
 
   // Merge DB pod members + self + live Realtime Presence states with real 11-avatar portraits
   const mergedSeats = useMemo<PodAvatarSeat[]>(() => {
     const selfSeat: PodAvatarSeat = {
       userId: studentUserId,
-      fullName: studentName.split(' ')[0] || 'You',
+      fullName: displayFirstName,
       isSelf: true,
       shirtColor: '#F5C518',
       hairColor: '#1E293B',
@@ -509,9 +515,9 @@ export function PodClassroom3D({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#071022');
 
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 80);
-    camera.position.set(0, 4.7, 8.9);
-    camera.lookAt(0, 1.45, -1.6);
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 80);
+    camera.position.set(0, 5.1, 9.8);
+    camera.lookAt(0, 1.35, -1.35);
 
     const ambient = new THREE.AmbientLight('#E2E8F0', 1.55);
     const keyLight = new THREE.DirectionalLight('#FFF7D6', 1.6);
@@ -584,7 +590,7 @@ export function PodClassroom3D({
       new THREE.PlaneGeometry(9.6, 0.65),
       new THREE.MeshBasicMaterial({ map: marqueeTex })
     );
-    marqueeMesh.position.set(0, 4.35, -3.48);
+    marqueeMesh.position.set(0, 4.58, -3.48);
     scene.add(marqueeMesh);
 
     const planterMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.7 });
@@ -771,8 +777,8 @@ export function PodClassroom3D({
     window.addEventListener('resize', handleResize);
 
     const clock = new THREE.Clock();
-    const targetCamPos = new THREE.Vector3(0, 4.7, 8.9);
-    const targetLook = new THREE.Vector3(0, 1.45, -1.6);
+    const targetCamPos = new THREE.Vector3(0, 5.1, 9.8);
+    const targetLook = new THREE.Vector3(0, 1.35, -1.35);
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
@@ -783,8 +789,8 @@ export function PodClassroom3D({
         targetCamPos.set(0, 10.8, 4.4);
         targetLook.set(0, 0.5, 0.4);
       } else {
-        targetCamPos.set(0, 4.5, 8.8);
-        targetLook.set(0, 1.45, -1.6);
+        targetCamPos.set(0, 5.1, 9.8);
+        targetLook.set(0, 1.35, -1.35);
       }
       camera.position.lerp(targetCamPos, 0.08);
       camera.lookAt(targetLook);
@@ -941,7 +947,7 @@ export function PodClassroom3D({
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                {mergedSeats.length} seats · {liveOnlineCount} online
+                {mergedSeats.length} {mergedSeats.length === 1 ? 'seat' : 'seats'} · {liveOnlineCount} online
               </span>
             </div>
             <p className="text-[11px] font-semibold text-slate-500 truncate">{gradeLabel}</p>
@@ -1006,7 +1012,7 @@ export function PodClassroom3D({
       </div>
 
       {/* Main 3D / 2D Stage */}
-      <div className={`relative w-full ${fullscreen ? 'flex-1 min-h-[440px]' : 'h-[390px] sm:h-[430px]'} bg-[#071022]`}>
+      <div className={`relative w-full ${fullscreen ? 'flex-1 min-h-[440px]' : 'h-[400px] sm:h-[465px]'} bg-[#071022]`}>
         {viewDim === '3d' ? (
           <div ref={containerRef} className="w-full h-full" />
         ) : (
@@ -1092,13 +1098,13 @@ export function PodClassroom3D({
           </Link>
         )}
 
-        {/* Top Center Tasks / Who is here & Room / From above pills */}
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center justify-center gap-2">
+        {/* Top Center Compact Controls & Status (keeps marquee wall clear) */}
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex items-center justify-center gap-1.5">
           <div className="inline-flex rounded-full bg-dark/80 border border-white/15 p-0.5">
             <button
               type="button"
               onClick={() => setOverlayTab('tasks')}
-              className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                 overlayTab === 'tasks' ? 'bg-blue-600 text-white' : 'text-white/75'
               }`}
             >
@@ -1107,7 +1113,7 @@ export function PodClassroom3D({
             <button
               type="button"
               onClick={() => setOverlayTab('roster')}
-              className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                 overlayTab === 'roster' ? 'bg-blue-600 text-white' : 'text-white/75'
               }`}
             >
@@ -1120,7 +1126,7 @@ export function PodClassroom3D({
               <button
                 type="button"
                 onClick={() => setCameraAngle('room')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                   cameraAngle === 'room' ? 'bg-yellow text-navy' : 'text-white/75'
                 }`}
               >
@@ -1129,7 +1135,7 @@ export function PodClassroom3D({
               <button
                 type="button"
                 onClick={() => setCameraAngle('above')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                   cameraAngle === 'above' ? 'bg-yellow text-navy' : 'text-white/75'
                 }`}
               >
@@ -1139,8 +1145,8 @@ export function PodClassroom3D({
           )}
         </div>
 
-        {/* Dynamic Sub-HUD Strip */}
-        <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 pointer-events-none">
+        {/* Bottom-Center Dynamic Sub-HUD Strip (keeps front marquee & floor label clear) */}
+        <div className="hidden md:flex absolute bottom-3 left-1/2 -translate-x-1/2 z-10 items-center gap-2 pointer-events-none">
           {overlayTab === 'tasks' ? (
             <>
               <span className="rounded-full bg-dark/85 border border-emerald-400/50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">

@@ -6,13 +6,13 @@ import { Cog, Wrench, Shield, Compass, ArrowRight, Cpu, Layers } from 'lucide-re
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Edvoura STEM MechLab™ | Physical Mechanical Simulations',
+  title: 'Edvoura STEM MechLab™ | Interactive Science & Physics Machines',
   description:
-    'Experience abstract computer science, networking, and thermodynamics as physical mechanical machines. Powered by Edvoura MechLab truth-first simulation modeling.',
+    'Explore hydroelectric power, simple pulley gears, heat engines, and electric circuits through hands-on interactive science models.',
   openGraph: {
-    title: 'Edvoura STEM MechLab™ | Computing & Physics Machines',
+    title: 'Edvoura STEM MechLab™ | Interactive Science & Physics Machines',
     description:
-      'Translating rate limiters, CPU cache hierarchies, binary search trees, and Carnot heat engines into interactive isometric machines.',
+      'Hands-on interactive science simulations for water turbines, pulley lifts, electric circuits, and heat engines.',
   },
 };
 
@@ -41,7 +41,7 @@ export default function AnatomyLabPage() {
           </h1>
 
           <p className="text-white/80 text-base sm:text-xl max-w-3xl mx-auto font-medium leading-relaxed mb-8">
-            Stop staring at dry code and abstract circuit diagrams. Powered by the proprietary <strong className="text-yellow">Edvoura MechLab Simulation Engine™</strong>, Edvoura transforms rate limiters, memory caches, binary trees, and Carnot cycles into interactive mechanical machines you can operate with your hands.
+            See science and engineering come alive. <strong className="text-yellow">Edvoura STEM MechLab™</strong> turns renewable water power, compound gear trains, electric circuits, and heat engines into interactive machines students can control directly.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4">

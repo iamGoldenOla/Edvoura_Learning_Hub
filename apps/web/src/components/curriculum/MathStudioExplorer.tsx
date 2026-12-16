@@ -21,6 +21,34 @@ import MathAnimationCanvas from './MathAnimationCanvas';
 
 const CATEGORIES = ['All', 'Elementary (Grades 1-6)', 'Geometry', 'Trigonometry', 'Calculus', 'Algebra', 'Linear Algebra', 'Physics'] as const;
 
+function formatReadableFormula(raw: string): string {
+  return raw
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1) ÷ ($2)')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\begin\{pmatrix\}([\s\S]*?)\\end\{pmatrix\}/g, '[$1]')
+    .replace(/\\\\/g, ' ; ')
+    .replace(/&/g, ' ')
+    .replace(/\\times/g, '×')
+    .replace(/\\pm/g, '±')
+    .replace(/\\sqrt\{([^}]*)\}/g, '√($1)')
+    .replace(/\\lim_\{([^}]*)\}/g, 'lim($1)')
+    .replace(/\\to/g, '→')
+    .replace(/\\sum_\{([^}]*)\}\^([^ ]*)/g, 'Σ')
+    .replace(/\\int_a\^b/g, '∫[a..b]')
+    .replace(/\\det/g, 'det')
+    .replace(/\\sin\^2/g, 'sin²')
+    .replace(/\\cos\^2/g, 'cos²')
+    .replace(/\\sin/g, 'sin')
+    .replace(/\\cos/g, 'cos')
+    .replace(/\\theta/g, 'θ')
+    .replace(/\\Delta/g, 'Δ')
+    .replace(/\^\\circ/g, '°')
+    .replace(/\\quad/g, '  ·  ')
+    .replace(/\\,/g, ' ')
+    .replace(/\^2/g, '²')
+    .trim();
+}
+
 export default function MathStudioExplorer() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,10 +169,10 @@ export default function MathStudioExplorer() {
               {activePreset.summary}
             </p>
 
-            {/* LaTeX Formula Banner */}
-            <div className="mt-4 rounded-xl border-[2px] border-dark bg-off-white p-3 font-mono text-xs font-black text-dark flex items-center justify-between overflow-x-auto">
-              <span>{activePreset.formula}</span>
-              <span className="text-[10px] uppercase tracking-wider text-dark/50 shrink-0 ml-2">LaTeX Syntax</span>
+            {/* Readable Key Formula Banner */}
+            <div className="mt-4 rounded-xl border-[2px] border-dark bg-off-white p-3 text-xs sm:text-sm font-black text-dark flex items-center justify-between overflow-x-auto gap-3">
+              <span>{formatReadableFormula(activePreset.formula)}</span>
+              <span className="text-[10px] uppercase tracking-wider text-dark/50 shrink-0">Key Formula</span>
             </div>
           </div>
 
@@ -167,7 +195,7 @@ export default function MathStudioExplorer() {
               href={`/dash/student/live?mathScene=${encodeURIComponent(activePreset.id)}`}
               className="inline-flex items-center gap-2 rounded-xl border-[2px] border-dark bg-dark text-white hover:bg-yellow hover:text-dark px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
             >
-              <Send className="h-3.5 w-3.5" /> Project to Whiteboard
+              <Send className="h-3.5 w-3.5" /> Open in Live Class
             </Link>
           </div>
         </div>

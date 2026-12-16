@@ -13,15 +13,19 @@ export interface AnatomyControl {
 export interface AnatomyMachinePreset {
   id: string;
   title: string;
-  discipline: 'Computer Science' | 'Physics & Thermodynamics' | 'Data Structures' | 'Cybersecurity' | 'Electronics';
-  curriculumStandard: 'WAEC / JAMB' | 'Cambridge IGCSE & A-Level' | 'US AP & College Board';
+  discipline:
+    | 'Renewable Energy'
+    | 'Simple Machines'
+    | 'Physics & Thermodynamics'
+    | 'Electricity & Circuits';
+  curriculumStandard: 'Primary & JSS Science' | 'WAEC / JAMB' | 'Cambridge IGCSE & Primary';
   metaphor: string;
   abstractConcept: string;
   summary: string;
   controls: AnatomyControl[];
   explanation: {
     physicalMechanism: string;
-    computingParallel: string;
+    everydayScience: string;
     examApplication: string;
   };
   drawMachine: (
@@ -34,308 +38,304 @@ export interface AnatomyMachinePreset {
 }
 
 export const ANATOMY_PRESETS: AnatomyMachinePreset[] = [
-  // 1. TOKEN-BUCKET RATE LIMITER (BRASS WATER TOWER)
+  // 1. HYDROELECTRIC WATER WHEEL & TURBINE
   {
-    id: 'token-bucket',
-    title: 'Token-Bucket Rate Limiter (Brass Water Tower)',
-    discipline: 'Computer Science',
-    curriculumStandard: 'Cambridge IGCSE & A-Level',
-    metaphor: 'A physical brass reservoir with dripping tokens and a float-valve capacity threshold.',
-    abstractConcept: 'API Rate Limiting & Network Queue Throttling (Leaky Bucket / Token Bucket Algorithm).',
-    summary: 'See how servers and APIs withstand sudden traffic spikes by collecting tokens at a steady rate and dropping packets when the physical bucket overflows.',
+    id: 'hydro-water-wheel',
+    title: 'Hydroelectric Water Wheel & Dynamo',
+    discipline: 'Renewable Energy',
+    curriculumStandard: 'Primary & JSS Science',
+    metaphor: 'Stored reservoir water turns a paddle wheel, spinning a copper dynamo to light a schoolroom lamp.',
+    abstractConcept: 'Energy Transformation: Gravitational Potential Energy → Kinetic Energy → Electrical Energy.',
+    summary:
+      'Open the dam sluice gate and watch falling water spin the turbine blades. Higher water pressure generates cleaner electrical power for the lamp!',
     controls: [
-      { id: 'refillRate', name: 'Refill Rate (Tokens/sec)', type: 'slider', min: 1, max: 10, step: 1, default: 4, unit: 't/s' },
-      { id: 'burstTrigger', name: 'Send Traffic Burst (5 Requests)', type: 'trigger', default: false, label: 'Trigger Burst' },
-      { id: 'leakSpeed', name: 'Drain Valve Leak Speed', type: 'slider', min: 1, max: 8, step: 1, default: 3, unit: 'req/s' },
+      { id: 'flowRate', name: 'Water Flow Speed', type: 'slider', min: 1, max: 10, step: 1, default: 5, unit: 'L/s' },
+      { id: 'sluiceSurge', name: 'Open Sluice Gate Burst', type: 'trigger', default: false, label: 'Open Sluice Gate' },
+      { id: 'damHeight', name: 'Reservoir Water Level', type: 'slider', min: 2, max: 10, step: 1, default: 6, unit: 'm' },
     ],
     explanation: {
-      physicalMechanism: 'Tokens drip into a cylindrical brass cistern from an overhead supply pipe at a constant rate. Requests drain tokens from the bottom spigot. If requests arrive too fast and empty the cistern, further requests are blocked by the float valve.',
-      computingParallel: 'Used in Cloudflare, Stripe, and AWS to prevent DDoS attacks and server overloads by guaranteeing a bounded maximum request rate with brief allowable bursts.',
-      examApplication: 'Common in Cambridge A-Level Computer Science (9618) Paper 3 on Network Protocol Queuing and Operating System Schedulers.',
+      physicalMechanism:
+        'Water held high in the reservoir stores gravitational potential energy. When it rushes down the chute and pushes against the brass paddles, the wheel spins a generator shaft.',
+      everydayScience:
+        'This is how real hydroelectric dams—like Kainji Dam and Hoover Dam—generate clean electricity for thousands of homes and schools.',
+      examApplication:
+        'Core Basic Science & JSS Physics topic: Conservation of Energy and Renewable Energy Sources.',
     },
     drawMachine: (ctx, width, height, t, state) => {
-      const centerX = width * 0.45;
-      const centerY = height * 0.52;
-      const bucketW = 160;
-      const bucketH = 220;
+      const flow = Number(state.flowRate ?? 5);
+      const head = Number(state.damHeight ?? 6);
+      const burst = Boolean(state.sluiceSurge);
+      const effectiveFlow = burst ? Math.min(10, flow + 4) : flow;
 
-      // Machine Title & Subtitle
       ctx.fillStyle = '#060E1C';
-      ctx.font = 'black 14px sans-serif';
-      ctx.fillText('BRASS-AND-GLASS HYDRAULIC RATE LIMITER', 30, 35);
-      ctx.fillStyle = '#64748B';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('HYDROELECTRIC WATER TURBINE & LAMP', 30, 34);
+      ctx.fillStyle = '#475569';
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText('Token Buffer Capacity: 10 Tokens Max', 30, 52);
+      ctx.fillText(`Water Head: ${head} m · Flow: ${effectiveFlow} L/s`, 30, 52);
 
-      // Supply Pipe (Top Left)
+      // Reservoir Tank (Left)
+      const tankX = 48;
+      const tankY = 90;
+      const tankW = 115;
+      const tankH = 190;
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+      ctx.strokeStyle = '#060E1C';
+      ctx.lineWidth = 3.5;
+      ctx.fillRect(tankX, tankY, tankW, tankH);
+      ctx.strokeRect(tankX, tankY, tankW, tankH);
+
+      const waterFill = (head / 10) * (tankH - 12);
+      ctx.fillStyle = '#0EA5E9';
+      ctx.fillRect(tankX + 3, tankY + tankH - waterFill, tankW - 6, waterFill);
+
+      // Chute & falling water droplets
+      const wheelX = width * 0.45;
+      const wheelY = height * 0.57;
       ctx.fillStyle = '#D97706';
-      ctx.strokeStyle = '#060E1C';
-      ctx.lineWidth = 3;
-      ctx.fillRect(centerX - 40, 70, 80, 40);
-      ctx.strokeRect(centerX - 40, 70, 80, 40);
+      ctx.fillRect(tankX + tankW, 175, wheelX - (tankX + tankW) - 18, 16);
+      ctx.strokeRect(tankX + tankW, 175, wheelX - (tankX + tankW) - 18, 16);
 
-      // Dripping Token Stream
-      const dripCycle = (t * 5) % 1;
-      ctx.fillStyle = '#F5C518';
-      ctx.strokeStyle = '#060E1C';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 3; i++) {
-        const dropY = 115 + ((dripCycle + i * 0.33) % 1) * 60;
+      ctx.fillStyle = '#38BDF8';
+      const streamOffset = (t * effectiveFlow * 0.6) % 1;
+      for (let i = 0; i < 6; i++) {
+        const dropY = 192 + ((streamOffset + i / 6) % 1) * 70;
         ctx.beginPath();
-        ctx.arc(centerX, dropY, 6, 0, Math.PI * 2);
+        ctx.arc(wheelX - 18, dropY, 5.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
       }
 
-      // Glass Cylinder with Brass Rim
-      ctx.fillStyle = 'rgba(240, 249, 255, 0.6)';
+      // Rotating Paddle Wheel
+      const spinAngle = t * Math.PI * 2 * (effectiveFlow / 3);
+      const radius = 64;
+      ctx.save();
+      ctx.translate(wheelX, wheelY);
+      ctx.rotate(spinAngle);
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 4;
-      ctx.fillRect(centerX - bucketW / 2, centerY - bucketH / 2, bucketW, bucketH);
-      ctx.strokeRect(centerX - bucketW / 2, centerY - bucketH / 2, bucketW, bucketH);
-
-      // Water / Token Level (Simulated fill)
-      const fillRatio = 0.55 + Math.sin(t * Math.PI * 2) * 0.25;
-      const waterHeight = bucketH * fillRatio;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.fillRect(
-        centerX - bucketW / 2 + 3,
-        centerY + bucketH / 2 - waterHeight,
-        bucketW - 6,
-        waterHeight
-      );
-
-      // Floating Token Coins inside Cylinder
-      const tokenCount = Math.round(fillRatio * 10);
-      for (let k = 0; k < tokenCount; k++) {
-        const coinY = centerY + bucketH / 2 - 15 - k * 18;
-        ctx.fillStyle = '#F5C518';
-        ctx.strokeStyle = '#060E1C';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(centerX, coinY, 28, 8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Bottom Exit Valve & Request Discharge
-      ctx.fillStyle = '#D97706';
-      ctx.fillRect(centerX - 25, centerY + bucketH / 2, 50, 45);
-      ctx.strokeRect(centerX - 25, centerY + bucketH / 2, 50, 45);
-
-      // Mechanical Lever Handle
-      const leverAngle = Math.sin(t * Math.PI * 4) * 0.3;
-      ctx.save();
-      ctx.translate(centerX + bucketW / 2 + 10, centerY);
-      ctx.rotate(leverAngle);
-      ctx.fillStyle = '#DC2626';
-      ctx.strokeStyle = '#060E1C';
-      ctx.lineWidth = 3;
-      ctx.fillRect(0, -6, 55, 12);
-      ctx.strokeRect(0, -6, 55, 12);
       ctx.beginPath();
-      ctx.arc(55, 0, 10, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.stroke();
+
+      for (let p = 0; p < 8; p++) {
+        const a = (p * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+        ctx.stroke();
+        ctx.fillStyle = '#F5C518';
+        ctx.fillRect(Math.cos(a) * (radius - 10) - 6, Math.sin(a) * (radius - 10) - 6, 12, 12);
+      }
       ctx.restore();
 
-      // Readout HUD on Right
-      const hudX = width * 0.72;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = '#060E1C';
-      ctx.lineWidth = 2.5;
-      ctx.fillRect(hudX, 80, width * 0.24, 180);
-      ctx.strokeRect(hudX, 80, width * 0.24, 180);
-
-      ctx.fillStyle = '#060E1C';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('MECHANICAL METRICS', hudX + 15, 105);
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillStyle = '#16A34A';
-      ctx.fillText(`Tokens Available: ${tokenCount} / 10`, hudX + 15, 135);
-      ctx.fillStyle = '#0284C7';
-      ctx.fillText(`Refill Speed: ${state.refillRate ?? 4} tok/s`, hudX + 15, 160);
-      ctx.fillStyle = '#D97706';
-      ctx.fillText(`Drain Status: Flowing`, hudX + 15, 185);
-      ctx.fillStyle = tokenCount > 0 ? '#16A34A' : '#DC2626';
-      ctx.fillText(tokenCount > 0 ? '✓ Requests Allowed (200 OK)' : '⚠ Throttled (429 Too Many)', hudX + 15, 220);
-    },
-  },
-
-  // 2. CPU CACHE & MEMORY CONVEYOR
-  {
-    id: 'cpu-cache',
-    title: 'CPU Cache Hierarchy (Pneumatic Sorting Drawers)',
-    discipline: 'Computer Science',
-    curriculumStandard: 'Cambridge IGCSE & A-Level',
-    metaphor: 'A 3-tier mechanical sorting arm fetching data blocks from high-speed drawers vs. deep warehouse silos.',
-    abstractConcept: 'Memory Hierarchy: L1 Cache (1ns) vs. L2 Cache (4ns) vs. Main RAM (100ns).',
-    summary: 'Understand why modern computers are fast: L1 cache sits right next to the ALU like an arm-reach desk drawer, avoiding slow trips down to warehouse RAM.',
-    controls: [
-      { id: 'cacheHitChance', name: 'Cache Hit Probability', type: 'slider', min: 50, max: 95, step: 5, default: 85, unit: '%' },
-      { id: 'cycleSpeed', name: 'Clock Cycle Speed', type: 'slider', min: 1, max: 4, step: 1, default: 2, unit: 'GHz' },
-    ],
-    explanation: {
-      physicalMechanism: 'A mechanical grabber arm sweeps first to the top small drawer (L1). If present (Cache Hit), it immediately retrieves the data block. If absent (Cache Miss), the arm extends down to the larger L2 shelf and finally to the massive subterranean RAM silo.',
-      computingParallel: 'The principle of Spatial and Temporal Locality in modern microprocessor design (Intel/ARM architecture).',
-      examApplication: 'Standard curriculum in WAEC Computer Studies & Cambridge A-Level (9618 Paper 1: Processor Architecture).',
-    },
-    drawMachine: (ctx, width, height, t, state) => {
-      const startX = width * 0.15;
-      const startY = height * 0.28;
-
-      ctx.fillStyle = '#060E1C';
-      ctx.font = 'black 14px sans-serif';
-      ctx.fillText('PNEUMATIC MULTI-TIER CACHE ARCHITECTURE', 30, 35);
-
-      // CPU Core (Left)
-      ctx.fillStyle = '#F5C518';
+      // Dynamo & School Lamp (Middle Right)
+      const lampX = wheelX + 125;
+      const lampY = wheelY - 35;
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 3;
-      ctx.fillRect(startX, startY, 90, 160);
-      ctx.strokeRect(startX, startY, 90, 160);
-
-      ctx.fillStyle = '#060E1C';
-      ctx.font = 'black 12px sans-serif';
-      ctx.fillText('CPU CORE', startX + 12, startY + 30);
-      ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('(ALU / Reg)', startX + 15, startY + 50);
-
-      // 3 Tiers of Storage (Drawers)
-      const tiers = [
-        { label: 'L1 CACHE (Desk Drawer)', speed: '~1 ns (Instant)', color: '#22C55E', w: 140, h: 42, y: startY },
-        { label: 'L2 CACHE (Filing Cabinet)', speed: '~4 ns (Fast)', color: '#3B82F6', w: 170, h: 48, y: startY + 58 },
-        { label: 'MAIN RAM (Warehouse Silo)', speed: '~100 ns (Slow)', color: '#94A3B8', w: 210, h: 54, y: startY + 120 },
-      ];
-
-      const tierX = startX + 150;
-
-      tiers.forEach((tier) => {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.strokeStyle = '#060E1C';
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(tierX, tier.y, tier.w, tier.h);
-        ctx.strokeRect(tierX, tier.y, tier.w, tier.h);
-
-        // Indicator pill
-        ctx.fillStyle = tier.color;
-        ctx.fillRect(tierX + 6, tier.y + 6, 8, tier.h - 12);
-
-        ctx.fillStyle = '#060E1C';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(tier.label, tierX + 20, tier.y + 20);
-        ctx.font = 'bold 9px sans-serif';
-        ctx.fillStyle = '#64748B';
-        ctx.fillText(tier.speed, tierX + 20, tier.y + 34);
-      });
-
-      // Animated Grabber Arm
-      const armProgress = (t * 3) % 1;
-      const isL1Hit = Number(state.cacheHitChance ?? 85) > 60;
-      const targetY = isL1Hit ? startY + 20 : startY + 140;
-
-      ctx.strokeStyle = '#DC2626';
-      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(startX + 90, startY + 80);
-      ctx.lineTo(startX + 140, targetY);
+      ctx.moveTo(wheelX, wheelY);
+      ctx.lineTo(lampX, wheelY);
+      ctx.lineTo(lampX, lampY + 26);
       ctx.stroke();
 
-      // Grabber Head
-      ctx.fillStyle = '#DC2626';
+      const watts = Math.round(effectiveFlow * head * 2.2);
+      const glowAlpha = Math.min(1, watts / 180);
+      ctx.fillStyle = `rgba(250, 204, 21, ${0.25 + glowAlpha * 0.75})`;
       ctx.beginPath();
-      ctx.arc(startX + 140, targetY, 7, 0, Math.PI * 2);
+      ctx.arc(lampX, lampY, 26, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
-      // Readout Status
-      const hudX = width * 0.72;
+      // Clean Science Readout Box
+      const hudX = width * 0.73;
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 2.5;
-      ctx.fillRect(hudX, 80, width * 0.24, 180);
-      ctx.strokeRect(hudX, 80, width * 0.24, 180);
+      ctx.fillRect(hudX, 80, width * 0.23, 170);
+      ctx.strokeRect(hudX, 80, width * 0.23, 170);
 
       ctx.fillStyle = '#060E1C';
       ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('CACHE PERFORMANCE', hudX + 15, 105);
+      ctx.fillText('LAB OBSERVATION', hudX + 14, 105);
       ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#0284C7';
+      ctx.fillText(`Water Level: ${head} meters`, hudX + 14, 134);
+      ctx.fillStyle = '#D97706';
+      ctx.fillText(`Turbine Speed: ${effectiveFlow * 12} RPM`, hudX + 14, 160);
       ctx.fillStyle = '#16A34A';
-      ctx.fillText(`Hit Ratio: ${state.cacheHitChance ?? 85}%`, hudX + 15, 135);
-      ctx.fillStyle = '#2563EB';
-      ctx.fillText(`Current: ${isL1Hit ? 'L1 Cache HIT!' : 'Cache MISS (Fetch RAM)'}`, hudX + 15, 160);
-      ctx.fillStyle = '#64748B';
-      ctx.fillText(`Latency: ${isL1Hit ? '1 Cycle' : '100+ Cycles'}`, hudX + 15, 185);
-      ctx.fillStyle = '#060E1C';
-      ctx.fillText(`Clock: ${state.cycleSpeed ?? 2} GHz`, hudX + 15, 215);
+      ctx.fillText(`Power Output: ${watts} Watts`, hudX + 14, 186);
+      ctx.fillStyle = watts >= 60 ? '#16A34A' : '#EA580C';
+      ctx.fillText(watts >= 60 ? 'Lamp Status: Bright Glow' : 'Lamp Status: Dim Glow', hudX + 14, 216);
     },
   },
 
-  // 3. CARNOT HEAT ENGINE & PISTON
+  // 2. COMPOUND PULLEY & GEAR LIFT
+  {
+    id: 'gear-pulley-lift',
+    title: 'Compound Gear Train & Pulley Hoist',
+    discipline: 'Simple Machines',
+    curriculumStandard: 'Primary & JSS Science',
+    metaphor: 'Small driving gear turns a larger drum wheel, lifting heavy classroom crates with far less effort.',
+    abstractConcept: 'Mechanical Advantage = Load Weight ÷ Effort Force.',
+    summary:
+      'Turn the brass crank handle and change gear teeth ratio to discover how engineers lift heavy loads smoothly using simple machines.',
+    controls: [
+      { id: 'gearRatio', name: 'Gear Teeth Ratio', type: 'slider', min: 2, max: 6, step: 1, default: 3, unit: ':1' },
+      { id: 'crankSpeed', name: 'Crank Turning Speed', type: 'slider', min: 1, max: 5, step: 1, default: 2, unit: 'x' },
+    ],
+    explanation: {
+      physicalMechanism:
+        'A small fast-spinning drive gear interlocks with a larger load gear. Each full turn of the small gear moves the big wheel gently with multiplied lifting force.',
+      everydayScience:
+        'Bicycles, tower cranes, elevators, and water-well pulleys all use gears and pulleys to multiply human strength.',
+      examApplication:
+        'Frequently tested in Common Entrance Science, Cambridge Primary Checkpoint, and JSS Basic Technology (Simple Machines).',
+    },
+    drawMachine: (ctx, width, height, t, state) => {
+      const ratio = Number(state.gearRatio ?? 3);
+      const speed = Number(state.crankSpeed ?? 2);
+
+      ctx.fillStyle = '#060E1C';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('COMPOUND GEAR TRAIN & LOAD PULLEY', 30, 34);
+
+      const drawGear = (cx: number, cy: number, r: number, teeth: number, angle: number, color: string) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#060E1C';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        for (let i = 0; i < teeth; i++) {
+          const a = (i * Math.PI * 2) / teeth;
+          ctx.fillStyle = '#060E1C';
+          ctx.fillRect(Math.cos(a) * (r - 2) - 4, Math.sin(a) * (r - 2) - 4, 8, 8);
+        }
+        ctx.restore();
+      };
+
+      const angle1 = t * Math.PI * 2 * speed;
+      const angle2 = -angle1 / ratio;
+
+      const g1x = width * 0.25;
+      const g1y = height * 0.52;
+      const g2x = g1x + 115;
+      const g2y = g1y;
+
+      drawGear(g1x, g1y, 40, 8, angle1, '#F5C518');
+      drawGear(g2x, g2y, 68, 16, angle2, '#CBD5E1');
+
+      // Hoist rope + lifting crate
+      const liftY = 120 + (Math.sin(t * Math.PI * 2) * 0.5 + 0.5) * 90;
+      const crateX = g2x + 115;
+      ctx.strokeStyle = '#060E1C';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g2x, g2y - 68);
+      ctx.lineTo(crateX, 90);
+      ctx.lineTo(crateX, liftY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#D97706';
+      ctx.fillRect(crateX - 28, liftY, 56, 52);
+      ctx.strokeRect(crateX - 28, liftY, 56, 52);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('120 N', crateX - 16, liftY + 30);
+
+      const effortForce = Math.round(120 / ratio);
+
+      // HUD
+      const hudX = width * 0.73;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#060E1C';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(hudX, 80, width * 0.23, 170);
+      ctx.strokeRect(hudX, 80, width * 0.23, 170);
+
+      ctx.fillStyle = '#060E1C';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('MACHINE METRICS', hudX + 14, 105);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#16A34A';
+      ctx.fillText(`Advantage: ${ratio} : 1`, hudX + 14, 134);
+      ctx.fillStyle = '#0284C7';
+      ctx.fillText(`Crate Weight: 120 N`, hudX + 14, 160);
+      ctx.fillStyle = '#D97706';
+      ctx.fillText(`Your Effort: Only ${effortForce} N`, hudX + 14, 186);
+      ctx.fillStyle = '#475569';
+      ctx.fillText(`Speed Factor: ${speed}x`, hudX + 14, 216);
+    },
+  },
+
+  // 3. HEAT ENGINE & STEAM PISTON (THERMODYNAMICS)
   {
     id: 'carnot-engine',
-    title: 'Carnot Heat Engine & Piston (Thermodynamics)',
+    title: 'Heat Engine & Steam Piston (Thermodynamics)',
     discipline: 'Physics & Thermodynamics',
     curriculumStandard: 'WAEC / JAMB',
-    metaphor: 'A heavy brass reciprocating piston with burner heat source, cooling sink, and indicator gauge.',
-    abstractConcept: 'The 4-Stroke Carnot Cycle (Isothermal Expansion, Adiabatic Expansion, Isothermal Compression, Adiabatic Compression).',
-    summary: 'The ultimate theoretical heat engine: watch heat flow from the high-temperature reservoir Th to push the piston and perform work W.',
+    metaphor: 'A brass reciprocating piston with a heat burner, cooling chamber, and spinning flywheel.',
+    abstractConcept: 'Converting Thermal Energy into Mechanical Motion (Efficiency = 1 − Tc / Th).',
+    summary:
+      'Watch heat energy expand gas inside a brass cylinder to push a piston rod and spin a heavy flywheel.',
     controls: [
-      { id: 'tempHot', name: 'Hot Reservoir Th (Kelvin)', type: 'slider', min: 400, max: 900, step: 50, default: 600, unit: 'K' },
+      { id: 'tempHot', name: 'Hot Boiler Th (Kelvin)', type: 'slider', min: 400, max: 900, step: 50, default: 600, unit: 'K' },
       { id: 'tempCold', name: 'Cold Sink Tc (Kelvin)', type: 'slider', min: 200, max: 350, step: 25, default: 300, unit: 'K' },
     ],
     explanation: {
-      physicalMechanism: 'Gas inside the cylinder expands when placed on the hot reservoir, pushing the piston rod outward and rotating the flywheel. Cooling the cylinder on the cold sink allows the piston to compress the gas with less work than it produced.',
-      computingParallel: 'Also models computational energy efficiency and thermal throttling in high-performance GPU/CPU silicon.',
-      examApplication: 'Tested heavily in WAEC Physics Paper 2 (Thermodynamics & Heat Capacity) and JAMB UTME Physics.',
+      physicalMechanism:
+        'Gas inside the cylinder expands when warmed over the heat source, pushing the piston rod upward and spinning the wheel. Cooling resets the stroke for the next cycle.',
+      everydayScience:
+        'Power plants, steam locomotives, and car engines all rely on controlled heat expansion to move heavy parts.',
+      examApplication:
+        'Tested heavily in WAEC Physics Paper 2 (Thermodynamics & Heat Energy) and JAMB UTME Physics.',
     },
     drawMachine: (ctx, width, height, t, state) => {
-      const centerX = width * 0.38;
+      const centerX = width * 0.36;
       const centerY = height * 0.5;
-      const cylW = 140;
-      const cylH = 190;
+      const cylW = 135;
+      const cylH = 185;
 
       ctx.fillStyle = '#060E1C';
-      ctx.font = 'black 14px sans-serif';
-      ctx.fillText('RECIPROCATING CARNOT HEAT CYLINDER', 30, 35);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('HEAT ENGINE & STEAM CYLINDER', 30, 34);
 
-      // Cylinder Walls (Heavy Dark Metal)
-      ctx.fillStyle = 'rgba(241, 245, 249, 0.8)';
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 4;
       ctx.fillRect(centerX - cylW / 2, centerY - cylH / 2, cylW, cylH);
       ctx.strokeRect(centerX - cylW / 2, centerY - cylH / 2, cylW, cylH);
 
-      // Piston Motion (Up and Down)
-      const stroke = (Math.sin(t * Math.PI * 2) + 1) * 0.5; // 0 to 1
-      const pistonY = centerY - cylH / 2 + 30 + stroke * 90;
+      const stroke = (Math.sin(t * Math.PI * 2) + 1) * 0.5;
+      const pistonY = centerY - cylH / 2 + 28 + stroke * 88;
 
-      // Gas Pressure Gradient inside cylinder
-      const gasHeatColor = stroke < 0.5 ? 'rgba(239, 68, 68, 0.45)' : 'rgba(59, 130, 246, 0.35)';
-      ctx.fillStyle = gasHeatColor;
-      ctx.fillRect(centerX - cylW / 2 + 4, pistonY + 16, cylW - 8, (centerY + cylH / 2) - (pistonY + 16));
+      ctx.fillStyle = stroke < 0.5 ? 'rgba(239, 68, 68, 0.45)' : 'rgba(59, 130, 246, 0.35)';
+      ctx.fillRect(centerX - cylW / 2 + 4, pistonY + 16, cylW - 8, centerY + cylH / 2 - (pistonY + 16));
 
-      // Piston Head
       ctx.fillStyle = '#F5C518';
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 3;
       ctx.fillRect(centerX - cylW / 2 + 2, pistonY, cylW - 4, 18);
       ctx.strokeRect(centerX - cylW / 2 + 2, pistonY, cylW - 4, 18);
 
-      // Piston Connecting Rod
       ctx.fillStyle = '#060E1C';
-      ctx.fillRect(centerX - 8, pistonY - 70, 16, 70);
+      ctx.fillRect(centerX - 8, pistonY - 65, 16, 65);
 
-      // Flywheel (Right side)
-      const wheelX = centerX + 180;
-      const wheelY = centerY - 60;
-      const wheelRadius = 55;
+      const wheelX = centerX + 170;
+      const wheelY = centerY - 55;
+      const wheelRadius = 52;
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.arc(wheelX, wheelY, wheelRadius, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Rotating Flywheel Spokes
       const wheelAngle = t * Math.PI * 2;
       ctx.save();
       ctx.translate(wheelX, wheelY);
@@ -348,149 +348,151 @@ export const ANATOMY_PRESETS: AnatomyMachinePreset[] = [
       }
       ctx.restore();
 
-      // Heat Source Burner (Bottom)
       ctx.fillStyle = '#DC2626';
-      ctx.fillRect(centerX - 40, centerY + cylH / 2 + 5, 80, 20);
-      ctx.strokeRect(centerX - 40, centerY + cylH / 2 + 5, 80, 20);
+      ctx.fillRect(centerX - 40, centerY + cylH / 2 + 5, 80, 18);
+      ctx.strokeRect(centerX - 40, centerY + cylH / 2 + 5, 80, 18);
 
-      // Flame Particles
-      ctx.fillStyle = '#F59E0B';
-      for (let f = 0; f < 5; f++) {
-        const flameY = centerY + cylH / 2 - Math.sin(t * 10 + f) * 8;
-        ctx.beginPath();
-        ctx.arc(centerX - 30 + f * 15, flameY, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Efficiency calculation: \eta = 1 - Tc / Th
       const th = Number(state.tempHot ?? 600);
       const tc = Number(state.tempCold ?? 300);
       const efficiency = ((1 - tc / th) * 100).toFixed(1);
 
-      // HUD
-      const hudX = width * 0.72;
+      const hudX = width * 0.73;
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 2.5;
-      ctx.fillRect(hudX, 80, width * 0.24, 180);
-      ctx.strokeRect(hudX, 80, width * 0.24, 180);
+      ctx.fillRect(hudX, 80, width * 0.23, 170);
+      ctx.strokeRect(hudX, 80, width * 0.23, 170);
 
       ctx.fillStyle = '#060E1C';
       ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('THERMODYNAMIC READOUT', hudX + 15, 105);
+      ctx.fillText('THERMAL READOUT', hudX + 14, 105);
       ctx.font = 'bold 11px sans-serif';
       ctx.fillStyle = '#DC2626';
-      ctx.fillText(`Hot Source (Th): ${th} K`, hudX + 15, 135);
+      ctx.fillText(`Boiler Heat (Th): ${th} K`, hudX + 14, 134);
       ctx.fillStyle = '#2563EB';
-      ctx.fillText(`Cold Sink (Tc): ${tc} K`, hudX + 15, 160);
+      ctx.fillText(`Cold Sink (Tc): ${tc} K`, hudX + 14, 160);
       ctx.fillStyle = '#16A34A';
-      ctx.fillText(`Carnot Efficiency: ${efficiency}%`, hudX + 15, 190);
+      ctx.fillText(`Efficiency: ${efficiency}%`, hudX + 14, 186);
       ctx.fillStyle = '#64748B';
-      ctx.fillText(`Cycle State: ${stroke < 0.5 ? 'Expansion (Work Out)' : 'Compression (Reset)'}`, hudX + 15, 220);
+      ctx.fillText(`Phase: ${stroke < 0.5 ? 'Expansion' : 'Reset'}`, hudX + 14, 216);
     },
   },
 
-  // 4. BINARY SEARCH TREE MARBLE RUN
+  // 4. ELECTRIC CIRCUIT & OHM'S LAW BOARD
   {
-    id: 'bst-marble-run',
-    title: 'Binary Search Tree (Gravity Marble Sorter)',
-    discipline: 'Data Structures',
-    curriculumStandard: 'US AP & College Board',
-    metaphor: 'A physical wooden marble-run track where balls drop down mechanical left/right decision gates based on comparison.',
-    abstractConcept: 'Logarithmic O(log n) Search and Tree Traversal algorithms.',
-    summary: 'Drop numbered balls through comparison switches. Each gate tilts left if the number is smaller and right if larger, cutting the search space in half at every level.',
+    id: 'ohms-law-circuit',
+    title: 'Series Circuit & Bulb Lab (Electricity)',
+    discipline: 'Electricity & Circuits',
+    curriculumStandard: 'Cambridge IGCSE & Primary',
+    metaphor: 'A clear copper loop connecting battery cells, a resistor dial, and a glowing glass bulb.',
+    abstractConcept: "Ohm's Law: Current (I) = Voltage (V) ÷ Resistance (R).",
+    summary:
+      'Increase battery voltage or lower wire resistance to watch electric charges flow faster and brighten the classroom lamp!',
     controls: [
-      { id: 'searchTarget', name: 'Search Number', type: 'slider', min: 1, max: 99, step: 1, default: 42 },
-      { id: 'dropBall', name: 'Drop New Ball', type: 'trigger', default: false, label: 'Drop Marble' },
+      { id: 'voltage', name: 'Battery Voltage (V)', type: 'slider', min: 3, max: 24, step: 3, default: 12, unit: 'V' },
+      { id: 'resistance', name: 'Bulb Resistance (Ω)', type: 'slider', min: 2, max: 12, step: 2, default: 4, unit: 'Ω' },
     ],
     explanation: {
-      physicalMechanism: 'A marble with a stamped number rolls into a balance scale at each junction. If the ball is lighter than the node threshold, the rocker arms tilt left; if heavier, they tilt right, guiding the marble down the correct chute.',
-      computingParallel: 'Exact visualization of Binary Search Trees (BST), AVL self-balancing trees, and divide-and-conquer search algorithms.',
-      examApplication: 'Crucial for AP Computer Science A, Cambridge A-Level 9618, and university entrance coding interviews.',
+      physicalMechanism:
+        'Battery cells push electric charges around a closed copper loop. Higher resistance slows the flow, while higher voltage pushes stronger current through the lamp filament.',
+      everydayScience:
+        'Flashlights, home ceiling bulbs, solar batteries, and phone chargers all work using controlled voltage and current.',
+      examApplication:
+        'Essential experiment in Basic Science, Cambridge IGCSE Physics (Electricity), WAEC, and NECO Practical Physics.',
     },
     drawMachine: (ctx, width, height, t, state) => {
-      const topX = width * 0.42;
-      const topY = 90;
+      const voltage = Number(state.voltage ?? 12);
+      const resistance = Number(state.resistance ?? 4);
+      const current = Number((voltage / resistance).toFixed(2));
 
       ctx.fillStyle = '#060E1C';
-      ctx.font = 'black 14px sans-serif';
-      ctx.fillText('LOGARITHMIC MARBLE SORTING CHUTES', 30, 35);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText("CLOSED ELECTRIC CIRCUIT & OHM'S LAW LAB", 30, 34);
 
-      // Draw Tree Branches
-      const drawNode = (x: number, y: number, val: number, level: number) => {
-        // Node Circle
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = '#060E1C';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(x, y, 18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      const left = 80;
+      const right = width * 0.64;
+      const top = 110;
+      const bottom = height - 70;
 
-        ctx.fillStyle = '#060E1C';
-        ctx.font = 'black 11px sans-serif';
-        ctx.fillText(String(val), x - 8, y + 4);
+      // Copper Circuit Loop
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(left, top, right - left, bottom - top);
 
-        if (level < 3) {
-          const spread = 120 / level;
-          const nextY = y + 70;
-
-          // Left branch
-          ctx.strokeStyle = '#64748B';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x - 12, y + 12);
-          ctx.lineTo(x - spread, nextY - 18);
-          ctx.stroke();
-          drawNode(x - spread, nextY, Math.round(val - 20 / level), level + 1);
-
-          // Right branch
-          ctx.beginPath();
-          ctx.moveTo(x + 12, y + 12);
-          ctx.lineTo(x + spread, nextY - 18);
-          ctx.stroke();
-          drawNode(x + spread, nextY, Math.round(val + 20 / level), level + 1);
-        }
-      };
-
-      drawNode(topX, topY, 50, 1);
-
-      // Rolling Marble on Path
-      const marbleProgress = (t * 2) % 1;
-      const currentTarget = Number(state.searchTarget ?? 42);
-      // Path depends on target compared to 50
-      const goesLeft = currentTarget < 50;
-      const marbleX = topX + (goesLeft ? -1 : 1) * marbleProgress * 120;
-      const marbleY = topY + marbleProgress * 70;
-
-      ctx.fillStyle = '#DC2626';
+      // Battery Box (Left)
+      ctx.fillStyle = '#F5C518';
       ctx.strokeStyle = '#060E1C';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 3;
+      ctx.fillRect(left - 28, (top + bottom) / 2 - 36, 56, 72);
+      ctx.strokeRect(left - 28, (top + bottom) / 2 - 36, 56, 72);
+      ctx.fillStyle = '#060E1C';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`${voltage}V`, left - 13, (top + bottom) / 2 + 4);
+
+      // Resistor Zig-Zag Box (Bottom)
+      const midX = (left + right) / 2;
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(midX - 50, bottom - 18, 100, 36);
+      ctx.strokeRect(midX - 50, bottom - 18, 100, 36);
+      ctx.fillStyle = '#060E1C';
+      ctx.fillText(`${resistance} Ω`, midX - 15, bottom + 5);
+
+      // Lamp Bulb (Top)
+      const glow = Math.min(1, current / 6);
+      ctx.fillStyle = `rgba(250, 204, 21, ${0.2 + glow * 0.8})`;
       ctx.beginPath();
-      ctx.arc(marbleX, marbleY, 9, 0, Math.PI * 2);
+      ctx.arc(midX, top, 30, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
+      // Moving Current Dots around loop
+      const speed = Math.max(0.5, current * 0.5);
+      const perim = (right - left + (bottom - top)) * 2;
+      ctx.fillStyle = '#0284C7';
+      for (let d = 0; d < 10; d++) {
+        const dist = (((t * speed + d / 10) % 1) * perim);
+        let px = left;
+        let py = top;
+        const w = right - left;
+        const h = bottom - top;
+        if (dist < w) {
+          px = left + dist;
+          py = top;
+        } else if (dist < w + h) {
+          px = right;
+          py = top + (dist - w);
+        } else if (dist < w * 2 + h) {
+          px = right - (dist - w - h);
+          py = bottom;
+        } else {
+          px = left;
+          py = bottom - (dist - w * 2 - h);
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // HUD
-      const hudX = width * 0.72;
+      const hudX = width * 0.73;
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#060E1C';
       ctx.lineWidth = 2.5;
-      ctx.fillRect(hudX, 80, width * 0.24, 180);
-      ctx.strokeRect(hudX, 80, width * 0.24, 180);
+      ctx.fillRect(hudX, 80, width * 0.23, 170);
+      ctx.strokeRect(hudX, 80, width * 0.23, 170);
 
       ctx.fillStyle = '#060E1C';
       ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('BST SEARCH STATS', hudX + 15, 105);
+      ctx.fillText('CIRCUIT METRICS', hudX + 14, 105);
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillStyle = '#DC2626';
-      ctx.fillText(`Active Value: ${currentTarget}`, hudX + 15, 135);
-      ctx.fillStyle = '#16A34A';
-      ctx.fillText(`Comparison: ${currentTarget} ${goesLeft ? '< 50 (Go Left)' : '≥ 50 (Go Right)'}`, hudX + 15, 160);
       ctx.fillStyle = '#D97706';
-      ctx.fillText('Complexity: O(log n)', hudX + 15, 185);
-      ctx.fillStyle = '#64748B';
-      ctx.fillText('Levels Evaluated: 3 max', hudX + 15, 215);
+      ctx.fillText(`Voltage (V): ${voltage} V`, hudX + 14, 134);
+      ctx.fillStyle = '#475569';
+      ctx.fillText(`Resistance (R): ${resistance} Ω`, hudX + 14, 160);
+      ctx.fillStyle = '#0284C7';
+      ctx.fillText(`Current (I): ${current} A`, hudX + 14, 186);
+      ctx.fillStyle = glow >= 0.45 ? '#16A34A' : '#EA580C';
+      ctx.fillText(glow >= 0.45 ? 'Bulb Status: Bright' : 'Bulb Status: Dim', hudX + 14, 216);
     },
   },
 ];

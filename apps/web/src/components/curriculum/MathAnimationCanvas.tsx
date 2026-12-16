@@ -111,7 +111,7 @@ export default function MathAnimationCanvas({ preset, params, onParamChange }: M
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `edvoura-manimgx-${preset.id}.png`;
+    a.download = `edvoura-math-studio-${preset.id}.png`;
     a.click();
   };
 
@@ -122,7 +122,7 @@ export default function MathAnimationCanvas({ preset, params, onParamChange }: M
         <div className="flex items-center gap-2">
           <span className="flex h-3 w-3 items-center justify-center rounded-full bg-emerald-500 animate-ping" />
           <span className="text-xs font-black uppercase tracking-wider text-dark">
-            Edvoura MathMotion™ 60FPS Engine
+            Edvoura MathMotion™ Interactive Visual Studio
           </span>
         </div>
         <div className="flex items-center gap-2">

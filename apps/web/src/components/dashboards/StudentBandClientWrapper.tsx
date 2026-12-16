@@ -239,12 +239,16 @@ export default function StudentBandClientWrapper({
           </div>
         </header>
 
-        {/* 4 Kid-Friendly Hero Big Action Tiles for Grades 1-3 */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* 8 Calm, Focused Kid-Friendly Explorer Tiles for Grades 1-3 (Zero Duplicates) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           <FunCard icon={Video} label="1. Live Class" href="/dash/student/live" color="bg-emerald-300" />
-          <FunCard icon={Glasses} label="2. 3D & VR Lab" href="/dash/student/3d-lab" color="bg-purple-300" />
-          <FunCard icon={Upload} label="3. Submit Assignment" href="/dash/student/assignments" color="bg-yellow" />
-          <FunCard icon={Gamepad2} label="4. Games & Stories" href="/dash/student/games" color="bg-sky-300" />
+          <FunCard icon={Upload} label="2. Submit Work" href={readOnlyPreview ? '#' : '/dash/student/assignments'} color="bg-yellow" />
+          <FunCard icon={BookOpen} label="3. Flashcards" href="/dash/student/flashcards" color="bg-indigo-300" />
+          <FunCard icon={BookMarked} label="4. Word Atlas" href="/dash/student/vocabulary" color="bg-pink-300" />
+          <FunCard icon={Compass} label="5. Math Studio" href="/dash/student/math-studio" color="bg-amber-200" />
+          <FunCard icon={Cog} label="6. STEM Lab" href="/dash/student/anatomy-lab" color="bg-cyan-300" />
+          <FunCard icon={Glasses} label="7. 3D & VR Lab" href="/dash/student/3d-lab" color="bg-purple-300" />
+          <FunCard icon={Gamepad2} label="8. Play Zone" href="/dash/student/games" color="bg-sky-300" />
         </div>
 
         {/* Daily Learning Goal Progress Bar */}
@@ -321,16 +325,6 @@ export default function StudentBandClientWrapper({
           </div>
         </div>
 
-        {/* Focused Child-Friendly Interactive Shortcuts */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-          <FunCard icon={Video} label="Live Class" href="/dash/student/live" color="bg-emerald-400" />
-          <FunCard icon={BookOpen} label="Flashcards" href="/dash/student/flashcards" color="bg-indigo-300" />
-          <FunCard icon={BookMarked} label="Word Atlas" href="/dash/student/vocabulary" color="bg-pink-300" />
-          <FunCard icon={Compass} label="Math Studio" href="/dash/student/math-studio" color="bg-yellow" />
-          <FunCard icon={Cog} label="STEM MechLab" href="/dash/student/anatomy-lab" color="bg-cyan-300" />
-          <FunCard icon={Gamepad2} label="Play Zone" href="/dash/student/games" color="bg-green-400" />
-        </div>
-
         <div className="grid grid-cols-1 gap-6 pt-2 sm:gap-8 lg:grid-cols-3 sm:pt-4">
            {/* Active Missions */}
            <div className="lg:col-span-2 space-y-6 min-w-0">
@@ -397,11 +391,11 @@ export default function StudentBandClientWrapper({
                         1-on-1 Tutorial
                       </span>
                       <h2 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight">
-                        Offline 1-on-1 Class Activities & Notes
+                        Tutor Notes &amp; Class Recaps
                       </h2>
                     </div>
                     <p className="text-xs sm:text-sm font-bold text-dark/60 mt-1">
-                      Recap notes, worked solutions, and practice PDFs from offline tutorial sessions with your tutor.
+                      Recap notes, worked examples, and practice sheets shared from your 1-on-1 tutoring sessions.
                     </p>
                   </div>
                   <Link href="/dash/student/notes" className="text-xs sm:text-sm font-black text-emerald-700 uppercase tracking-widest hover:underline flex items-center gap-1">
@@ -813,11 +807,11 @@ export default function StudentBandClientWrapper({
                     1-on-1 Tutorial
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight">
-                    Offline 1-on-1 Class Activities & Notes
+                    Tutor Notes &amp; Class Recaps
                   </h2>
                 </div>
                 <p className="text-xs sm:text-sm font-bold text-dark/60 mt-1">
-                  Recap notes, worked solutions, and practice PDFs from offline tutorial sessions with your tutor.
+                  Recap notes, worked examples, and practice sheets shared from your 1-on-1 tutoring sessions.
                 </p>
               </div>
               <Link href="/dash/student/notes" className="text-xs sm:text-sm font-black text-emerald-700 uppercase tracking-widest hover:underline flex items-center gap-1">
@@ -966,7 +960,7 @@ export default function StudentBandClientWrapper({
                 </span>
               </div>
               <p className="text-xs font-bold text-dark/70">
-                All educational games run on a dedicated Play Zone page so your main dashboard stays focused on lessons and homework.
+                Open Play Zone for quiz challenges and brain games after your daily lessons and homework are complete.
               </p>
             </div>
             <Link
@@ -1142,26 +1136,30 @@ export default function StudentBandClientWrapper({
               <Link href="/dash/student/assignments" className="px-3 py-1.5 rounded-lg bg-yellow text-dark border border-dark font-extrabold">
                 Submit Assignment
               </Link>
-              <Link href="/dash/student/planner" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
-                Calendar
-              </Link>
-              <Link href="/dash/student/notes" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
-                Notes
-              </Link>
-              <Link href="/dash/student/assembly" className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100">
-                Assembly Hall
-              </Link>
+              {band !== '1-3' && (
+                <>
+                  <Link href="/dash/student/planner" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+                    Calendar
+                  </Link>
+                  <Link href="/dash/student/notes" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">
+                    Notes
+                  </Link>
+                  <Link href="/dash/student/assembly" className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100">
+                    Assembly Hall
+                  </Link>
+                </>
+              )}
             </div>
           </section>
 
-          <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-            <div className="xl:col-span-8 min-w-0">
+          <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_248px] xl:grid-cols-[minmax(0,1fr)_268px] gap-4 items-stretch">
+            <div className="min-w-0">
               <PodClassroom3D
                 podId={podId}
                 podName={podName}
                 gradeLabel={gradeTheme.studioTitle}
                 studentUserId={dashboard.profile.userId}
-                studentName={firstName}
+                studentName={dashboard.profile.fullName || firstName}
                 studentAvatarSrc={
                   ((dashboard.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc ||
                     (dashboard.profile.avatarPath?.startsWith('/') ? dashboard.profile.avatarPath : undefined))
@@ -1187,7 +1185,7 @@ export default function StudentBandClientWrapper({
               />
             </div>
 
-            <div className="xl:col-span-4 min-w-0">
+            <div className="min-w-0">
               <NoticeBoardCarousel
                 nextLessonTitle={nextLesson?.title || `${dashboard.profile.gradeLevelName} Live Studio`}
                 nextLessonSubject={nextLesson?.subjectName || 'Core Subjects & AI Lab'}

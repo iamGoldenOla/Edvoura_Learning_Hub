@@ -379,12 +379,14 @@ export default function DashboardClientShell({
               </>
             ) : (
               <>
-                <NavItem
-                  href={`/dash/${effectiveRole}`}
-                  icon={Crown}
-                  label="Overview"
-                  active={pathname === `/dash/${effectiveRole}`}
-                />
+                {effectiveRole !== 'student' ? (
+                  <NavItem
+                    href={`/dash/${effectiveRole}`}
+                    icon={Crown}
+                    label="Overview"
+                    active={pathname === `/dash/${effectiveRole}`}
+                  />
+                ) : null}
 
                 {effectiveRole === 'student' ? <StudentSidebarNav initialBand={initialBand} learnerTrack={learnerTrack} /> : null}
                 {effectiveRole === 'tutor' ? <TutorSidebarNav /> : null}

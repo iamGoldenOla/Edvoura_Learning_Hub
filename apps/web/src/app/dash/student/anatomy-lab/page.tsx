@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Edvoura STEM MechLab™ | Student Dashboard',
-  description: 'Operate physical isometric machines modeling rate limiters, CPU cache, and Carnot cycles.',
+  description: 'Operate interactive STEM machines for hydroelectric power, pulleys & gears, steam pistons, and electric circuits.',
 };
 
 export default function StudentAnatomyLabPage() {
@@ -27,10 +27,10 @@ export default function StudentAnatomyLabPage() {
               </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-heading font-black text-white">
-                  STEM Mechanical Anatomy Lab
+                  STEM Lab Machines
                 </h1>
                 <p className="text-xs sm:text-sm font-bold text-white/70">
-                  Operate physical mechanical models to master abstract computing and thermodynamics concepts.
+                  Operate interactive water turbines, gears, electric circuits, and heat engines in real time.
                 </p>
               </div>
             </div>

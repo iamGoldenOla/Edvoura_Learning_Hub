@@ -112,6 +112,14 @@ const FEMALE_DEFAULT_AVATARS = [
   EDVOURA_AVATARS[10], // Ngozi
 ];
 
+const COMMON_FEMALE_NAMES = new Set([
+  'victoria', 'grace', 'mary', 'sarah', 'chidinma', 'adanna', 'zara', 'amara', 'maya', 'ngozi',
+  'blessing', 'faith', 'joy', 'peace', 'favor', 'favour', 'esther', 'rebecca', 'ruth', 'rachel',
+  'deborah', 'mercy', 'funke', 'nike', 'kemi', 'bisola', 'temi', 'shade', 'chioma', 'ifeoma',
+  'ada', 'chiamaka', 'olivia', 'emma', 'sophia', 'amelia', 'isabella', 'chloe', 'aisha', 'fatima',
+  'zainab', 'halima', 'amina', 'ebunoluwa', 'temiloluwa', 'anita', 'princess', 'abigail', 'hannah',
+]);
+
 const COMMON_MALE_NAMES = new Set([
   'adewale', 'james', 'john', 'david', 'samuel', 'daniel', 'danielz', 'peter', 'paul', 'tunde',
   'kola', 'leo', 'tomiwa', 'joseph', 'emmanuel', 'michael', 'matthew', 'joshua', 'caleb', 'ibrahim',
@@ -123,7 +131,9 @@ export function getDefaultAvatar(role: string, name?: string | null): EdvouraAva
   const clean = (name || 'Edvoura').trim();
   const tokens = clean.toLowerCase().split(/\s+/);
   const hash = clean.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const looksMale = tokens.some((t) => COMMON_MALE_NAMES.has(t));
+  // Check explicit given female names first so surname-first Nigerian names (e.g. "Adewale Victoria") resolve accurately
+  const looksFemale = tokens.some((t) => COMMON_FEMALE_NAMES.has(t));
+  const looksMale = !looksFemale && tokens.some((t) => COMMON_MALE_NAMES.has(t));
 
   if (role === 'tutor') {
     return looksMale ? MALE_DEFAULT_AVATARS[0] : TUTOR_EDINA_AVATAR;
