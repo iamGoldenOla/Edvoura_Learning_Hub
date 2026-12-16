@@ -9,11 +9,9 @@ import {
   CheckCircle2,
   ChevronDown,
   Globe,
-  Hammer,
   HelpCircle,
   Sparkles,
   Star,
-  Trophy,
   User,
   Users,
 } from 'lucide-react';
@@ -270,202 +268,233 @@ export default function HumanSchoolHome() {
         </div>
       </section>
 
-      {/* ===== EXPLORER BAND (GRADES 1–3 WITH TEDDY BEAR) ===== */}
-      <section className="bg-[#0EA5E9] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] relative overflow-hidden">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <div className="relative group w-full min-w-0">
-            <div className="relative bg-white border-4 border-[#0A1628] rounded-[2.5rem] shadow-[12px_12px_0px_#0A1628] overflow-hidden">
-              <img
-                src="/images/teddy.png"
-                alt="Explorer Band friendly teddy bear mascot and learning blocks"
-                className="w-full h-auto object-cover"
-              />
+      {/* ===== STRUCTURED LEARNING STAGES (EXPLORER · BUILDER · ACHIEVER) ===== */}
+      <section className="bg-white py-16 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628]">
+        <div className="w-full">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <span className="text-[11px] font-heading font-black uppercase tracking-[0.16em] text-[#B8860B]">
+                Three Clear Learning Stages
+              </span>
+              <h2 className="mt-1 font-heading font-extrabold text-3xl sm:text-4xl text-[#0A1628]">
+                Every Age, One Organized Curriculum.
+              </h2>
             </div>
-            <div className="hidden sm:flex absolute -top-6 -right-4 w-20 h-20 bg-[#F5C518] border-4 border-[#0A1628] rounded-3xl items-center justify-center rotate-12 shadow-[6px_6px_0px_#0A1628]">
-              <Star className="w-10 h-10 text-[#0A1628] fill-[#0A1628]" />
-            </div>
+            <p className="text-sm sm:text-base text-[#0A1628]/75 font-medium max-w-md">
+              Learners move naturally from playful early literacy to structured subjects and confident exam mastery — each inside their own grade dashboard.
+            </p>
           </div>
 
-          <div className="w-full min-w-0">
-            <div className="inline-block bg-white border-[3px] border-[#0A1628] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider px-4 py-1.5 rounded-xl mb-6 shadow-[4px_4px_0px_#0A1628]">
-              Grades 1–3 · Explorer Band
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Stage 1: Explorer Band */}
+            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col">
+              <div className="h-2 bg-[#0EA5E9] border-b-2 border-[#0A1628]" />
+              <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
+                <img
+                  src="/images/teddy.png"
+                  alt="Explorer Band friendly teddy bear mascot and learning blocks"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-6 flex-1 flex flex-col justify-between gap-5">
+                <div>
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#0EA5E9] text-white border-2 border-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+                    Grades 1–3 · Explorer Band
+                  </span>
+                  <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-[#0A1628] mb-2">
+                    Learning That Feels Like Playtime
+                  </h3>
+                  <p className="text-sm text-[#0A1628]/80 font-medium leading-relaxed mb-4">
+                    For our youngest scholars, we replace rigid tables with vibrant sticker books, storybooks, phonics practice, and visual reward gardens.
+                  </p>
+                  <ul className="space-y-2 text-xs sm:text-sm font-bold text-[#0A1628]">
+                    {[
+                      'Digital stickers and reading milestones',
+                      'Interactive story-based & phonetic lessons',
+                      'Safe, kid-friendly Grade 1, 2 & 3 dashboards',
+                    ].map((feature) => (
+                      <li key={feature} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-[#0EA5E9] shrink-0 mt-0.5" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Link
+                  href="/signup?role=parent"
+                  className="inline-flex items-center gap-2 font-heading font-black text-xs uppercase tracking-wider text-[#0A1628] hover:text-[#0EA5E9] transition-colors pt-2"
+                >
+                  Start Explorer Track <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
             </div>
-            <h2 className="font-heading font-black text-white text-4xl sm:text-5xl md:text-6xl mb-6 leading-[1.08] drop-shadow-[3px_3px_0px_#0A1628]">
-              Learning that feels like Playtime.
-            </h2>
-            <div className="bg-white border-[3px] border-[#0A1628] rounded-2xl p-5 sm:p-6 shadow-[8px_8px_0px_#0A1628] mb-6">
-              <p className="text-[#0A1628] text-base sm:text-lg font-bold leading-relaxed">
-                For our youngest learners (The Explorer Band), we replace rigid tables with vibrant sticker books, storybooks, phonics practice, and visual reward gardens.
-              </p>
-            </div>
 
-            <ul className="space-y-3.5 mb-8 bg-[#0A1628] text-white border-[3px] border-[#0A1628] rounded-2xl p-5 sm:p-6 shadow-[8px_8px_0px_#F5C518]">
-              {[
-                'Earn digital stickers and reading milestones',
-                'Interactive story-based and phonetic lesson formats',
-                'Safe, kid-friendly Grade 1, 2 & 3 dashboards with short pass codes',
-              ].map((feature) => (
-                <li key={feature} className="flex items-center gap-3.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#22C55E] border-2 border-white flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-4 h-4 text-white" />
-                  </div>
-                  <span className="font-bold text-sm sm:text-base">{feature}</span>
-                </li>
-              ))}
-            </ul>
-
-            <Link
-              href="/signup?role=parent"
-              className="inline-flex items-center justify-center gap-2 bg-[#F5C518] text-[#0A1628] font-heading font-black px-7 py-4 rounded-2xl border-[3px] border-[#0A1628] shadow-[6px_6px_0px_#0A1628] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[3px_3px_0px_#0A1628] transition-all text-base sm:text-lg"
-            >
-              Discover The Explorer <ArrowRight className="w-5 h-5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ===== BUILDER BAND (GRADES 4–6) ===== */}
-      <section className="bg-[#22C55E] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] relative overflow-hidden">
-        <div className="w-full flex flex-col lg:flex-row-reverse gap-12 lg:gap-16 items-center">
-          <div className="relative flex-1 w-full min-w-0">
-            <div className="relative bg-white border-4 border-[#0A1628] rounded-[2.5rem] shadow-[12px_12px_0px_#0A1628] overflow-hidden">
-              <div className="aspect-[16/11] w-full">
+            {/* Stage 2: Builder Band */}
+            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col">
+              <div className="h-2 bg-[#22C55E] border-b-2 border-[#0A1628]" />
+              <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
                 <img
                   src="/images/client_china.png"
                   alt="Intermediate Builder Band learner studying online"
                   className="w-full h-full object-cover object-[50%_20%]"
                 />
               </div>
-            </div>
-            <div className="hidden sm:flex absolute -bottom-5 -right-3 w-20 h-20 bg-[#0A1628] border-4 border-white rounded-3xl items-center justify-center -rotate-6 shadow-[6px_6px_0px_#F5C518]">
-              <Hammer className="w-10 h-10 text-[#F5C518]" />
-            </div>
-          </div>
+              <div className="p-6 flex-1 flex flex-col justify-between gap-5">
+                <div>
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#22C55E] text-white border-2 border-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+                    Grades 4–6 · Builder Band
+                  </span>
+                  <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-[#0A1628] mb-2">
+                    Building Mastery &amp; Confidence
+                  </h3>
+                  <p className="text-sm text-[#0A1628]/80 font-medium leading-relaxed mb-4">
+                    Intermediate learners step into structured core subjects, spelling bees, homework submission hubs, and steady daily study streaks.
+                  </p>
+                  <ul className="space-y-2 text-xs sm:text-sm font-bold text-[#0A1628]">
+                    {[
+                      'Subject-level progress & quiz challenges',
+                      'Structured homework upload & tutor grading',
+                      'Consistency streaks & supervised Play Zone',
+                    ].map((feature) => (
+                      <li key={feature} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-          <div className="flex-1 w-full min-w-0">
-            <div className="inline-block bg-white border-[3px] border-[#0A1628] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider px-4 py-1.5 rounded-xl mb-6 shadow-[4px_4px_0px_#0A1628]">
-              Grades 4–6 · Builder Band
-            </div>
-            <h2 className="font-heading font-black text-white text-4xl sm:text-5xl md:text-6xl mb-6 leading-[1.08] drop-shadow-[3px_3px_0px_#0A1628]">
-              Building Mastery &amp; Confidence.
-            </h2>
-            <div className="bg-white border-[3px] border-[#0A1628] rounded-2xl p-5 sm:p-6 shadow-[8px_8px_0px_#0A1628] mb-6">
-              <p className="text-[#0A1628] text-base sm:text-lg font-bold leading-relaxed">
-                For our intermediate learners (The Builder Band), students step up into structured subjects, spelling bees, homework submission hubs, and consistent study streaks.
-              </p>
+                <Link
+                  href="/signup?role=parent"
+                  className="inline-flex items-center gap-2 font-heading font-black text-xs uppercase tracking-wider text-[#0A1628] hover:text-[#16A34A] transition-colors pt-2"
+                >
+                  Start Builder Track <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
             </div>
 
-            <ul className="space-y-3.5 mb-8 bg-[#0A1628] text-white border-[3px] border-[#0A1628] rounded-2xl p-5 sm:p-6 shadow-[8px_8px_0px_#F5C518]">
-              {[
-                'Subject-level progress & quiz challenges',
-                'Structured homework upload & tutor grading feedback',
-                'Consistency streaks & safe supervised Play Zone',
-              ].map((feature) => (
-                <li key={feature} className="flex items-center gap-3.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#F5C518] border-2 border-[#0A1628] flex items-center justify-center shrink-0">
-                    <Trophy className="w-4 h-4 text-[#0A1628]" />
-                  </div>
-                  <span className="font-bold text-sm sm:text-base">{feature}</span>
-                </li>
-              ))}
-            </ul>
+            {/* Stage 3: Achiever Band & Exam Prep */}
+            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col">
+              <div className="h-2 bg-[#F5C518] border-b-2 border-[#0A1628]" />
+              <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
+                <img
+                  src="/images/hero_student.png"
+                  alt="Senior school scholar preparing for exams"
+                  className="w-full h-full object-cover object-[50%_20%]"
+                />
+              </div>
+              <div className="p-6 flex-1 flex flex-col justify-between gap-5">
+                <div>
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#F5C518] text-[#0A1628] border-2 border-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+                    Grades 7–12 · Achiever &amp; Exam Prep
+                  </span>
+                  <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-[#0A1628] mb-2">
+                    Exam Readiness &amp; Guided Pods
+                  </h3>
+                  <p className="text-sm text-[#0A1628]/80 font-medium leading-relaxed mb-4">
+                    Senior learners prepare for WAEC, NECO, JAMB, IGCSE, Cambridge &amp; TOEFL through 1-on-1 tutoring and collaborative Exam Pods.
+                  </p>
+                  <ul className="space-y-2 text-xs sm:text-sm font-bold text-[#0A1628]">
+                    {[
+                      'Timed CBT mock exams & past-paper drills',
+                      'Sciences, Mathematics, English & Coding labs',
+                      'Live Tutor Meet links & school Assembly Hall',
+                    ].map((feature) => (
+                      <li key={feature} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-            <Link
-              href="/signup?role=parent"
-              className="inline-flex items-center justify-center gap-2 bg-[#0A1628] text-white font-heading font-black px-7 py-4 rounded-2xl border-[3px] border-white shadow-[6px_6px_0px_#F5C518] hover:translate-x-0.5 hover:translate-y-0.5 transition-all text-base sm:text-lg"
-            >
-              Discover The Builder <ArrowRight className="w-5 h-5" />
-            </Link>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center gap-2 font-heading font-black text-xs uppercase tracking-wider text-[#0A1628] hover:text-[#B8860B] transition-colors pt-2"
+                >
+                  Choose Exam or Study Track <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ===== ACHIEVER BAND + ADULT TRACK + PURE 3D CAMPUS BRIDGE ===== */}
-      <section className="py-20 px-3 sm:px-6 lg:px-8 bg-[#0A1628] text-white border-b-4 border-[#0A1628]">
-        <div className="w-full space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-4">
-            <div className="inline-block bg-white border-[3px] border-[#0A1628] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider px-4 py-1.5 rounded-xl shadow-[4px_4px_0px_#F5C518]">
-              Grades 7–12 · Achiever View + Exam Prep &amp; Adult Literacy
+      {/* ===== ADULT LITERACY STUDIO & PURE 3D CAMPUS PREVIEW ===== */}
+      <section className="py-16 px-3 sm:px-6 lg:px-8 bg-[#0A1628] text-white border-b-4 border-[#0A1628]">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <div>
+              <span className="text-[11px] font-heading font-black uppercase tracking-[0.16em] text-[#F5C518]">
+                Adult Studio &amp; Virtual Campus
+              </span>
+              <h2 className="mt-1 font-heading font-extrabold text-3xl sm:text-4xl leading-tight text-white">
+                Dignity-First Adult Learning &amp; Our Living 3D Campus
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-white/80 font-medium leading-relaxed">
+                Adults learning to read, write, or upskill get a calm private audio studio, while every enrolled family can walk through all 12 Grade Buildings in our interactive 3D campus anytime.
+              </p>
             </div>
-            <h2 className="font-heading font-black text-4xl sm:text-5xl md:text-6xl leading-tight">
-              Exam Readiness &amp; Our Living 3D School Campus
-            </h2>
-            <p className="text-base sm:text-lg text-white/80 font-medium leading-relaxed">
-              Senior learners prepare for WAEC, NECO, JAMB, IGCSE, Cambridge &amp; TOEFL in focused 1-on-1 classes or Exam Pods — while Adult Literacy learners get a private, voice-guided PIN studio. And every learner can step inside our pure interactive 3D campus anytime.
-            </p>
-          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
-              <div className="rounded-2xl border-2 border-white/20 bg-white/6 p-5 space-y-2">
-                <span className="text-[10px] font-heading font-black uppercase tracking-wider text-[#F5C518]">
-                  Grades 7–12 &amp; Exam Prep Pods
+            <div className="rounded-2xl border-2 border-white/20 bg-white/6 p-5 flex items-center gap-4">
+              <img
+                src="/images/client_canada.png"
+                alt="Adult education advisor"
+                className="w-16 h-16 rounded-2xl object-cover object-[50%_20%] border-2 border-[#F5C518] shrink-0"
+              />
+              <div>
+                <span className="text-[10px] font-heading font-black uppercase tracking-wider text-emerald-300">
+                  Adult Literacy &amp; Continuing Study
                 </span>
-                <h3 className="font-heading text-xl font-extrabold">Timed Past-Paper Drills &amp; Live Coaching</h3>
-                <p className="text-sm text-white/75">
-                  Targeted subject mastery across Mathematics, Physics, Chemistry, Biology, English, and Coding — with dedicated Tutor Google Meet links and Assembly peer groups.
+                <h3 className="font-heading text-lg font-extrabold">Voice-Guided Studio Access</h3>
+                <p className="text-xs text-white/75 mt-0.5">
+                  Phone number + private passcode access with calm voice instructions for phonics, reading, writing, and everyday numeracy.
                 </p>
               </div>
-
-              <div className="rounded-2xl border-2 border-white/20 bg-white/6 p-5 flex items-center gap-4">
-                <img
-                  src="/images/client_canada.png"
-                  alt="Adult education advisor"
-                  className="w-16 h-16 rounded-2xl object-cover object-[50%_20%] border-2 border-[#F5C518] shrink-0"
-                />
-                <div>
-                  <span className="text-[10px] font-heading font-black uppercase tracking-wider text-emerald-300">
-                    Adult Literacy &amp; Continuing Study
-                  </span>
-                  <h3 className="font-heading text-lg font-extrabold">Dignity-First Voice-Guided Studio</h3>
-                  <p className="text-xs text-white/75 mt-0.5">
-                    Phone + 4-digit PIN entry with audio instructions for phonics, reading, writing, and practical numeracy.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2 flex flex-wrap gap-3">
-                <Link
-                  href="/campus"
-                  className="inline-flex items-center gap-2 px-6 py-4 rounded-2xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs sm:text-sm uppercase tracking-wider hover:brightness-105 transition-all"
-                >
-                  <Building2 className="w-4 h-4" />
-                  Launch Pure 3D Campus
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/signup"
-                  className="inline-flex items-center gap-2 px-5 py-4 rounded-2xl bg-white/10 border border-white/25 text-white font-heading font-bold text-xs sm:text-sm hover:bg-white/18 transition-all"
-                >
-                  Choose Your Track
-                </Link>
-              </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/campus"
-                className="group block rounded-3xl overflow-hidden border-[3px] border-[#F5C518] bg-[#060E1C]"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs sm:text-sm uppercase tracking-wider hover:brightness-105 transition-all"
               >
-                <div className="aspect-[16/10] w-full overflow-hidden">
-                  <img
-                    src="/images/campus/campus-biophilic-courtyard.jpg"
-                    alt="Preview of Edvoura 3D interactive school campus"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="p-5 sm:p-6 bg-[#060E1C] border-t-[3px] border-[#F5C518] flex items-center justify-between gap-4">
-                  <div>
-                    <span className="text-[10px] font-heading font-black uppercase tracking-widest text-[#F5C518] block">
-                      Card-Free 3D Campus Tour
-                    </span>
-                    <strong className="text-lg sm:text-xl font-heading font-extrabold text-white">
-                      Explore All 12 Grade Buildings &amp; Sports Arena →
-                    </strong>
-                  </div>
-                </div>
+                <Building2 className="w-4 h-4" />
+                Launch Pure 3D Campus
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 border border-white/25 text-white font-heading font-bold text-xs sm:text-sm hover:bg-white/18 transition-all"
+              >
+                Choose Your Track
               </Link>
             </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <Link
+              href="/campus"
+              className="group block rounded-3xl overflow-hidden border-[3px] border-[#F5C518] bg-[#060E1C]"
+            >
+              <div className="aspect-[16/10] w-full overflow-hidden">
+                <img
+                  src="/images/campus/campus-biophilic-courtyard.jpg"
+                  alt="Preview of Edvoura 3D interactive school campus"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+              <div className="p-5 sm:p-6 bg-[#060E1C] border-t-[3px] border-[#F5C518] flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-heading font-black uppercase tracking-widest text-[#F5C518] block">
+                    Interactive 3D Campus Tour
+                  </span>
+                  <strong className="text-base sm:text-lg font-heading font-extrabold text-white">
+                    Explore All 12 Grade Buildings &amp; Sports Arena →
+                  </strong>
+                </div>
+              </div>
+            </Link>
           </div>
         </div>
       </section>
