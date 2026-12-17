@@ -1828,6 +1828,8 @@ export default function EdinaVirtualClassroom({
                       slideImageUrl={slideImageUrl}
                       topic={lesson.topic}
                       isSpeaking={isSpeaking}
+                      spokenWordIdx={spokenWordIdx}
+                      spokenText={liveCaption || currentSlide?.spokenScript || ''}
                     />
                     {domainInfo.isSpellingOrLanguage && domainInfo.spellingInfo && (
                       <div className="w-full max-w-4xl rounded-2xl border border-indigo-400/40 bg-[#111A30] px-4 py-3 flex flex-wrap items-center justify-between gap-3">

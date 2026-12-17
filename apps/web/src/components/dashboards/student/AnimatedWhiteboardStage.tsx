@@ -10,6 +10,8 @@ interface AnimatedWhiteboardStageProps {
   slideImageUrl: string;
   topic: string;
   isSpeaking: boolean;
+  spokenWordIdx?: number;
+  spokenText?: string;
 }
 
 export default function AnimatedWhiteboardStage({
@@ -18,6 +20,8 @@ export default function AnimatedWhiteboardStage({
   slideImageUrl,
   topic,
   isSpeaking,
+  spokenWordIdx = 0,
+  spokenText = '',
 }: AnimatedWhiteboardStageProps) {
   const titleText = (slide?.title || topic).replace(/^\d+\.\s*/, '');
   const coreText = slide?.corePoint || '';
@@ -35,28 +39,45 @@ export default function AnimatedWhiteboardStage({
     exampleText.length +
     12;
 
-  // Trigger clean dry-erase wipe sweep + smooth ink handwriting reveal on each slide change
+  const totalSpokenWords = Math.max(
+    1,
+    (spokenText || slide?.spokenScript || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length
+  );
+
+  // Trigger calm dry-erase wipe sweep when changing slides
   useEffect(() => {
     setWipeActive(true);
     setCharStep(0);
     const wipeOff = window.setTimeout(() => setWipeActive(false), 420);
+    return () => window.clearTimeout(wipeOff);
+  }, [slideIdx, topic, replayNonce]);
 
-    const stepMs = isSpeaking ? 26 : 22;
-    const inkTimer = window.setInterval(() => {
+  // Synchronize pen writing pace calmly to Tutor Edina's spoken words (or gentle pace if paused/replayed)
+  useEffect(() => {
+    if (isSpeaking && spokenWordIdx > 0) {
+      const targetByVoice = Math.min(
+        totalChars,
+        Math.round(((spokenWordIdx + 2) / totalSpokenWords) * totalChars)
+      );
+      setCharStep((prev) => Math.max(prev, targetByVoice));
+      return;
+    }
+
+    const gentleTimer = window.setInterval(() => {
       setCharStep((prev) => {
         if (prev >= totalChars) {
-          window.clearInterval(inkTimer);
+          window.clearInterval(gentleTimer);
           return totalChars;
         }
-        return prev + 2;
+        return prev + 1;
       });
-    }, stepMs);
+    }, isSpeaking ? 55 : 42);
 
-    return () => {
-      window.clearTimeout(wipeOff);
-      window.clearInterval(inkTimer);
-    };
-  }, [slideIdx, topic, replayNonce, totalChars, isSpeaking]);
+    return () => window.clearInterval(gentleTimer);
+  }, [slideIdx, topic, replayNonce, totalChars, isSpeaking, spokenWordIdx, totalSpokenWords]);
 
   // Slice visible ink across sequential writing zones so the active marker pen moves line-by-line
   let budget = charStep;
@@ -87,12 +108,12 @@ export default function AnimatedWhiteboardStage({
 
   const MarkerNib = () => (
     <span
-      className="inline-flex items-center align-middle ml-1 -translate-y-1 animate-bounce"
+      className="inline-flex items-center align-middle ml-1 -translate-y-0.5 transition-transform duration-150"
       aria-hidden="true"
     >
       <svg
-        width="20"
-        height="20"
+        width="19"
+        height="19"
         viewBox="0 0 24 24"
         fill="none"
         className="drop-shadow-[0_2px_4px_rgba(15,23,42,0.35)] -rotate-12"
@@ -130,11 +151,11 @@ export default function AnimatedWhiteboardStage({
             backgroundSize: '20px 20px',
           }}
         >
-          {/* Left Side: Animated Handwritten Ink Notes */}
+          {/* Left Side: Speech-Synced Handwritten Ink Notes */}
           <div className="lg:col-span-7 space-y-3 text-left">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
-                <Sparkles className="w-3 h-3" /> Live Chalk &amp; Marker Board
+                <Sparkles className="w-3 h-3" /> Live Teaching Board
               </span>
               <button
                 type="button"
@@ -154,7 +175,7 @@ export default function AnimatedWhiteboardStage({
               {writingTitle && <MarkerNib />}
             </h2>
 
-            {/* Crimson Key Rule + Yellow Marker Highlighter Sweep */}
+            {/* Crimson Key Rule + Yellow Highlighter Box */}
             {shownCore && (
               <div className="rounded-xl bg-amber-100/75 border-l-4 border-rose-500 px-3 py-2 transition-all duration-300">
                 <p
@@ -190,7 +211,7 @@ export default function AnimatedWhiteboardStage({
             {shownExample && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/85 px-3 py-2 text-xs font-bold text-emerald-950">
                 <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
-                  Board Example
+                  Board Working
                 </span>
                 {shownExample}
                 {writingExample && <MarkerNib />}
@@ -198,7 +219,7 @@ export default function AnimatedWhiteboardStage({
             )}
           </div>
 
-          {/* Right Side: Live Generated Concept Diagram */}
+          {/* Right Side: Live Concept / Working Diagram */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center">
             <div className="w-full rounded-xl border-2 border-slate-200 bg-white p-2 shadow-sm">
               <img
@@ -218,7 +239,7 @@ export default function AnimatedWhiteboardStage({
             <span className="inline-block w-6 h-1.5 rounded-full bg-emerald-600 shadow-sm" />
             <span className="inline-block w-8 h-2 rounded-sm bg-slate-800 border border-slate-600 ml-2" />
           </div>
-          <span>{isWriting ? 'Tutor Edina is writing on the board...' : 'Board notes complete'}</span>
+          <span>{isWriting ? 'Tutor Edina is writing cleanly...' : 'Board notes complete'}</span>
         </div>
       </div>
     </div>

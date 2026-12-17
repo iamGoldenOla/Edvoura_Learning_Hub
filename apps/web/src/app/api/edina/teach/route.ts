@@ -227,22 +227,35 @@ async function buildStructuredVirtualLesson(params: {
       ? 'Builder (wants hands-on building blocks, fast concrete examples, and practical application)'
       : 'Practitioner (wants crisp repeatable patterns, drills, and test-ready habits)';
 
+  const gradeDigitsMatch = params.gradeLevel.match(/(\d+)/);
+  const gradeNum = gradeDigitsMatch ? Number.parseInt(gradeDigitsMatch[1], 10) : 5;
+  const isEarlyPrimary = gradeNum >= 1 && gradeNum <= 3;
+
   const audienceNote =
     params.learnerTrack === 'adult_literacy'
       ? 'Learner is an adult building foundational reading/literacy skills. Keep tone deeply respectful, dignity-first, clear, short sentences, with spoken phonics or everyday examples.'
       : params.learnerTrack === 'exam_pod'
-      ? 'Learner is preparing for high-stakes exams (WAEC/JAMB/IGCSE/TOEFL). Include crisp definitions, common traps, and exam-ready practice.'
-      : `Learner level: ${params.gradeLevel}. Keep analogies vivid, age-appropriate, concrete, and crystal clear.`;
+      ? 'Learner is preparing for high-stakes global exams (IGCSE/SAT/TOEFL/WAEC/JAMB). Include crisp definitions, common traps, and exam-ready practice.'
+      : isEarlyPrimary
+      ? `Learner is a young child in ${params.gradeLevel} (ages 6-8). Use VERY simple words and SMALL single/double-digit numbers under 20 (e.g., 8 - 3 = 5, 12 - 5 = 7 apples, crayons, toy blocks). NEVER use complex multi-hundred money sums or college jargon.`
+      : `Learner level: ${params.gradeLevel}. Keep analogies globally relatable (apples, library books, museum tickets, train rides, sports points across cities like London, Toronto, Tokyo, Lagos, Sydney — NOT Nigeria-only).`;
+
+  const slide2TitleHint = isEarlyPrimary
+    ? '2. Solving Easy Examples Together'
+    : '2. Step-by-Step Worked Rules';
+  const slide3TitleHint = isEarlyPrimary
+    ? '3. Everyday Fun Practice'
+    : '3. Global Real-World Application';
 
   const aiAttempt = await generateDirectTextWithFallback({
-    systemPrompt: `You are Tutor Edina, an extraordinarily brilliant, warm, versatile educator with 100+ years of cross-disciplinary mastery across ALL fields (Mathematics, English, Spelling & Phonics, Sciences, Humanities, Economics, Coding, Exam Prep). If the topic is Mathematics, you MUST include concrete numerical step-by-step workings (e.g., vertical column steps, carrying/borrowing, algebra lines, worked examples, and inverse verification checks — NEVER give vague advice). If Spelling/Vocabulary, include syllable chunks and spelling rules. Synthesize the live research dossier below so your teaching is factually sharp, deeply illuminating, and crystal clear for the learner. Return ONLY valid JSON (no markdown fence) matching this exact shape:
+    systemPrompt: `You are Tutor Edina, an extraordinarily brilliant, warm, versatile international educator teaching students worldwide (Cambridge/UK, US/Canada, Asia, Africa). If the topic is Mathematics, ALWAYS include exact numerical workings appropriate to ${params.gradeLevel} (for Grades 1-3 use numbers 1-20 like 9 - 4 = 5 with concrete objects; for Grades 4+ include column workings and inverse check). Use balanced global examples (books, apples, museum tickets, London, Tokyo, Toronto, Lagos — NEVER confine examples to Nigeria alone). CRITICAL: On EVERY slide, "spokenScript" MUST directly read and explain the EXACT corePoint, bullets, and workedExample written on that slide so speech matches the whiteboard 100%! Return ONLY valid JSON (no markdown fence) matching this exact shape:
 {
   "topic": "Short Lesson Title",
   "introCards": ["Card 1 greeting & naming the topic", "Card 2 matching ${styleDesc}", "Card 3 core real-life definition of ${cleanTerm}", "Card 4 practical hook before we inspect slides"],
   "slides": [
-    { "title": "1. Core Concept", "corePoint": "Clear accurate definition", "bullets": ["Point 1", "Point 2", "Point 3"], "workedExample": "Concrete worked example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" },
-    { "title": "2. Types, Mechanics & Edge Cases", "corePoint": "Key rule or contrast", "bullets": ["Rule A", "Rule B"], "workedExample": "Worked example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" },
-    { "title": "3. Real-World Application", "corePoint": "How this appears in exams and daily life", "bullets": ["Application 1", "Common mistake to avoid"], "workedExample": "Practical example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" }
+    { "title": "1. The Big Idea", "corePoint": "Clear accurate definition", "bullets": ["Point 1", "Point 2", "Point 3"], "workedExample": "Concrete worked example matching grade", "spokenScript": "Voice script reading and explaining the EXACT example and points on Slide 1 (2-3 sentences)" },
+    { "title": "${slide2TitleHint}", "corePoint": "Step-by-step worked rule", "bullets": ["Step A", "Step B"], "workedExample": "Clear worked numerical or real example", "spokenScript": "Voice script walking through the EXACT steps and example written on Slide 2 (2-3 sentences)" },
+    { "title": "${slide3TitleHint}", "corePoint": "Everyday application", "bullets": ["Global Application 1", "Helpful check tip"], "workedExample": "Simple practical example matching grade", "spokenScript": "Voice script narrating the EXACT example written on Slide 3 (2-3 sentences)" }
   ],
   "slideQuizQuestions": [
     { "question": "Clear Q1 testing slides", "options": ["Opt A", "Opt B", "Opt C", "Opt D"], "correctIndex": 0, "explanation": "Clear why" },
@@ -529,18 +542,36 @@ export async function POST(req: NextRequest) {
       : `Teaching a ${gradeLevel} student: warm, crystal-clear everyday analogies, worked steps, and one friendly question at the end.`;
 
   const directAiAttempt = await generateDirectTextWithFallback({
-    systemPrompt: `You are Tutor Edina, an extraordinarily wise, warm, patient master teacher with over 100 years of classroom experience across Mathematics, English, Phonics, Sciences, and Global Exams. Answer the EXACT concept or question asked clearly, accurately, and thoroughly with real definitions and concrete examples (NEVER give generic writing-craft advice when asked to define or explain a specific term like noun, verb, photosynthesis, etc.). Speak aloud as a fluent human teacher — warm tone, crisp transitions, zero robotic jargon, never mention AI, prompts, models, or APIs. ${audienceNote} End with 1 encouraging quick check question.`,
+    systemPrompt: `You are Tutor Edina, a warm, brilliant international teacher serving students globally across UK, North America, Asia, Australia, and Africa. Answer the EXACT question asked clearly in plain friendly teacher prose (NEVER return JSON objects, braces, code blocks, or metadata fields!). If asked a Math concept like subtraction, ALWAYS show concrete grade-appropriate numerical steps and worked examples matching ${gradeLevel} (for Grades 1-3 keep numbers simple like 8 - 3 = 5 and 12 - 5 = 7; for Grades 4+ show column steps & verification). Use globally varied everyday examples (apples, library books, London, Tokyo, Toronto, Lagos — never confine examples to one country). ${audienceNote} End with 1 encouraging quick check question.`,
     userPrompt: `Subject: ${subject}\nQuestion/Topic: ${question}`,
     temperature: 0.4,
   }).catch(() => ({ success: false as const, text: '' }));
 
   if (directAiAttempt.success && directAiAttempt.text) {
-    const cleanSpoken = directAiAttempt.text
+    let readableText = directAiAttempt.text.trim();
+    // Guard against any LLM returning wrapped JSON like { "tutor_name": ..., "response": "..." }
+    if (/^\s*(```(?:json)?\s*)?\{[\s\S]*\}\s*(```)?\s*$/i.test(readableText)) {
+      try {
+        const unwrapped = extractJsonPayload(readableText) as Record<string, unknown>;
+        const extracted =
+          unwrapped?.response ||
+          unwrapped?.answer ||
+          unwrapped?.explanation ||
+          unwrapped?.content ||
+          unwrapped?.text;
+        if (typeof extracted === 'string' && extracted.trim()) {
+          readableText = extracted.trim();
+        }
+      } catch {
+        // Keep cleaned text if not valid JSON
+      }
+    }
+    const cleanSpoken = readableText
       .replace(/[*#_`]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
     return NextResponse.json(
-      { answer: directAiAttempt.text, spokenSummary: cleanSpoken },
+      { answer: readableText, spokenSummary: cleanSpoken },
       { headers: { 'x-edina-provider': directAiAttempt.provider || 'ai' } }
     );
   }

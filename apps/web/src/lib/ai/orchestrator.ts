@@ -131,8 +131,51 @@ function cleanAndParse(text: string, schema: z.ZodTypeAny) {
   return schema.parse(parsed);
 }
 
+const BREWKEG_ENV_NAMES = [
+  'BREWKEG_API_KEY',
+  'BREWKEG_KEY',
+  'BREWKEG_TOKEN',
+  'NEXT_PUBLIC_BREWKEG_API_KEY',
+] as const;
+
 function getBrewkegKey() {
-  return (process.env.BREWKEG_API_KEY || '').trim() || null;
+  for (const name of BREWKEG_ENV_NAMES) {
+    const val = (process.env[name] || '').trim();
+    if (val) return val;
+  }
+  return null;
+}
+
+export async function probeBrewkegGateway() {
+  const detectedEnvNames = BREWKEG_ENV_NAMES.filter((name) => Boolean((process.env[name] || '').trim()));
+  const apiKey = getBrewkegKey();
+  if (!apiKey) {
+    return {
+      configured: false,
+      ok: false,
+      provider: null,
+      detectedEnvNames,
+      message: 'BREWKEG_API_KEY missing in this deployment environment (ensure it is checked for Production in Vercel and redeployed).',
+    };
+  }
+  try {
+    const res = await tryBrewkegText('Reply with only the single word: READY', 0.1, 'Reply briefly.');
+    return {
+      configured: true,
+      ok: Boolean(res.text),
+      provider: res.provider,
+      detectedEnvNames,
+      sample: res.text.slice(0, 40),
+    };
+  } catch (err: unknown) {
+    return {
+      configured: true,
+      ok: false,
+      provider: null,
+      detectedEnvNames,
+      message: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?: string) {
@@ -172,30 +215,7 @@ async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?
   throw new Error(`Brewkeg failed across models: ${failures.join(' | ')}`);
 }
 
-export async function probeBrewkegGateway() {
-  const apiKey = getBrewkegKey();
-  if (!apiKey) {
-    return { configured: false, ok: false, provider: null, message: 'BREWKEG_API_KEY missing' };
-  }
-  try {
-    const res = await tryBrewkegText('Reply with only the single word: READY', 0.1, 'Reply briefly.');
-    return {
-      configured: true,
-      ok: Boolean(res.text),
-      provider: res.provider,
-      sample: res.text.slice(0, 40),
-    };
-  } catch (err: unknown) {
-    return {
-      configured: true,
-      ok: false,
-      provider: null,
-      message: err instanceof Error ? err.message : String(err),
-    };
-  }
-}
-
-async function tryOpenRouterText(prompt: string, temperature: number) {
+async function tryOpenRouterText(prompt: string, temperature: number, systemPrompt?: string) {
   const keys = getOpenRouterKeys();
   const models = getOpenRouterModels();
   const failures: string[] = [];
@@ -207,7 +227,7 @@ async function tryOpenRouterText(prompt: string, temperature: number) {
         const openrouter = createOpenRouterClient(key);
         const { text } = await generateText({
           model: openrouter.chat(modelName),
-          system: SYSTEM_IDENTITY,
+          system: systemPrompt || SYSTEM_IDENTITY,
           prompt,
           temperature,
           abortSignal: AbortSignal.timeout(18000),
@@ -932,7 +952,7 @@ CRITICAL RULES FOR FLASHCARDS (EVERY CARD MUST BE COMPREHENSIVE):
 1. "front": A clear question, problem, formula challenge, or key term.
 2. "back": MUST contain 3 distinct sections:
    📖 Definition: Precise academic definition.
-   ✏️ Worked Example: A concrete step-by-step worked example, formula calculation, or real-world Nigerian application.
+   ✏️ Worked Example: A concrete step-by-step worked example, formula calculation, or clear global real-world application.
    💡 Memory Tip: Key trick or exam tip for tests/WAEC/BECE.
 
 NEVER give plain 1-line definitions without worked examples!
@@ -973,11 +993,11 @@ export async function generateDirectTextWithFallback(options: {
     }
   }
 
-  // 1. Try OpenRouter
+  // 1. Try OpenRouter (passing custom systemPrompt so non-JSON text calls don't emit raw JSON wrappers)
   try {
     const keys = getOpenRouterKeys();
     if (keys.length > 0) {
-      const openRouterResult = await tryOpenRouterText(`${systemPrompt}\n\n${options.userPrompt}`, temperature);
+      const openRouterResult = await tryOpenRouterText(options.userPrompt, temperature, systemPrompt);
       if (openRouterResult.text?.trim()) {
         return { success: true as const, text: openRouterResult.text.trim(), provider: openRouterResult.provider };
       }

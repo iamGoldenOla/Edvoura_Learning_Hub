@@ -153,36 +153,36 @@ const CURATED_CONCEPTS: CuratedSpec[] = [
     definition:
       'A noun is a naming word. It is the word we use to name a person, a place, an animal, a thing, or an idea.',
     everydayHook:
-      'Look around your room right now: chair, book, sister, Lagos, joy. Without nouns, we could not name anything or anyone we want to talk about!',
+      'Look around you anywhere in the world: chair, book, sister, London, Tokyo, Lagos, joy. Without nouns, we could not name anything or anyone!',
     slides: [
       {
         title: '1. What Is a Noun?',
         corePoint:
           'A noun is a naming word for any person, place, animal, thing, or idea.',
         bullets: [
-          'People: teacher, mother, doctor, Victoria, Akinola.',
-          'Places: school, Lagos, kitchen, market, library.',
+          'People: teacher, mother, doctor, Victoria, Oliver.',
+          'Places: school, London, Tokyo, Lagos, library.',
           'Animals & Things: goat, eagle, pencil, laptop, desk.',
           'Ideas & Feelings: honesty, kindness, courage, wisdom.',
         ],
         workedExample:
           'In the sentence "Tutor Edina carried a blue book into the classroom," the nouns are Tutor Edina (person), book (thing), and classroom (place).',
         spokenScript:
-          'Slide one: What is a noun? A noun is simply a naming word. Whenever you name a person like Victoria, a place like school or Lagos, an animal like a goat, a thing like a pencil, or an idea like kindness, you are using a noun.',
+          'Slide one: What is a noun? A noun is simply a naming word. Whenever you name a person like Victoria or Oliver, a place like school or London, an animal like an eagle, a thing like a pencil, or an idea like kindness, you are using a noun.',
       },
       {
         title: '2. Common Nouns vs. Proper Nouns',
         corePoint:
-          'Common nouns name general things (boy, city); Proper nouns name exact special ones and ALWAYS start with a capital letter (Akinola, Abuja).',
+          'Common nouns name general things (boy, city); Proper nouns name exact special ones and ALWAYS start with a capital letter (Akinola, Toronto).',
         bullets: [
           'Common Nouns (lowercase unless starting a sentence): girl, country, river, month.',
-          'Proper Nouns (ALWAYS capitalized): Chidinma, Nigeria, River Niger, December.',
+          'Proper Nouns (ALWAYS capitalized): Chidinma, Japan, River Thames, December.',
           'Quick Test: Does this word belong to one specific name? Then capitalize it!',
         ],
         workedExample:
-          '"city" is a common noun, while "London" or "Lagos" is a proper noun naming one exact city.',
+          '"city" is a common noun, while "London", "Tokyo", or "Lagos" is a proper noun naming one exact city.',
         spokenScript:
-          'Slide two: Common nouns versus proper nouns. A common noun names an everyday group like city, girl, or country. A proper noun gives the exact special name, like Lagos, Chidinma, or Nigeria, and proper nouns always begin with a capital letter.',
+          'Slide two: Common nouns versus proper nouns. A common noun names an everyday group like city, girl, or country. A proper noun gives the exact special name, like London, Tokyo, or December, and proper nouns always begin with a capital letter.',
       },
       {
         title: '3. Concrete, Abstract & Collective Nouns',
@@ -626,7 +626,7 @@ const CURATED_CONCEPTS: CuratedSpec[] = [
     definition:
       'Subtraction means taking away a smaller amount from a larger total, or finding the exact difference between two numbers. When a top digit is smaller than the digit below it, we borrow 1 Ten (10 Ones) cleanly from the next column.',
     everydayHook:
-      'Suppose you enter the school tuck shop with ₦54 and buy snacks worth ₦27. How much change comes back? Vertical column subtraction with borrowing gives the exact answer: ₦27!',
+      'Suppose you have $54 (or 54 tokens) at the school fair and spend $27 on books. Vertical column subtraction with borrowing tells you cleanly what remains: $27!',
     slides: [
       {
         title: '1. What Subtraction Means & Simple Working (18 − 5)',
@@ -657,18 +657,18 @@ const CURATED_CONCEPTS: CuratedSpec[] = [
           'Slide two: Let us solve 54 minus 27 step by step. Always start in the ones column on the right. Four is smaller than seven, so we borrow one ten from five tens. Five becomes four, and four ones becomes fourteen ones. Fourteen minus seven is seven; four tens minus two tens is two. So 54 minus 27 equals 27!',
       },
       {
-        title: '3. Zeroes, Word Problems & Inverse Checking (85 − 38)',
+        title: '3. Everyday Word Problems & Inverse Checking (85 − 38)',
         corePoint:
           'Test your subtraction every single time using Inverse Addition: Difference + Number Subtracted = Starting Total.',
         bullets: [
-          'Word Problem: Victoria saved ₦85 and spent ₦38 on coloured pencils. How much is left?',
+          'Word Problem: A library shelf held 85 storybooks and pupils borrowed 38 books. How many books remain?',
           'Working: Ones (5 < 8 -> borrow 1 Ten from 8 Tens): 8 becomes 7, 5 becomes 15 -> 15 − 8 = 7.',
-          'Tens: 7 − 3 = 4. Remaining Change = ₦47. Check: 47 + 38 = 85 ✓',
+          'Tens: 7 − 3 = 4. Remaining Books = 47. Check: 47 + 38 = 85 ✓',
         ],
         workedExample:
           'Practice Working: Solve 70 − 24 -> Borrow 1 Ten so 7 becomes 6 and 0 becomes 10 -> 10 − 4 = 6, 6 − 2 = 4 -> Answer: 46.',
         spokenScript:
-          'Slide three: Real-world word problem and checking. Victoria has 85 naira and spends 38 naira. Borrowing one ten turns 5 into 15 minus 8 equals 7, and 7 tens minus 3 tens equals 4. Change left is 47 naira. Check by adding 47 plus 38 equals 85!',
+          'Slide three: Everyday word problem and checking. A library shelf has 85 storybooks and 38 are borrowed. Borrowing one ten turns 5 into 15 minus 8 equals 7, and 7 tens minus 3 tens equals 4. Remaining books: 47. Check by adding 47 plus 38 equals 85!',
       },
     ],
     visualBreakdown: [
@@ -723,7 +723,7 @@ const CURATED_CONCEPTS: CuratedSpec[] = [
     definition:
       'Addition combines two or more numbers into one total sum (symbol: +). When digits in a column add up to 10 or more, write down the Ones digit and carry the extra Ten over to the next column left.',
     everydayHook:
-      'Adding ₦48 + ₦37 at the stationery shop? Add the Ones first (8 + 7 = 15: write 5, carry 1), then add Tens (4 + 3 + 1 = 8) to get ₦85!',
+      'Adding 48 + 37 sticker points from Monday and Tuesday? Add the Ones first (8 + 7 = 15: write 5, carry 1), then add Tens (4 + 3 + 1 = 8) to get 85!',
     slides: [
       {
         title: '1. Place Value Addition & Simple Sums (24 + 13)',
@@ -1520,6 +1520,87 @@ export function buildCuratedVirtualLesson(params: {
   for (const spec of CURATED_CONCEPTS) {
     if (spec.match.test(params.question) || spec.match.test(cleanConcept)) {
       const styleLead = buildStyleToneLead(style, cleanConcept);
+      if (cleanConcept.toLowerCase().includes('subtract') && /\bgrade\s*[1-3]\b/i.test(params.gradeLevel)) {
+        const earlySlides: LessonSlide[] = [
+          {
+            title: '1. Taking Away With Apples (8 − 3)',
+            corePoint: 'Subtraction means taking some away and counting what is left!',
+            bullets: [
+              'Start with 8 red apples on the table.',
+              'Take away 3 apples (cross them out: 7, 6, 5).',
+              'Count what stays: 8 − 3 = 5 apples left! Check: 5 + 3 = 8 ✓',
+            ],
+            workedExample: '8 − 3 = 5 (Count back 3 steps from 8: 7, 6, 5!)',
+            spokenScript:
+              'Slide one: Taking away with apples. Suppose we have 8 red apples and eat 3 of them. Count back three steps from 8: 7, 6, 5. Eight minus three equals five apples left!',
+          },
+          {
+            title: '2. Counting Back on a Number Line (14 − 5)',
+            corePoint: 'Start on the bigger number and hop backward one step at a time.',
+            bullets: [
+              'Put your finger on 14 on the number line.',
+              'Jump backward 5 gentle hops: 13, 12, 11, 10, 9.',
+              'We land right on 9! So 14 − 5 = 9.',
+            ],
+            workedExample: 'Worked Check: 14 − 5 = 9, because 9 + 5 = 14 ✓',
+            spokenScript:
+              'Slide two: Counting back on a number line. Start on 14 and jump backward 5 steps: 13, 12, 11, 10, 9. So 14 minus 5 equals 9!',
+          },
+        ];
+        const earlyIntro = [
+          `Hello, young learner! Today we are exploring Taking Away (Subtraction) together.`,
+          styleLead,
+          `Subtraction simply means taking away from a group and counting how many remain.`,
+          `Let us count apples and jump along our number line step by step!`,
+        ];
+        return enrichLessonWithStudioModules({
+          topic: 'Subtraction — Taking Away Step by Step',
+          cleanConcept,
+          subject: 'Mathematics',
+          gradeLevel: params.gradeLevel,
+          introCards: earlyIntro,
+          spokenWelcome: earlyIntro.join(' '),
+          slides: earlySlides,
+          visualBreakdown: [
+            {
+              category: 'Easy Subtraction',
+              items: [
+                { label: '8 − 3 = 5', detail: 'Take 3 away from 8', example: 'Check: 5 + 3 = 8 ✓' },
+                { label: '14 − 5 = 9', detail: 'Count back 5 hops', example: 'Check: 9 + 5 = 14 ✓' },
+              ],
+            },
+          ],
+          shortRead: {
+            title: 'Taking Away Is Fun and Easy',
+            passage: [
+              'You see subtraction every day! If 9 birds sit on a tree branch and 4 fly away, count back 4 steps from 9: 8, 7, 6, 5. Five birds remain on the branch!',
+            ],
+            checkQuestion: 'If 9 birds sit on a tree and 4 fly away, how many are left?',
+            options: ['5 birds (9 − 4 = 5)', '13 birds', '4 birds'],
+            correctIndex: 0,
+            explanation: 'Counting back 4 from 9 gives 5!',
+          },
+          practicalLab: {
+            title: 'Count Back and Solve',
+            instruction: 'Try solving 12 − 4 by counting backward 4 steps from 12.',
+            hint: '11, 10, 9, 8!',
+            starterPrompt: 'Type your answer and check:',
+            sampleAnswer: '12 − 4 = 8, because 8 + 4 = 12.',
+            expectedKeywords: ['8'],
+          },
+          roundUp: {
+            takeaways: [
+              'Subtraction (take away) always makes the group smaller when taking away a positive amount.',
+              'Count backward carefully on a number line.',
+              'Check your answer by adding the two small numbers back together!',
+            ],
+            closingSpoken: 'Fantastic job! Always remember you can count back on your number line and check by adding!',
+          },
+          directAnswer: 'Tutor Edina · Easy Subtraction\n\n8 − 3 = 5 (take away 3 from 8 -> 5 left).\n14 − 5 = 9 (count back 5 steps from 14 -> 9). Check: 9 + 5 = 14 ✓',
+          directSpoken: 'Subtraction means taking away! For 8 minus 3, take away 3 from 8 to get 5. For 14 minus 5, count back 5 steps to land on 9.',
+        });
+      }
+
       const introCards = [
         `Welcome to class! Today we are exploring ${spec.topicTitle}.`,
         styleLead,

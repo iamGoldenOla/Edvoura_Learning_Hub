@@ -66,8 +66,8 @@ export function generateConceptIllustrationSvg(params: ConceptIllustrationParams
     <rect x="34" y="58" width="60" height="44" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
     <rect x="56" y="74" width="16" height="28" fill="#F59E0B" stroke="#0F172A" stroke-width="1.5"/>
     <text x="64" y="135" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="900" fill="#0F172A">PLACE</text>
-    <text x="64" y="156" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#14532D">School, Lagos</text>
-    <text x="64" y="174" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#14532D">Library, Park</text>
+    <text x="64" y="156" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#14532D">School, London</text>
+    <text x="64" y="174" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#14532D">Tokyo, Lagos</text>
   </g>
 
   <!-- Card 3: ANIMAL -->
@@ -107,7 +107,7 @@ export function generateConceptIllustrationSvg(params: ConceptIllustrationParams
   </g>
 
   <rect x="34" y="314" width="692" height="50" rx="12" fill="#FEF08A" stroke="#0F172A" stroke-width="2"/>
-  <text x="380" y="344" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#0F172A">Proper Nouns (e.g., Lagos, Victoria) ALWAYS begin with a Capital Letter!</text>
+  <text x="380" y="344" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#0F172A">Proper Nouns (e.g., London, Tokyo, Victoria) ALWAYS begin with a Capital Letter!</text>
 </svg>`;
   }
 
