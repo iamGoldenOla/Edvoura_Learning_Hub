@@ -27,13 +27,22 @@ export default async function DashboardLayout(props: { children: ReactNode }) {
   const hasAccess = isStaff ? true : (billingSummary?.entitlement.hasAccess ?? true);
   const subscriptionStatus = billingSummary?.subscription?.status ?? null;
 
+  const secondaryLabel =
+    learnerTrack === 'adult_literacy'
+      ? 'Adult Literacy'
+      : learnerTrack === 'adult_continuing'
+      ? 'Adult Learning'
+      : learnerTrack === 'exam_pod'
+      ? 'Exam Prep'
+      : viewer.currentUser.learnerProfile?.gradeLevelName ?? role.replace('_', ' ');
+
   return (
     <DashboardClientShell
       role={role}
       initialBand={initialBand}
       learnerTrack={learnerTrack}
       viewerName={viewer.currentUser.profile.fullName ?? viewer.currentUser.email}
-      viewerSecondaryLabel={viewer.currentUser.learnerProfile?.gradeLevelName ?? role.replace('_', ' ')}
+      viewerSecondaryLabel={secondaryLabel}
       viewerAvatarPath={viewer.currentUser.profile.avatarPath}
       subscriptionStatus={subscriptionStatus}
       hasAccess={hasAccess}

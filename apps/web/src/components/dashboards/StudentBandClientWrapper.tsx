@@ -20,6 +20,8 @@ import { EdvouraOfflineBackpack } from '@/components/offline/EdvouraOfflineBackp
 import { ClassroomDoorReveal } from '@/components/dashboards/student/ClassroomDoorReveal';
 import { PodClassroom3D } from '@/components/dashboards/student/PodClassroom3D';
 import { NoticeBoardCarousel } from '@/components/dashboards/student/NoticeBoardCarousel';
+import { AdultDashboardStudio } from '@/components/dashboards/student/AdultDashboardStudio';
+import { ExamPrepDashboardStudio } from '@/components/dashboards/student/ExamPrepDashboardStudio';
 
 const bandCopy = {
   '1-3': {
@@ -948,16 +950,22 @@ export default function StudentBandClientWrapper({
         </div>
 
         <div className="space-y-6 sm:space-y-8 xl:col-span-4 flex flex-col">
-          <Panel title={band === '4-6' ? 'Interactive Studios' : 'Studios & Exam Prep'} icon={Sparkles} color={band === '4-6' ? 'bg-indigo-100' : 'bg-yellow/40'}>
+          <Panel title={band === '4-6' ? 'Interactive Studios' : gradeTheme.gradeNumber >= 10 ? 'Senior Exam & Honours Studios' : 'Junior Discovery & Lab Studios'} icon={Sparkles} color={band === '4-6' ? 'bg-indigo-100' : 'bg-yellow/40'}>
             <div className="grid grid-cols-2 gap-2.5">
               <FunCard icon={BookMarked} label="Word Atlas" href="/dash/student/vocabulary" color="bg-pink-200" />
               <FunCard icon={Compass} label="Math Studio" href="/dash/student/math-studio" color="bg-yellow" />
               <FunCard icon={Cog} label="STEM Lab" href="/dash/student/anatomy-lab" color="bg-cyan-200" />
               <FunCard icon={Network} label="Skill Roadmap" href="/dash/student/roadmap" color="bg-emerald-200" />
-              {band === '7-12' && (
+              {band === '7-12' && gradeTheme.gradeNumber >= 10 && (
                 <>
-                  <FunCard icon={Target} label="Exam Prep" href="/dash/student/exam-prep" color="bg-rose-200" />
+                  <FunCard icon={Target} label="WAEC & JAMB" href="/dash/student/exam-prep" color="bg-rose-200" />
                   <FunCard icon={FileText} label="Past Papers" href="/dash/student/past-questions" color="bg-indigo-200" />
+                </>
+              )}
+              {band === '7-12' && gradeTheme.gradeNumber < 10 && (
+                <>
+                  <FunCard icon={Target} label="Checkpoint Mock" href="/dash/student/exam-prep" color="bg-sky-200" />
+                  <FunCard icon={Users} label="Correction Pod" href="/dash/student/correction-pod" color="bg-indigo-200" />
                 </>
               )}
             </div>
@@ -1038,6 +1046,27 @@ export default function StudentBandClientWrapper({
     </div>
   );
   };
+
+  if (
+    !readOnlyPreview &&
+    (dashboard.learnerTrack === 'adult_literacy' || dashboard.learnerTrack === 'adult_continuing')
+  ) {
+    return (
+      <AdultDashboardStudio
+        dashboard={dashboard}
+        variant={dashboard.learnerTrack}
+      />
+    );
+  }
+
+  if (!readOnlyPreview && dashboard.learnerTrack === 'exam_pod') {
+    return (
+      <ExamPrepDashboardStudio
+        dashboard={dashboard}
+        readOnlyPreview={readOnlyPreview}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6 w-full min-w-0">

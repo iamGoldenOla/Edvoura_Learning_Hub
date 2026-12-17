@@ -260,6 +260,62 @@ function LockedSidebarNav({ initialBand }: { initialBand: LearnerBand }) {
   return <div>{renderSections(pathname, sections)}</div>;
 }
 
+const TRACK_NAV_OVERRIDES: Record<string, NavSection[]> = {
+  adult_literacy: [
+    {
+      title: 'Reading & Writing',
+      items: [
+        { href: '/dash/student', icon: Layout, label: 'My Workspace', exact: true },
+        { href: '/dash/student/literacy', icon: Volume2, label: 'Phonics & Letters' },
+        { href: '/dash/student/library', icon: Library, label: 'Reading Practice' },
+        { href: '/dash/student/assignments', icon: NotebookPen, label: 'Writing & Uploads' },
+        { href: '/dash/student/live', icon: Video, label: 'Live Tutor' },
+        { href: '/dash/student/vocabulary', icon: BookOpen, label: 'Word Builder' },
+        { href: '/dash/profile', icon: UserCircle2, label: 'My Profile' },
+      ],
+    },
+  ],
+  adult_continuing: [
+    {
+      title: 'Adult Workspace',
+      items: [
+        { href: '/dash/student', icon: Layout, label: 'Home Workspace', exact: true },
+        { href: '/dash/student/live', icon: Video, label: 'Live Coaching' },
+        { href: '/dash/student/library', icon: Library, label: 'Reading Library' },
+        { href: '/dash/student/assignments', icon: NotebookPen, label: 'Writing & Tasks' },
+        { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
+        { href: '/dash/student/notes', icon: ScrollText, label: 'My Notes' },
+        { href: '/dash/student/tutor-chat', icon: MessageCircle, label: 'Messages' },
+        { href: '/dash/profile', icon: UserCircle2, label: 'Profile' },
+      ],
+    },
+  ],
+  exam_pod: [
+    {
+      title: 'Exam Prep Core',
+      items: [
+        { href: '/dash/student', icon: Target, label: 'Exam Command Center', exact: true },
+        { href: '/dash/student/exam-prep', icon: GraduationCap, label: 'Timed CBT Mocks' },
+        { href: '/dash/student/past-questions', icon: ScrollText, label: 'Past Questions' },
+        { href: '/dash/student/assignments', icon: ClipboardList, label: 'Mock Submissions' },
+        { href: '/dash/student/correction-pod', icon: Users, label: '3D Correction Pod' },
+        { href: '/dash/student/live', icon: Video, label: 'Live Exam Class' },
+      ],
+    },
+    {
+      title: 'Revision & Analytics',
+      items: [
+        { href: '/dash/student/quiz', icon: PlayCircle, label: 'AI Study Hub' },
+        { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
+        { href: '/dash/student/math-studio', icon: Calculator, label: 'Math Studio' },
+        { href: '/dash/student/anatomy-lab', icon: Cog, label: 'STEM MechLab' },
+        { href: '/dash/student/analytics', icon: LineChart, label: 'Readiness Analytics' },
+        { href: '/dash/profile', icon: UserCircle2, label: 'Profile' },
+      ],
+    },
+  ],
+};
+
 function StudentSidebarNavContent({
   initialBand,
   learnerTrack = null,
@@ -270,33 +326,30 @@ function StudentSidebarNavContent({
   const { band } = useBand();
   const pathname = usePathname();
   const activeBand = band || initialBand;
-  const sections = LOCKED_NAV_BY_BAND[activeBand] ?? LOCKED_NAV_BY_BAND[initialBand] ?? LOCKED_NAV_BY_BAND['7-12'];
-  const isExplorer = activeBand === '1-3';
-  const isAdultLiteracy = learnerTrack === 'adult_literacy';
+  const sections =
+    (learnerTrack && TRACK_NAV_OVERRIDES[learnerTrack]) ||
+    LOCKED_NAV_BY_BAND[activeBand] ||
+    LOCKED_NAV_BY_BAND[initialBand] ||
+    LOCKED_NAV_BY_BAND['7-12'];
+  const isAdult = learnerTrack === 'adult_literacy' || learnerTrack === 'adult_continuing';
 
   return (
     <div>
       {renderSections(pathname, sections)}
-      <div className="mt-5 mx-2 rounded-2xl border-2 border-white/15 bg-white/5 p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white/75">
-          <span>3D Campus</span>
-          <span className="text-yellow">TOUR</span>
-        </div>
-        {isAdultLiteracy && (
+      {!isAdult && (
+        <div className="mt-5 mx-2 rounded-2xl border-2 border-white/15 bg-white/5 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white/75">
+            <span>3D Campus</span>
+            <span className="text-yellow">TOUR</span>
+          </div>
           <Link
-            href="/dash/student/literacy"
-            className="block w-full rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors"
+            href="/campus"
+            className="block w-full rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-bold text-white/90 transition-colors"
           >
-            Literacy Studio (Audio) →
+            Tour 3D Campus →
           </Link>
-        )}
-        <Link
-          href="/campus"
-          className="block w-full rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-bold text-white/90 transition-colors"
-        >
-          Tour 3D Campus →
-        </Link>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
