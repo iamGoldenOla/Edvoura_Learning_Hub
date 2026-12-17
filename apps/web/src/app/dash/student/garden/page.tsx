@@ -73,10 +73,10 @@ export default function GardenPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 sm:space-y-10 pb-20 px-4 sm:px-8 animate-in fade-in duration-700 min-w-0">
-      <header className="text-center bg-white border-[3px] sm:border-[4px] border-dark rounded-[28px] sm:rounded-[40px] p-6 sm:p-10 shadow-[6px_6px_0px_#060E1C] sm:shadow-[12px_12px_0px_#060E1C] min-w-0">
-        <h1 className="text-4xl sm:text-6xl font-heading font-black text-dark tracking-tight break-words">Magic Garden</h1>
-        <p className="mt-2 sm:mt-4 text-base sm:text-xl text-dark/65 font-semibold italic break-words">
+    <div className="max-w-6xl mx-auto space-y-8 pb-16 animate-in fade-in duration-700 min-w-0">
+      <header className="text-center bg-white border-[3px] sm:border-[4px] border-dark rounded-[28px] p-6 sm:p-8 shadow-[8px_8px_0px_#060E1C] min-w-0">
+        <h1 className="text-3xl sm:text-5xl font-heading font-black text-dark tracking-tight break-words">Magic Garden</h1>
+        <p className="mt-2 sm:mt-3 text-sm sm:text-lg text-dark/65 font-semibold italic break-words">
           Every quiz and assignment you complete grows new flowers in your garden!
         </p>
       </header>

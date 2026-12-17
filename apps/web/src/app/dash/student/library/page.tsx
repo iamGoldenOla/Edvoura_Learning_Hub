@@ -24,8 +24,7 @@ export default async function LibraryPage() {
       .maybeSingle(),
   ]);
 
-  const studentName = userProfile?.full_name || '';
-  const studentFirstName = studentName.split(' ')[0]?.toLowerCase() || '';
+  const studentFullNameLower = (userProfile?.full_name || '').trim().toLowerCase();
   const gradeLevelId = stProfile?.grade_level_id;
 
   // 2. Get student's enrolled class IDs + all classes for student's grade level
@@ -65,22 +64,22 @@ export default async function LibraryPage() {
       .limit(100),
   ]);
 
-  // Combine and deduplicate while excluding resources targeted strictly to another student
+  // Combine and deduplicate while strictly excluding resources targeted to another student
   const combinedMap = new Map();
   for (const item of [...(classResources || []), ...(recentEvents || [])]) {
     const payload = item.payload || {};
     const targetId = typeof payload.target_student_id === 'string' ? payload.target_student_id : null;
     if (targetId && targetId !== studentUserId) continue;
 
-    const titleLower = String(payload.title || '').toLowerCase();
-    const descLower = String(payload.description || '').toLowerCase();
-    const isTargeted = targetId === studentUserId;
-    const isNameMatch = Boolean(
-      studentFirstName &&
-      studentFirstName.length >= 3 &&
-      (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName)),
-    );
-    if (isTargeted || isNameMatch || classIds.includes(item.class_id)) {
+    const targetIds = Array.isArray(payload.target_student_ids) ? payload.target_student_ids : [];
+    if (targetIds.length > 0 && !targetIds.includes(studentUserId)) continue;
+
+    const targetNameLower = String(payload.target_student_name || '').trim().toLowerCase();
+    const isTargeted = targetId === studentUserId || targetIds.includes(studentUserId);
+    const isExactNameMatch = Boolean(studentFullNameLower && targetNameLower && targetNameLower === studentFullNameLower);
+    const isUnscopedClassMatch = !targetId && targetIds.length === 0 && !targetNameLower && Boolean(item.class_id && classIds.includes(item.class_id));
+
+    if (isTargeted || isExactNameMatch || isUnscopedClassMatch) {
       combinedMap.set(item.id, item);
     }
   }

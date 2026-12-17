@@ -57,10 +57,10 @@ export default function PrizeBoxPage() {
   const unlockedCount = prizes.filter((p) => p.unlocked).length;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-12 pb-20 animate-in fade-in duration-700">
-      <header className="text-center bg-white border-[4px] border-dark rounded-[40px] p-12 shadow-[12px_12px_0px_#060E1C]">
-        <h1 className="text-5xl sm:text-6xl font-heading font-black text-dark tracking-tight">My Prize Box</h1>
-        <p className="mt-4 text-xl sm:text-2xl text-dark/60 font-semibold italic">
+    <div className="max-w-6xl mx-auto space-y-8 pb-16 animate-in fade-in duration-700">
+      <header className="text-center bg-white border-[3px] sm:border-[4px] border-dark rounded-[28px] p-6 sm:p-8 shadow-[8px_8px_0px_#060E1C]">
+        <h1 className="text-3xl sm:text-5xl font-heading font-black text-dark tracking-tight">My Prize Box</h1>
+        <p className="mt-3 text-base sm:text-lg text-dark/65 font-semibold italic">
           {unlockedCount} of {prizes.length} stickers unlocked — collect stickers for every mission you finish!
         </p>
       </header>

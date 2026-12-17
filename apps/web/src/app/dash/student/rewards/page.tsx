@@ -80,7 +80,7 @@ export default async function RewardsPage() {
           icon={Coins} 
           color="bg-blue-100" 
           textColor="text-blue-600" 
-          description="Spend in the Shop"
+          description="Earned from quizzes & tasks"
         />
         <RewardCard 
           label="Total Badges" 
@@ -92,7 +92,7 @@ export default async function RewardsPage() {
         />
       </div>
 
-      <div className="bg-white border-[6px] border-dark rounded-[60px] p-12 shadow-[16px_16px_0px_#060E1C] relative overflow-hidden">
+      <div className="bg-white border-[4px] border-dark rounded-[32px] p-6 sm:p-8 shadow-[10px_10px_0px_#060E1C] relative overflow-hidden">
         <h2 className="text-3xl font-black text-dark mb-8 flex items-center gap-3">
           <Trophy className="h-8 w-8 text-yellow" />
           Hall of Fame

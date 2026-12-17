@@ -6,13 +6,13 @@ export default async function StudentTutorChatPage() {
   const senderName = viewer.currentUser.profile.fullName ?? 'Student';
 
   return (
-    <div className="mx-auto max-w-[1680px] space-y-10 p-6 sm:p-8 pb-24">
-      <div className="border-[4px] border-dark rounded-[28px] bg-white shadow-[10px_10px_0px_#060E1C] overflow-hidden">
-        <div className="p-8 border-b-[4px] border-dark bg-sky-100">
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[0.92] text-dark">
+    <div className="mx-auto max-w-[1440px] space-y-6 pb-16">
+      <div className="border-[3px] sm:border-[4px] border-dark rounded-[24px] bg-white shadow-[8px_8px_0px_#060E1C] overflow-hidden">
+        <div className="p-5 sm:p-7 border-b-[3px] sm:border-b-[4px] border-dark bg-sky-100">
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-dark">
             Messages
           </h1>
-          <p className="mt-4 text-sm md:text-base font-bold text-dark/70 max-w-xl">
+          <p className="mt-2 text-xs sm:text-sm font-bold text-dark/70 max-w-xl">
             Message your assigned tutor, linked parent/guardian, or Edvoura Support safely. Student-to-student direct messaging is disabled for child safety.
           </p>
         </div>

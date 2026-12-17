@@ -53,6 +53,8 @@ export default async function NotesPage() {
   const studentGradeCode = dashboard.profile.gradeLevelCode || 'grade_3';
   const studentGradeName = dashboard.profile.gradeLevelName || 'Primary 3 (Grade 3)';
 
+  const studentFullNameLower = (dashboard.profile.fullName ?? '').trim().toLowerCase();
+
   const filteredNotes = filterPublishedContentForStudentAudience(publishedNotes ?? [], {
     gradeLevelName: studentGradeName,
     gradeLevelCode: studentGradeCode,
@@ -65,15 +67,13 @@ export default async function NotesPage() {
     if (targetScope === 'one_on_one' || targetIds.length > 0 || targetSingle) {
       if (targetSingle === viewer.currentUser.userId || targetIds.includes(viewer.currentUser.userId)) return true;
       const targetName = String(cj.target_student_name ?? '').trim().toLowerCase();
-      const first = dashboard.profile.fullName?.split(' ')[0]?.toLowerCase() || '';
-      return Boolean(targetName && first && targetName.includes(first));
+      return Boolean(targetName && studentFullNameLower && targetName === studentFullNameLower);
     }
     return true;
   });
 
   // Fetch tutor-uploaded files from learning_activity_events strictly scoped to this student or their enrolled classes
   const enrolledClassIds = dashboard.enrollments.map((e) => e.classId).filter(Boolean);
-  const studentFirstName = dashboard.profile.fullName?.split(' ')[0]?.toLowerCase() || '';
   const { data: tutorResources } = await supabaseAdmin
     .from('learning_activity_events')
     .select('id, event_type, payload, created_at, assignment_id, class_id')
@@ -83,18 +83,15 @@ export default async function NotesPage() {
 
   const matchingTutorResources = (tutorResources || []).filter((r) => {
     const p = (r.payload || {}) as Record<string, unknown>;
-    const titleLower = String(p.title || '').toLowerCase();
-    const descLower = String(p.description || '').toLowerCase();
     const targetId = typeof p.target_student_id === 'string' ? p.target_student_id : null;
     if (targetId && targetId !== viewer.currentUser.userId) return false;
-    const isTargeted = targetId === viewer.currentUser.userId;
-    const isClassMatch = Boolean(r.class_id && enrolledClassIds.includes(r.class_id));
-    const isNameMatch = Boolean(
-      studentFirstName &&
-      studentFirstName.length >= 3 &&
-      (titleLower.includes(studentFirstName) || descLower.includes(studentFirstName)),
-    );
-    return isTargeted || isClassMatch || isNameMatch;
+    const targetIds = Array.isArray(p.target_student_ids) ? p.target_student_ids : [];
+    if (targetIds.length > 0 && !targetIds.includes(viewer.currentUser.userId)) return false;
+    const targetNameLower = String(p.target_student_name || '').trim().toLowerCase();
+    const isTargeted = targetId === viewer.currentUser.userId || targetIds.includes(viewer.currentUser.userId);
+    const isExactNameMatch = Boolean(studentFullNameLower && targetNameLower && targetNameLower === studentFullNameLower);
+    const isUnscopedClassMatch = !targetId && targetIds.length === 0 && !targetNameLower && Boolean(r.class_id && enrolledClassIds.includes(r.class_id));
+    return isTargeted || isExactNameMatch || isUnscopedClassMatch;
   });
 
   if (matchingTutorResources.length > 0) {
