@@ -31,6 +31,8 @@ import {
 } from './prompts';
 
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+const BREWKEG_BASE_URL = 'https://brewkeg.dev/v1';
+const DEFAULT_BREWKEG_MODEL = process.env.BREWKEG_MODEL ?? 'brewkeg-pro';
 const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? 'meta-llama/llama-3.1-70b-instruct';
 const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-flash-lite-latest';
 const MAX_RETRIES = 3;
@@ -127,6 +129,44 @@ export function extractJsonPayload(text: string) {
 function cleanAndParse(text: string, schema: z.ZodTypeAny) {
   const parsed = extractJsonPayload(text);
   return schema.parse(parsed);
+}
+
+function getBrewkegKey() {
+  return (process.env.BREWKEG_API_KEY || '').trim() || null;
+}
+
+async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?: string) {
+  const apiKey = getBrewkegKey();
+  if (!apiKey) {
+    throw new Error('BREWKEG_API_KEY not configured');
+  }
+
+  const candidateModels = [...new Set([DEFAULT_BREWKEG_MODEL, 'brewkeg-pro', 'brewkeg-nano'])];
+  const failures: string[] = [];
+
+  for (const modelName of candidateModels) {
+    try {
+      const brewkegClient = createOpenAI({
+        baseURL: BREWKEG_BASE_URL,
+        apiKey,
+      });
+      const { text } = await generateText({
+        model: brewkegClient(modelName),
+        system: systemPrompt || SYSTEM_IDENTITY,
+        prompt,
+        temperature,
+      });
+      if (text?.trim()) {
+        return { text: text.trim(), provider: `brewkeg:${modelName}` };
+      }
+    } catch (error: unknown) {
+      const failure = error instanceof Error ? error.message : String(error);
+      failures.push(`${modelName}: ${failure}`);
+      console.warn(`[AI Orchestrator] Brewkeg model ${modelName} failed.`, failure);
+    }
+  }
+
+  throw new Error(`Brewkeg failed across models: ${failures.join(' | ')}`);
 }
 
 async function tryOpenRouterText(prompt: string, temperature: number) {
@@ -660,6 +700,22 @@ async function generateValidatedWithFallback<TSchema extends z.ZodTypeAny>(optio
         : '';
     const promptWithRetry = options.prompt + retryHint;
 
+    // 0. Priority 1: Brewkeg unified inference gateway (when BREWKEG_API_KEY is configured)
+    if (getBrewkegKey()) {
+      try {
+        const brewkegResult = await tryBrewkegText(promptWithRetry, options.temperature);
+        return {
+          success: true as const,
+          data: cleanAndParse(brewkegResult.text, options.schema),
+          provider: brewkegResult.provider,
+          attempts: attempt + 1,
+        };
+      } catch (error: unknown) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        console.warn('[AI Orchestrator] Brewkeg failed, trying OpenRouter...', lastError.message);
+      }
+    }
+
     try {
       const openRouterResult = await tryOpenRouterText(promptWithRetry, options.temperature);
       return {
@@ -876,6 +932,19 @@ export async function generateDirectTextWithFallback(options: {
 }) {
   const systemPrompt = options.systemPrompt || SYSTEM_IDENTITY;
   const temperature = options.temperature ?? 0.7;
+
+  // 0. Priority 1: Brewkeg API Gateway (when BREWKEG_API_KEY is set)
+  if (getBrewkegKey()) {
+    try {
+      const brewkegResult = await tryBrewkegText(options.userPrompt, temperature, systemPrompt);
+      if (brewkegResult.text?.trim()) {
+        return { success: true as const, text: brewkegResult.text.trim(), provider: brewkegResult.provider };
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('[AI Orchestrator] Direct text Brewkeg failed, trying OpenRouter...', msg);
+    }
+  }
 
   // 1. Try OpenRouter
   try {

@@ -169,6 +169,7 @@ export default function DashboardClientShell({
         { label: 'Classes', href: '/dash/student/classes' },
         { label: 'Subjects', href: '/dash/student/subjects' },
         { label: 'Assignments & Homework', href: '/dash/student/assignments' },
+        { label: 'Edvoura Docs (Word Studio)', href: '/dash/student/docs' },
         { label: '3D Assignment Correction Pod', href: '/dash/student/correction-pod' },
         { label: 'AI Study Hub & Quiz', href: '/dash/student/quiz' },
         { label: 'Games Play Zone', href: '/dash/student/games' },

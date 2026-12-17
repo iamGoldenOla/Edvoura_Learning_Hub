@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Users } from 'lucide-react';
+import { FileText, Users } from 'lucide-react';
 import { useBand } from './BandContext';
 import ChildHomeworkView from './ChildHomeworkView';
 import StudentAssignmentUploadCard from './StudentAssignmentUploadCard';
@@ -59,12 +59,20 @@ export default function StudentHomeworkWorkspace({
       <div className="border-[4px] border-dark bg-white rounded-[28px] shadow-[8px_8px_0px_#060E1C] p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <h1 className="text-4xl font-heading tracking-tight text-dark">Homework Workspace</h1>
-          <Link
-            href="/dash/student/correction-pod"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border-[3px] border-dark bg-blue-600 text-white font-black uppercase text-xs tracking-wider shadow-[4px_4px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all shrink-0"
-          >
-            <Users className="h-4 w-4" /> Enter 3D Correction Pod →
-          </Link>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link
+              href="/dash/student/docs"
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border-[3px] border-dark bg-yellow text-dark font-black uppercase text-xs tracking-wider shadow-[4px_4px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+            >
+              <FileText className="h-4 w-4" /> Write in Edvoura Docs
+            </Link>
+            <Link
+              href="/dash/student/correction-pod"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border-[3px] border-dark bg-blue-600 text-white font-black uppercase text-xs tracking-wider shadow-[4px_4px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+            >
+              <Users className="h-4 w-4" /> Enter 3D Correction Pod →
+            </Link>
+          </div>
         </div>
         
         {/* Tab Buttons */}

@@ -60,6 +60,7 @@ const KNOWN_STUDENT_ROUTES = new Set([
   '/dash/student/assembly',
   '/dash/student/assignments',
   '/dash/student/correction-pod',
+  '/dash/student/docs',
   '/dash/student/homework',
   '/dash/student/badges',
   '/dash/student/classes',
@@ -156,6 +157,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Assignments' },
+        { href: '/dash/student/docs', icon: ScrollText, label: 'Docs (NEW)' },
         { href: '/dash/student/correction-pod', icon: Users, label: 'Correction Pod' },
         { href: '/dash/student/library', icon: Library, label: 'Library & Notes' },
       ],
@@ -190,6 +192,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Assignments' },
+        { href: '/dash/student/docs', icon: ScrollText, label: 'Docs (NEW)' },
         { href: '/dash/student/correction-pod', icon: Users, label: 'Correction Pod' },
         { href: '/dash/student/exam-prep', icon: Target, label: 'Exam Prep & Mocks' },
         { href: '/dash/student/past-questions', icon: ScrollText, label: 'Past Questions' },
@@ -240,13 +243,22 @@ const safeHref = (href: string) => (KNOWN_STUDENT_ROUTES.has(href) ? href : '/da
 const isActiveRoute = (pathname: string, href: string, exact?: boolean) =>
   exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
-const NavItem = ({ href, icon: Icon, label, active }: { href: string; icon: React.ComponentType<{ className?: string }>; label: string; active?: boolean; }) => (
-  <Link href={safeHref(href)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all border-[3px] mb-1.5 ${active ? 'bg-yellow border-dark text-dark shadow-[3px_3px_0px_#ffffff] translate-x-[-2px] translate-y-[-2px]' : 'bg-transparent border-transparent text-white/80 hover:bg-white/10 hover:border-white/20 hover:text-white'}`}>
-    <Icon className="h-5 w-5 shrink-0" />
-    <span className="text-sm font-black tracking-tight">{label}</span>
-    {active ? <div className="ml-auto h-2.5 w-2.5 rounded-full border-[2px] border-dark bg-white" /> : null}
-  </Link>
-);
+const NavItem = ({ href, icon: Icon, label, active }: { href: string; icon: React.ComponentType<{ className?: string }>; label: string; active?: boolean; }) => {
+  const isNew = label.endsWith('(NEW)');
+  const displayLabel = isNew ? label.replace(/\s*\(NEW\)$/, '') : label;
+  return (
+    <Link href={safeHref(href)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all border-[3px] mb-1.5 ${active ? 'bg-yellow border-dark text-dark shadow-[3px_3px_0px_#ffffff] translate-x-[-2px] translate-y-[-2px]' : 'bg-transparent border-transparent text-white/80 hover:bg-white/10 hover:border-white/20 hover:text-white'}`}>
+      <Icon className="h-5 w-5 shrink-0" />
+      <span className="text-sm font-black tracking-tight">{displayLabel}</span>
+      {isNew && (
+        <span className={`ml-auto rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider ${active ? 'bg-dark text-yellow' : 'bg-sky-500/25 text-sky-300 border border-sky-400/40'}`}>
+          NEW
+        </span>
+      )}
+      {active && !isNew ? <div className="ml-auto h-2.5 w-2.5 rounded-full border-[2px] border-dark bg-white" /> : null}
+    </Link>
+  );
+};
 
 const renderSections = (pathname: string, sections: NavSection[]) =>
   sections.map((section, sectionIndex) => (
@@ -288,6 +300,7 @@ const TRACK_NAV_OVERRIDES: Record<string, NavSection[]> = {
         { href: '/dash/student/live', icon: Video, label: 'Live Coaching' },
         { href: '/dash/student/library', icon: Library, label: 'Reading Library' },
         { href: '/dash/student/assignments', icon: NotebookPen, label: 'Writing & Tasks' },
+        { href: '/dash/student/docs', icon: ScrollText, label: 'Docs (NEW)' },
         { href: '/dash/student/vocabulary', icon: Sparkles, label: 'Word Atlas' },
         { href: '/dash/student/notes', icon: ScrollText, label: 'My Notes' },
         { href: '/dash/student/tutor-chat', icon: MessageCircle, label: 'Messages' },
@@ -304,6 +317,7 @@ const TRACK_NAV_OVERRIDES: Record<string, NavSection[]> = {
         { href: '/dash/student/exam-prep', icon: GraduationCap, label: 'Timed CBT Mocks' },
         { href: '/dash/student/past-questions', icon: ScrollText, label: 'Past Questions' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Mock Submissions' },
+        { href: '/dash/student/docs', icon: ScrollText, label: 'Docs (NEW)' },
         { href: '/dash/student/correction-pod', icon: Users, label: '3D Correction Pod' },
         { href: '/dash/student/live', icon: Video, label: 'Live Exam Class' },
       ],
