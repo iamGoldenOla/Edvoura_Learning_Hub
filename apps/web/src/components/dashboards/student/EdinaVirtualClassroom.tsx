@@ -425,6 +425,31 @@ export default function EdinaVirtualClassroom({
     return 'Good evening';
   }, []);
 
+  const domainInfo = useMemo(
+    () => detectTopicDomain(lesson.cleanConcept || activeTopicQuery, activeSubject),
+    [lesson.cleanConcept, activeTopicQuery, activeSubject]
+  );
+
+  const matchedMathPreset = useMemo(() => {
+    if (!domainInfo.mathSolution) return null;
+    return (
+      MANIMGX_PRESETS.find((p) => p.id === domainInfo.mathSolution!.mathMotionPresetId) ||
+      MANIMGX_PRESETS[0]
+    );
+  }, [domainInfo]);
+
+  const resolvedMathParams = useMemo(() => {
+    if (!matchedMathPreset) return {};
+    const out: Record<string, number> = {};
+    matchedMathPreset.parameters.forEach((p) => {
+      out[p.id] =
+        mathLabParams[p.id] ??
+        domainInfo.mathSolution?.mathMotionDefaultParams?.[p.id] ??
+        p.default;
+    });
+    return out;
+  }, [matchedMathPreset, mathLabParams, domainInfo]);
+
   // Elapsed clock
   useEffect(() => {
     if (gate !== 'classroom') return;
@@ -1444,28 +1469,6 @@ export default function EdinaVirtualClassroom({
   const currentSlide = lesson.slides[slideIdx] || lesson.slides[0];
   const currentVideo = videos[activeVideoIdx] || videos[0] || null;
   const activePodcastTurn = lesson.podcastTurns[podcastTurnIdx] || lesson.podcastTurns[0];
-  const domainInfo = useMemo(
-    () => detectTopicDomain(lesson.cleanConcept || activeTopicQuery, activeSubject),
-    [lesson.cleanConcept, activeTopicQuery, activeSubject]
-  );
-  const matchedMathPreset = useMemo(() => {
-    if (!domainInfo.mathSolution) return null;
-    return (
-      MANIMGX_PRESETS.find((p) => p.id === domainInfo.mathSolution!.mathMotionPresetId) ||
-      MANIMGX_PRESETS[0]
-    );
-  }, [domainInfo]);
-  const resolvedMathParams = useMemo(() => {
-    if (!matchedMathPreset) return {};
-    const out: Record<string, number> = {};
-    matchedMathPreset.parameters.forEach((p) => {
-      out[p.id] =
-        mathLabParams[p.id] ??
-        domainInfo.mathSolution?.mathMotionDefaultParams?.[p.id] ??
-        p.default;
-    });
-    return out;
-  }, [matchedMathPreset, mathLabParams, domainInfo]);
   const resolvedPdfSliceUrl =
     activePdfSliceUrl ||
     weeklyLessons.find(

@@ -27,15 +27,14 @@ export default function AnimatedTutorAvatar({
 
   // Smooth audio equalizer wave animation driven by active audio state
   useEffect(() => {
-    if (!isSpeaking) {
-      setPulseStep(0);
-      return;
-    }
+    if (!isSpeaking) return;
     const timer = window.setInterval(() => {
       setPulseStep((prev) => (prev + 1) % 8);
     }, 115);
     return () => window.clearInterval(timer);
   }, [isSpeaking, wordProgress]);
+
+  const activePulse = isSpeaking ? pulseStep : 0;
 
   return (
     <div className="relative inline-flex items-center gap-2 shrink-0">
@@ -47,7 +46,7 @@ export default function AnimatedTutorAvatar({
         }`}
         style={{
           transform: isSpeaking
-            ? `translateY(${pulseStep % 2 === 0 ? '-1px' : '0.5px'}) scale(1.015)`
+            ? `translateY(${activePulse % 2 === 0 ? '-1px' : '0.5px'}) scale(1.015)`
             : 'scale(1)',
         }}
       >
@@ -73,7 +72,7 @@ export default function AnimatedTutorAvatar({
               key={bar}
               className="w-[3px] rounded-full bg-emerald-400 transition-all duration-100"
               style={{
-                height: `${30 + ((pulseStep * 19 + bar * 31) % 70)}%`,
+                height: `${30 + ((activePulse * 19 + bar * 31) % 70)}%`,
               }}
             />
           ))}

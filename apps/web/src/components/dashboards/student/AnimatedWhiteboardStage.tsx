@@ -14,99 +14,8 @@ interface AnimatedWhiteboardStageProps {
   spokenText?: string;
 }
 
-export default function AnimatedWhiteboardStage({
-  slide,
-  slideIdx,
-  slideImageUrl,
-  topic,
-  isSpeaking,
-  spokenWordIdx = 0,
-  spokenText = '',
-}: AnimatedWhiteboardStageProps) {
-  const titleText = (slide?.title || topic).replace(/^\d+\.\s*/, '');
-  const coreText = slide?.corePoint || '';
-  const bullets = (slide?.bullets || []).slice(0, 3);
-  const exampleText = slide?.workedExample || '';
-
-  const [charStep, setCharStep] = useState(0);
-  const [replayNonce, setReplayNonce] = useState(0);
-  const [wipeActive, setWipeActive] = useState(false);
-
-  const totalChars =
-    titleText.length +
-    coreText.length +
-    bullets.reduce((sum, b) => sum + b.length, 0) +
-    exampleText.length +
-    12;
-
-  const totalSpokenWords = Math.max(
-    1,
-    (spokenText || slide?.spokenScript || '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean).length
-  );
-
-  // Trigger calm dry-erase wipe sweep when changing slides
-  useEffect(() => {
-    setWipeActive(true);
-    setCharStep(0);
-    const wipeOff = window.setTimeout(() => setWipeActive(false), 420);
-    return () => window.clearTimeout(wipeOff);
-  }, [slideIdx, topic, replayNonce]);
-
-  // Synchronize pen writing pace calmly to Tutor Edina's spoken words (or gentle pace if paused/replayed)
-  useEffect(() => {
-    if (isSpeaking && spokenWordIdx > 0) {
-      const targetByVoice = Math.min(
-        totalChars,
-        Math.round(((spokenWordIdx + 2) / totalSpokenWords) * totalChars)
-      );
-      setCharStep((prev) => Math.max(prev, targetByVoice));
-      return;
-    }
-
-    const gentleTimer = window.setInterval(() => {
-      setCharStep((prev) => {
-        if (prev >= totalChars) {
-          window.clearInterval(gentleTimer);
-          return totalChars;
-        }
-        return prev + 1;
-      });
-    }, isSpeaking ? 55 : 42);
-
-    return () => window.clearInterval(gentleTimer);
-  }, [slideIdx, topic, replayNonce, totalChars, isSpeaking, spokenWordIdx, totalSpokenWords]);
-
-  // Slice visible ink across sequential writing zones so the active marker pen moves line-by-line
-  let budget = charStep;
-  const shownTitle = titleText.slice(0, Math.max(0, budget));
-  const writingTitle = budget < titleText.length;
-  budget = Math.max(0, budget - titleText.length);
-
-  const shownCore = coreText.slice(0, Math.max(0, budget));
-  const writingCore = !writingTitle && budget > 0 && budget < coreText.length;
-  budget = Math.max(0, budget - coreText.length);
-
-  const shownBullets = bullets.map((b) => {
-    const slice = b.slice(0, Math.max(0, budget));
-    const activeHere = budget > 0 && budget < b.length;
-    budget = Math.max(0, budget - b.length);
-    return { full: b, slice, activeHere };
-  });
-
-  const shownExample = exampleText.slice(0, Math.max(0, budget));
-  const writingExample =
-    !writingTitle &&
-    !writingCore &&
-    !shownBullets.some((b) => b.activeHere) &&
-    budget > 0 &&
-    budget < exampleText.length;
-
-  const isWriting = charStep < totalChars;
-
-  const MarkerNib = () => (
+function MarkerNib() {
+  return (
     <span
       className="inline-flex items-center align-middle ml-1 -translate-y-0.5 transition-transform duration-150"
       aria-hidden="true"
@@ -129,6 +38,115 @@ export default function AnimatedWhiteboardStage({
       </svg>
     </span>
   );
+}
+
+export default function AnimatedWhiteboardStage({
+  slide,
+  slideIdx,
+  slideImageUrl,
+  topic,
+  isSpeaking,
+  spokenWordIdx = 0,
+  spokenText = '',
+}: AnimatedWhiteboardStageProps) {
+  const titleText = (slide?.title || topic).replace(/^\d+\.\s*/, '');
+  const coreText = slide?.corePoint || '';
+  const bullets = (slide?.bullets || []).slice(0, 3);
+  const exampleText = slide?.workedExample || '';
+
+  const [timerStep, setTimerStep] = useState(0);
+  const [replayNonce, setReplayNonce] = useState(0);
+  const [wipeActive, setWipeActive] = useState(false);
+
+  const totalChars =
+    titleText.length +
+    coreText.length +
+    bullets.reduce((sum, b) => sum + b.length, 0) +
+    exampleText.length +
+    12;
+
+  const totalSpokenWords = Math.max(
+    1,
+    (spokenText || slide?.spokenScript || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length
+  );
+
+  // Trigger calm dry-erase wipe sweep + smooth ink timer on slide change
+  useEffect(() => {
+    const startWipe = window.setTimeout(() => {
+      setWipeActive(true);
+      setTimerStep(0);
+    }, 0);
+    const wipeOff = window.setTimeout(() => setWipeActive(false), 420);
+
+    const gentleTimer = window.setInterval(() => {
+      setTimerStep((prev) => {
+        if (prev >= totalChars) {
+          window.clearInterval(gentleTimer);
+          return totalChars;
+        }
+        return prev + 1;
+      });
+    }, isSpeaking ? 65 : 42);
+
+    return () => {
+      window.clearTimeout(startWipe);
+      window.clearTimeout(wipeOff);
+      window.clearInterval(gentleTimer);
+    };
+  }, [slideIdx, topic, replayNonce, totalChars, isSpeaking]);
+
+  const charStep =
+    isSpeaking && spokenWordIdx > 0
+      ? Math.max(
+          timerStep,
+          Math.min(
+            totalChars,
+            Math.round(((spokenWordIdx + 2) / totalSpokenWords) * totalChars)
+          )
+        )
+      : timerStep;
+
+  // Pure cumulative character slicing so React render stays 100% pure & immutable
+  const titleOffset = 0;
+  const coreOffset = titleText.length;
+  const bulletOffsets = bullets.reduce<number[]>((acc, _b, i) => {
+    const prevStart = i === 0 ? coreOffset + coreText.length : acc[i - 1] + bullets[i - 1].length;
+    acc.push(prevStart);
+    return acc;
+  }, []);
+  const bulletsEnd =
+    bullets.length > 0
+      ? bulletOffsets[bullets.length - 1] + bullets[bullets.length - 1].length
+      : coreOffset + coreText.length;
+
+  const shownTitle = titleText.slice(0, Math.max(0, charStep - titleOffset));
+  const writingTitle = charStep < coreOffset;
+
+  const shownCore = coreText.slice(0, Math.max(0, charStep - coreOffset));
+  const writingCore = !writingTitle && charStep > coreOffset && charStep < coreOffset + coreText.length;
+
+  const shownBullets = bullets.map((b, i) => {
+    const start = bulletOffsets[i];
+    const rel = Math.max(0, charStep - start);
+    return {
+      full: b,
+      slice: b.slice(0, rel),
+      activeHere: charStep > start && charStep < start + b.length,
+    };
+  });
+
+  const shownExample = exampleText.slice(0, Math.max(0, charStep - bulletsEnd));
+  const writingExample =
+    !writingTitle &&
+    !writingCore &&
+    !shownBullets.some((b) => b.activeHere) &&
+    charStep > bulletsEnd &&
+    charStep < bulletsEnd + exampleText.length;
+
+  const isWriting = charStep < totalChars;
 
   return (
     <div className="w-full max-w-4xl mx-auto">
