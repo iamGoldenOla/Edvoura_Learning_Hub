@@ -26,6 +26,11 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { EDVOURA_AVATARS, TUTOR_EDINA_AVATAR, getDefaultAvatar } from '@/lib/avatars';
+import {
+  createStudioAvatarCharacter,
+  sanitizeDisplayName,
+  type StudioAvatarInstance,
+} from '@/lib/three/studioAvatarBuilder';
 import { speakGuidanceText } from '@/lib/voice/speak';
 import type { CorrectionStep } from '@/app/api/pods/corrections/route';
 
@@ -623,8 +628,8 @@ export function AssignmentCorrectionPodStudio({
     scene.background = new THREE.Color('#E2E8F0');
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
-    camera.position.set(0, 4.9, 10.6);
-    camera.lookAt(0, 1.45, -1.6);
+    camera.position.set(0, 4.15, 8.9);
+    camera.lookAt(0, 1.35, -1.1);
 
     const ambient = new THREE.AmbientLight('#FFFFFF', 1.75);
     const sunKey = new THREE.DirectionalLight('#FFFBEB', 1.25);
@@ -744,47 +749,33 @@ export function AssignmentCorrectionPodStudio({
     clockMesh.position.set(0, 4.45, -3.64);
     scene.add(clockMesh);
 
-    const disposableSprites: Array<{ tex: THREE.CanvasTexture; mat: THREE.SpriteMaterial }> = [];
+    const studioAvatars: Array<{ instance: StudioAvatarInstance; baseY: number; phase: number }> = [];
 
-    // Standing Tutor Edina (Left) + AI Tutor (Right)
-    const edinaMesh = buildNeoBrutalistPerson({
-      hoodieHex: '#0F172A',
-      hairHex: TUTOR_EDINA_AVATAR.hairColor,
-      isTutor: true,
-    });
-    edinaMesh.position.set(-5.75, 0.02, 2.55);
-    edinaMesh.rotation.y = 0.65;
-    scene.add(edinaMesh);
-    const edinaBadge = createSeatBadgeSprite({
+    // Standing Photorealistic Tutor Edina (Left Stage) + AI Tutor (Right Stage)
+    const edinaInstance = createStudioAvatarCharacter({
       name: 'Tutor Edina',
-      isTutor: true,
-      statusText: activeSession ? 'Guiding Corrections' : 'Ready to Review',
-      statusColor: '#F5C518',
+      sublabel: activeSession ? 'Guiding Corrections' : 'Ready to Review',
       portraitSrc: TUTOR_EDINA_AVATAR.src,
+      accentColor: '#F5C518',
+      isTutor: true,
+      scale: 1.36,
     });
-    edinaBadge.sprite.position.set(-5.75, 2.15, 2.55);
-    scene.add(edinaBadge.sprite);
-    disposableSprites.push({ tex: edinaBadge.tex, mat: edinaBadge.mat });
+    edinaInstance.group.position.set(-5.75, 0.12, 2.55);
+    scene.add(edinaInstance.group);
+    studioAvatars.push({ instance: edinaInstance, baseY: 0.12, phase: 0 });
 
     const aiMentor = EDVOURA_AVATARS[5];
-    const aiMesh = buildNeoBrutalistPerson({
-      hoodieHex: '#1E293B',
-      hairHex: aiMentor.hairColor,
-      isTutor: true,
-    });
-    aiMesh.position.set(5.75, 0.02, 2.55);
-    aiMesh.rotation.y = -0.65;
-    scene.add(aiMesh);
-    const aiBadge = createSeatBadgeSprite({
+    const aiInstance = createStudioAvatarCharacter({
       name: 'AI Tutor',
-      isTutor: true,
-      statusText: 'Ask anytime',
-      statusColor: '#10B981',
+      sublabel: 'Ask anytime',
       portraitSrc: aiMentor.src,
+      accentColor: '#10B981',
+      isTutor: true,
+      scale: 1.36,
     });
-    aiBadge.sprite.position.set(5.75, 2.15, 2.55);
-    scene.add(aiBadge.sprite);
-    disposableSprites.push({ tex: aiBadge.tex, mat: aiBadge.mat });
+    aiInstance.group.position.set(5.75, 0.12, 2.55);
+    scene.add(aiInstance.group);
+    studioAvatars.push({ instance: aiInstance, baseY: 0.12, phase: 1.5 });
 
     // All 12 Terraced Student Desks (Beechwood Desk + Laptop + Mug + Mini Plant + Swivel Chair)
     const woodMat = new THREE.MeshStandardMaterial({ color: '#B47B44', roughness: 0.62 });
@@ -795,81 +786,73 @@ export function AssignmentCorrectionPodStudio({
     const miniPotMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.5 });
     const miniPlantMat = new THREE.MeshStandardMaterial({ color: '#22C55E', roughness: 0.7 });
 
-    const avatarEntries: Array<{ userId: string; group: THREE.Group; baseY: number }> = [];
-
     DESK_COORDS.forEach((coord, idx) => {
       const seat = seatedRoster[idx] ?? null;
       const station = new THREE.Group();
       station.position.set(coord.x, coord.y, coord.z);
 
-      // Beechwood tabletop
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.07, 0.66), woodMat);
-      top.position.set(0, 0.7, 0);
-      station.add(top);
-
-      // Desk legs
-      for (const lx of [-0.58, 0.58]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.68, 0.52), woodMat);
-        leg.position.set(lx, 0.34, 0);
-        station.add(leg);
-      }
-
-      // Open Silver Laptop on Desk
-      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.28), laptopMat);
-      lapBase.position.set(0, 0.75, 0.06);
-      const lapLid = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.27, 0.025), laptopMat);
-      lapLid.position.set(0, 0.88, -0.07);
-      lapLid.rotation.x = 0.2;
-      const lapScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.22), screenGlowMat);
-      lapScreen.position.set(0, 0.88, -0.055);
-      lapScreen.rotation.x = 0.2;
-      station.add(lapBase, lapLid, lapScreen);
-
-      // Ceramic Mug + Mini Plant on Desk Corner (matching screenshot props!)
-      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.09, 10), mugMat);
-      mug.position.set(0.44, 0.78, 0.06);
-      const sPot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.08, 10), miniPotMat);
-      sPot.position.set(-0.46, 0.78, -0.06);
-      const sLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.075, 0), miniPlantMat);
-      sLeaf.position.set(-0.46, 0.86, -0.06);
-      station.add(mug, sPot, sLeaf);
-
-      // Swivel chair + stem
+      // Swivel chair positioned behind student (-Z)
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8), metalMat);
-      stem.position.set(0, 0.21, 0.5);
+      stem.position.set(0, 0.21, -0.34);
       const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 12), metalMat);
-      baseRing.position.set(0, 0.02, 0.5);
-      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.06), metalMat);
-      chairBack.position.set(0, 0.74, 0.66);
+      baseRing.position.set(0, 0.02, -0.34);
+      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.06), metalMat);
+      chairBack.position.set(0, 0.74, -0.5);
       station.add(stem, baseRing, chairBack);
 
+      // Real Photorealistic Avatar Cutout seated comfortably behind laptop
       if (seat) {
-        const studentMesh = buildNeoBrutalistPerson({
-          hoodieHex: seat.shirtColor,
-          hairHex: seat.hairColor,
-        });
-        studentMesh.position.set(0, 0, 0.36);
-        studentMesh.rotation.y = Math.PI;
-        station.add(studentMesh);
-        avatarEntries.push({ userId: seat.userId, group: studentMesh, baseY: 0 });
-
         const statusMap = {
           corrected: { text: 'Corrected ✓', color: '#34D399' },
           needs_help: { text: 'Need Help ✋', color: '#FBBF24' },
-          reviewing: { text: activeSession ? 'Reviewing Step' : 'In Pod Seat', color: '#93C5FD' },
+          reviewing: { text: activeSession ? 'Reviewing Step' : 'Classmate', color: '#93C5FD' },
         }[seat.status];
 
-        const badge = createSeatBadgeSprite({
-          name: seat.fullName.split(' ')[0] || 'Student',
-          isSelf: seat.isSelf,
-          statusText: seat.handRaised ? 'Hand Raised ✋' : statusMap.text,
-          statusColor: seat.handRaised ? '#FBBF24' : statusMap.color,
+        const cleanFirst = sanitizeDisplayName(seat.fullName, 'Scholar').split(' ')[0] || 'Scholar';
+        const avatarInst = createStudioAvatarCharacter({
+          name: cleanFirst,
+          sublabel: seat.handRaised ? 'Hand Raised ✋' : statusMap.text,
           portraitSrc: seat.portraitSrc,
+          accentColor: seat.handRaised ? '#FBBF24' : statusMap.color,
+          isSelf: seat.isSelf,
+          scale: 1.12,
         });
-        badge.sprite.position.set(0, 1.92, 0.36);
-        station.add(badge.sprite);
-        disposableSprites.push({ tex: badge.tex, mat: badge.mat });
+        avatarInst.group.position.set(0, 0.42, -0.14);
+        station.add(avatarInst.group);
+        studioAvatars.push({ instance: avatarInst, baseY: 0.42, phase: idx * 0.6 });
       }
+
+      // Beechwood desk IN FRONT of student (+Z, closer to camera so laptop overlaps chest naturally)
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.07, 0.66), woodMat);
+      top.position.set(0, 0.68, 0.28);
+      station.add(top);
+
+      for (const lx of [-0.6, 0.6]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.66, 0.52), woodMat);
+        leg.position.set(lx, 0.33, 0.28);
+        station.add(leg);
+      }
+
+      // Open Silver Laptop facing student (-Z), back lid visible cleanly toward camera
+      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.025, 0.28), laptopMat);
+      lapBase.position.set(0, 0.73, 0.24);
+      const lapLid = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.025), laptopMat);
+      lapLid.position.set(0, 0.87, 0.36);
+      lapLid.rotation.x = -0.18;
+      const lapScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.39, 0.23), screenGlowMat);
+      lapScreen.position.set(0, 0.87, 0.346);
+      lapScreen.rotation.y = Math.PI;
+      lapScreen.rotation.x = 0.18;
+      station.add(lapBase, lapLid, lapScreen);
+
+      // Ceramic Mug + Mini Succulent Plant on Front Desk Corners
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.09, 10), mugMat);
+      mug.position.set(0.48, 0.76, 0.26);
+      const sPot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.08, 10), miniPotMat);
+      sPot.position.set(-0.48, 0.76, 0.28);
+      const sLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.075, 0), miniPlantMat);
+      sLeaf.position.set(-0.48, 0.84, 0.28);
+      station.add(mug, sPot, sLeaf);
 
       scene.add(station);
     });
@@ -899,19 +882,17 @@ export function AssignmentCorrectionPodStudio({
         targetCamPos.set(Math.sin(yaw) * 4, 11.4 + zoom, 5.2 + zoom * 0.5);
         targetLook.set(0, 0.5, 0.2);
       } else {
-        const radius = Math.max(5.5, 10.6 + zoom);
-        targetCamPos.set(Math.sin(yaw) * radius, 4.75 + zoom * 0.18, Math.cos(yaw) * radius);
-        targetLook.set(0, 1.45, -1.6);
+        const radius = Math.max(5.2, 8.9 + zoom);
+        targetCamPos.set(Math.sin(yaw) * radius, 4.15 + zoom * 0.16, Math.cos(yaw) * radius);
+        targetLook.set(0, 1.35, -1.1);
       }
 
       camera.position.lerp(targetCamPos, 0.1);
       camera.lookAt(targetLook);
 
-      edinaMesh.position.y = 0.02 + Math.sin(elapsed * 2) * 0.025;
-      aiMesh.position.y = 0.02 + Math.cos(elapsed * 2) * 0.025;
-
-      avatarEntries.forEach((entry, idx) => {
-        entry.group.position.y = entry.baseY + Math.sin(elapsed * 2 + idx * 0.5) * 0.015;
+      studioAvatars.forEach((av) => {
+        av.instance.group.position.y = av.baseY + Math.sin(elapsed * 2.1 + av.phase) * 0.02;
+        av.instance.faceCamera(camera);
       });
 
       renderer?.render(scene, camera);
@@ -927,10 +908,7 @@ export function AssignmentCorrectionPodStudio({
       texCenter.dispose();
       texRight.dispose();
       clockTex.dispose();
-      disposableSprites.forEach((s) => {
-        s.tex.dispose();
-        s.mat.dispose();
-      });
+      studioAvatars.forEach((av) => av.instance.dispose());
       renderer?.dispose();
     };
   }, [

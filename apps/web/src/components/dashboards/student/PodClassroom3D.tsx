@@ -21,6 +21,11 @@ import {
 import { createClient } from '@/utils/supabase/client';
 import { speakGuidanceText } from '@/lib/voice/speak';
 import { EDVOURA_AVATARS, TUTOR_EDINA_AVATAR, getDefaultAvatar } from '@/lib/avatars';
+import {
+  createStudioAvatarCharacter,
+  sanitizeDisplayName,
+  type StudioAvatarInstance,
+} from '@/lib/three/studioAvatarBuilder';
 
 export interface PodAvatarSeat {
   userId: string;
@@ -436,6 +441,7 @@ export function PodClassroom3D({
               const av = EDVOURA_AVATARS[(idx + 1) % EDVOURA_AVATARS.length];
               return {
                 ...m,
+                fullName: sanitizeDisplayName(m.fullName, 'Scholar'),
                 shirtColor: m.shirtColor || av.shirtColor,
                 hairColor: m.hairColor || av.hairColor,
                 portraitSrc: m.portraitSrc || av.src,
@@ -725,9 +731,9 @@ export function PodClassroom3D({
       scene.add(frame, monitor);
     }
 
-    const disposableSprites: Array<{ tex: THREE.Texture; mat: THREE.SpriteMaterial }> = [];
+    const studioAvatars: Array<{ instance: StudioAvatarInstance; baseY: number; phase: number; userId?: string }> = [];
 
-    // Standing Tutor Edina (Stage Front Left) & AI Mentor (Stage Front Right) on Raised Podiums
+    // Standing Photorealistic Tutor Edina (Stage Front Left) & AI Mentor (Stage Front Right)
     const podiumMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.5 });
     const podiumTrimMat = new THREE.MeshBasicMaterial({ color: '#F5C518' });
     for (const px of [-4.65, 4.65]) {
@@ -739,42 +745,32 @@ export function PodClassroom3D({
       scene.add(pad, trim);
     }
 
-    const tutorAvatar = buildHumanAvatarMesh({
-      shirtHex: TUTOR_EDINA_AVATAR.shirtColor,
-      hairHex: TUTOR_EDINA_AVATAR.hairColor,
-      isTutor: true,
-    });
-    tutorAvatar.position.set(-4.65, 0.12, 1.35);
-    tutorAvatar.rotation.y = 0.65;
-    scene.add(tutorAvatar);
-    const edinaBadge = createSeatSprite({
+    const edinaAvatar = createStudioAvatarCharacter({
       name: 'Tutor Edina',
-      isTutor: true,
+      sublabel: 'FACULTY TUTOR',
       portraitSrc: TUTOR_EDINA_AVATAR.src,
+      accentColor: '#F5C518',
+      isTutor: true,
+      scale: 1.32,
     });
-    edinaBadge.sprite.position.set(-4.65, 2.48, 1.35);
-    scene.add(edinaBadge.sprite);
-    disposableSprites.push({ tex: edinaBadge.tex, mat: edinaBadge.spriteMat });
+    edinaAvatar.group.position.set(-4.65, 0.14, 1.35);
+    scene.add(edinaAvatar.group);
+    studioAvatars.push({ instance: edinaAvatar, baseY: 0.14, phase: 0 });
 
     const aiMentor = EDVOURA_AVATARS[5];
-    const aiTutorAvatar = buildHumanAvatarMesh({
-      shirtHex: aiMentor.shirtColor,
-      hairHex: aiMentor.hairColor,
-      isTutor: true,
-    });
-    aiTutorAvatar.position.set(4.65, 0.12, 1.35);
-    aiTutorAvatar.rotation.y = -0.65;
-    scene.add(aiTutorAvatar);
-    const aiBadge = createSeatSprite({
+    const aiAvatar = createStudioAvatarCharacter({
       name: 'AI Tutor',
-      isTutor: true,
+      sublabel: 'LIVE MENTOR',
       portraitSrc: aiMentor.src,
+      accentColor: '#34D399',
+      isTutor: true,
+      scale: 1.32,
     });
-    aiBadge.sprite.position.set(4.65, 2.48, 1.35);
-    scene.add(aiBadge.sprite);
-    disposableSprites.push({ tex: aiBadge.tex, mat: aiBadge.spriteMat });
+    aiAvatar.group.position.set(4.65, 0.14, 1.35);
+    scene.add(aiAvatar.group);
+    studioAvatars.push({ instance: aiAvatar, baseY: 0.14, phase: 1.4 });
 
-    // Desks + Seated Student Avatars + Floating Portrait Medallion Sprites
+    // Desks + Photorealistic Seated Student Avatars + Laptops
     const deskPositions = [
       { x: 0, z: 2.35 },
       { x: -2.65, z: 2.1 },
@@ -786,7 +782,6 @@ export function PodClassroom3D({
       { x: 0, z: -0.7 },
     ];
 
-    const avatarEntries: Array<{ userId: string; group: THREE.Group; baseY: number }> = [];
     const deskMat = new THREE.MeshStandardMaterial({ color: '#9A5B2C', roughness: 0.62 });
     const chairMat = new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.72 });
     const laptopMat = new THREE.MeshStandardMaterial({ color: '#E2E8F0', metalness: 0.35, roughness: 0.32 });
@@ -801,55 +796,57 @@ export function PodClassroom3D({
       if (seat.isSelf) {
         const ringMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), haloMat);
         ringMesh.rotation.x = -Math.PI / 2;
-        ringMesh.position.set(0, 0.03, 0.12);
+        ringMesh.position.set(0, 0.03, 0.08);
         deskGroup.add(ringMesh);
       }
 
-      const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 0.64), deskMat);
-      tabletop.position.y = 0.7;
+      // Chair backrest behind student (-Z)
+      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.08), chairMat);
+      chairBack.position.set(0, 0.75, -0.34);
+      deskGroup.add(chairBack);
+
+      // Photorealistic Student Cutout facing viewer cleanly behind desk/laptop
+      const cleanName = sanitizeDisplayName(seat.fullName, 'Scholar');
+      const statusText = seat.handRaised
+        ? 'Hand Raised ✋'
+        : seat.emote
+        ? `${seat.emote} Active`
+        : seat.isSelf
+        ? '● ONLINE'
+        : 'Classmate';
+
+      const studentCutout = createStudioAvatarCharacter({
+        name: cleanName,
+        sublabel: statusText,
+        portraitSrc: seat.portraitSrc || selfPortrait,
+        accentColor: seat.handRaised ? '#FBBF24' : seat.isSelf ? '#34D399' : '#60A5FA',
+        isSelf: seat.isSelf,
+        scale: 1.08,
+      });
+      studentCutout.group.position.set(0, 0.42, -0.1);
+      deskGroup.add(studentCutout.group);
+      studioAvatars.push({ instance: studentCutout, baseY: 0.42, phase: idx * 0.7, userId: seat.userId });
+
+      // Beechwood tabletop + legs in front (+Z toward viewer)
+      const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 0.64), deskMat);
+      tabletop.position.set(0, 0.7, 0.24);
       deskGroup.add(tabletop);
 
       const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.52), deskMat);
-      leg1.position.set(-0.5, 0.34, 0);
+      leg1.position.set(-0.5, 0.34, 0.24);
       const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.52), deskMat);
-      leg2.position.set(0.5, 0.34, 0);
+      leg2.position.set(0.5, 0.34, 0.24);
       deskGroup.add(leg1, leg2);
 
-      // Laptop on desk
+      // Open Laptop facing student
       const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.26), laptopMat);
-      laptopBase.position.set(0, 0.76, 0.06);
+      laptopBase.position.set(0, 0.76, 0.22);
       const laptopLid = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.26, 0.03), laptopMat);
-      laptopLid.position.set(0, 0.89, -0.06);
-      laptopLid.rotation.x = 0.2;
+      laptopLid.position.set(0, 0.89, 0.34);
+      laptopLid.rotation.x = -0.18;
       deskGroup.add(laptopBase, laptopLid);
 
-      // Seat chair behind student
-      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.08), chairMat);
-      chairBack.position.set(0, 0.75, 0.58);
-      deskGroup.add(chairBack);
-
-      const studentMesh = buildHumanAvatarMesh({
-        shirtHex: seat.shirtColor || '#38BDF8',
-        hairHex: seat.hairColor || '#1E293B',
-      });
-      studentMesh.position.set(0, 0, 0.34);
-      studentMesh.rotation.y = Math.PI;
-      deskGroup.add(studentMesh);
-
-      // Crisp floating portrait medallion + name badge right above student head
-      const seatSprite = createSeatSprite({
-        name: seat.fullName,
-        isSelf: seat.isSelf,
-        handRaised: seat.handRaised,
-        emote: seat.emote,
-        portraitSrc: seat.portraitSrc || selfPortrait,
-      });
-      seatSprite.sprite.position.set(0, 2.08, 0.34);
-      deskGroup.add(seatSprite.sprite);
-      disposableSprites.push({ tex: seatSprite.tex, mat: seatSprite.spriteMat });
-
       scene.add(deskGroup);
-      avatarEntries.push({ userId: seat.userId, group: studentMesh, baseY: 0 });
     });
 
     // Architectural Empty Desk Stations (honest physical seats — no fake students)
@@ -900,19 +897,11 @@ export function PodClassroom3D({
       camera.position.lerp(targetCamPos, 0.08);
       camera.lookAt(targetLook);
 
-      tutorAvatar.position.y = 0.05 + Math.sin(elapsed * 2.1) * 0.03;
-      aiTutorAvatar.position.y = 0.05 + Math.cos(elapsed * 2.1) * 0.03;
-
-      const liveList = seatsRef.current;
-      avatarEntries.forEach((entry, idx) => {
-        const seatState = liveList.find((s) => s.userId === entry.userId);
-        entry.group.position.y = entry.baseY + Math.sin(elapsed * 2 + idx) * 0.018;
-        const rightArm = entry.group.getObjectByName('rightArm');
-        if (rightArm) {
-          const desiredZ = seatState?.handRaised ? -2.35 : 0;
-          rightArm.rotation.z += (desiredZ - rightArm.rotation.z) * 0.16;
-          rightArm.position.y = seatState?.handRaised ? 1.12 : 0.8;
-        }
+      studioAvatars.forEach((av) => {
+        const seatState = av.userId ? seatsRef.current.find((s) => s.userId === av.userId) : undefined;
+        const bounce = seatState?.handRaised ? Math.abs(Math.sin(elapsed * 4.5)) * 0.08 : 0;
+        av.instance.group.position.y = av.baseY + Math.sin(elapsed * 2 + av.phase) * 0.018 + bounce;
+        av.instance.faceCamera(camera);
       });
 
       renderer?.render(scene, camera);
@@ -930,10 +919,7 @@ export function PodClassroom3D({
       carpetTex.dispose();
       marqueeTex.dispose();
       haloMat.dispose();
-      disposableSprites.forEach((d) => {
-        d.tex.dispose();
-        d.mat.dispose();
-      });
+      studioAvatars.forEach((av) => av.instance.dispose());
       renderer?.dispose();
     };
   }, [

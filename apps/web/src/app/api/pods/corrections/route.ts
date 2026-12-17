@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAppViewer } from '@/lib/app-context';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import { getDefaultAvatar } from '@/lib/avatars';
+import { sanitizeDisplayName } from '@/lib/three/studioAvatarBuilder';
 
 export type CorrectionStep = {
   stepTitle: string;
@@ -204,13 +205,14 @@ export async function GET(req: NextRequest) {
             if (signed?.signedUrl) portraitSrc = signed.signedUrl;
           }
         }
+        const cleanName = sanitizeDisplayName(p?.full_name, 'Learner');
         return {
           userId: sp.user_id,
-          fullName: p?.full_name || 'Learner',
+          fullName: cleanName,
           skillPoints: Number(sp.skill_points ?? 0),
           shirtColor: cfg?.shirtColor || '#38BDF8',
           hairColor: cfg?.hairColor || '#1E293B',
-          portraitSrc: portraitSrc || getDefaultAvatar('student', p?.full_name || 'Learner').src,
+          portraitSrc: portraitSrc || getDefaultAvatar('student', cleanName).src,
         };
       })
     );

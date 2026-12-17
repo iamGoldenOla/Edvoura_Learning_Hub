@@ -27,6 +27,10 @@ import {
   type GradeBuilding,
 } from '@/lib/school/grades';
 import { EDVOURA_AVATARS, TUTOR_EDINA_AVATAR } from '@/lib/avatars';
+import {
+  createStudioAvatarCharacter,
+  type StudioAvatarInstance,
+} from '@/lib/three/studioAvatarBuilder';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
 
 interface Classroom360TourProps {
@@ -783,8 +787,8 @@ export default function Classroom360Tour({
       }
     }
 
-    // Real Student & Educator 3D Avatars Seated in Classroom (Preview Characters)
-    const animatedAvatars: Array<{ mesh: THREE.Group; phase: number; isTutor?: boolean }> = [];
+    // Real Photorealistic Student & Educator Studio Cutouts Seated in Classroom
+    const animatedAvatars: Array<{ instance: StudioAvatarInstance; baseY: number; phase: number }> = [];
     const previewStudents = EDVOURA_AVATARS.filter((a) => a.id !== 'tutor-edina');
     const deskSeatCoords: Array<[number, number]> = [
       [-3.1, -2.7],
@@ -799,54 +803,33 @@ export default function Classroom360Tour({
     deskSeatCoords.forEach(([sx, sz], idx) => {
       const av = previewStudents[idx % previewStudents.length];
       if (!av) return;
-      const studentMesh = buildClassroomPersonMesh(track, {
-        shirtHex: av.shirtColor,
-        hairHex: av.hairColor,
-        portraitSrc: av.src,
-      });
-      studentMesh.position.set(sx, 0.12, sz + 0.52);
-      // Slight inward turn so portraits & faces read nicely from back-right camera too
-      studentMesh.rotation.y = sx < 0 ? Math.PI * 0.84 : Math.PI * 1.12;
-      scene.add(studentMesh);
-      animatedAvatars.push({ mesh: studentMesh, phase: idx * 0.9 });
-
       const cleanFirst = av.label.split(' ')[0] || 'Scholar';
-      const { sprite, tex, spriteMat } = createClassroomAvatarSprite({
+      const studentCutout = createStudioAvatarCharacter({
         name: cleanFirst,
         sublabel: 'SAMPLE CLASSMATE',
         portraitSrc: av.src,
+        accentColor: '#60A5FA',
+        scale: 1.06,
       });
-      track(tex);
-      track(spriteMat);
-      sprite.position.set(sx, 1.76, sz + 0.52);
-      scene.add(sprite);
+      studentCutout.group.position.set(sx, 0.36, sz + 0.42);
+      scene.add(studentCutout.group);
+      disposables.push(studentCutout);
+      animatedAvatars.push({ instance: studentCutout, baseY: 0.36, phase: idx * 0.9 });
     });
 
-    // Faculty Tutor Edina standing beside Teacher Desk at the front
-    const tutorMesh = buildClassroomPersonMesh(track, {
-      shirtHex: TUTOR_EDINA_AVATAR.shirtColor,
-      hairHex: TUTOR_EDINA_AVATAR.hairColor,
-      portraitSrc: TUTOR_EDINA_AVATAR.src,
-      isTutor: true,
-    });
-    tutorMesh.position.set(-1.35, 0, -4.65);
-    scene.add(tutorMesh);
-    animatedAvatars.push({ mesh: tutorMesh, phase: 0.2, isTutor: true });
-
-    const {
-      sprite: tutorSprite,
-      tex: tutorTex,
-      spriteMat: tutorSpriteMat,
-    } = createClassroomAvatarSprite({
+    // Photorealistic Tutor Edina standing beside Teacher Desk at the front
+    const tutorCutout = createStudioAvatarCharacter({
       name: 'Tutor Edina',
       sublabel: 'FACULTY GUIDE',
       portraitSrc: TUTOR_EDINA_AVATAR.src,
+      accentColor: '#F5C518',
       isTutor: true,
+      scale: 1.32,
     });
-    track(tutorTex);
-    track(tutorSpriteMat);
-    tutorSprite.position.set(-1.35, 2.18, -4.65);
-    scene.add(tutorSprite);
+    tutorCutout.group.position.set(-1.35, 0.14, -4.65);
+    scene.add(tutorCutout.group);
+    disposables.push(tutorCutout);
+    animatedAvatars.push({ instance: tutorCutout, baseY: 0.14, phase: 0.2 });
 
     // Left Wall Wooden Bookcases + Colored Textbooks (Hotspot: 'library')
     const bookColors = ['#ef4444', '#f5c518', '#15803d', '#1d4ed8', '#7e22ce'];
@@ -982,16 +965,8 @@ export default function Classroom360Tour({
       vrPodGroup.rotation.y += dt * 0.9;
       const elapsed = clock.elapsedTime;
       for (const item of animatedAvatars) {
-        const rightArm = item.mesh.getObjectByName('rightArm');
-        if (item.isTutor) {
-          item.mesh.position.y = Math.sin(elapsed * 1.8) * 0.025;
-          if (rightArm) rightArm.rotation.z = -0.35 - Math.sin(elapsed * 2.2) * 0.18;
-        } else {
-          item.mesh.position.y = 0.12 + Math.sin(elapsed * 2 + item.phase) * 0.015;
-          if (rightArm && Math.floor(item.phase * 10) % 3 === 0) {
-            rightArm.rotation.z = -1.7 + Math.sin(elapsed * 3 + item.phase) * 0.08;
-          }
-        }
+        item.instance.group.position.y = item.baseY + Math.sin(elapsed * 2 + item.phase) * 0.018;
+        item.instance.faceCamera(camera);
       }
 
       renderer.render(scene, camera);
