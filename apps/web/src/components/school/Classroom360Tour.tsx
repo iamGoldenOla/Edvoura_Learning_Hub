@@ -414,7 +414,7 @@ export default function Classroom360Tour({
     const roomTitle = activeGrade
       ? `Grade ${activeGrade.gradeNumber}, ${activeGrade.gemstoneName}`
       : complex.shortLabel;
-    return `Welcome to Edvoura Learning Hub! Inside ${roomTitle}, your child learns live with real educators over Google Meet, explores interactive 3D VR Science labs, MathMotion proofs, our LexiCore book library, and quiz pods. Ready to begin? Click Enroll Child on the right to sign up now and unlock your personalized dashboard.`;
+    return `Welcome to Edvoura Learning Hub! Inside ${roomTitle}, your child learns live with dedicated educators over Google Meet. Students explore interactive science labs, visual math tools, our digital book library, and quiz pods. Click Enroll Child on the right to sign up now and unlock your personalized dashboard.`;
   }, [activeGrade, complex.shortLabel]);
 
   const playEdinaWelcome = () => {
@@ -422,7 +422,7 @@ export default function Classroom360Tour({
     setEdinaCardOpen(true);
     setEdinaSpeaking(true);
     speakGuidanceText(edinaPitchText, {
-      rate: 0.96,
+      rate: 0.98,
       onDone: () => setEdinaSpeaking(false),
     });
   };
@@ -434,7 +434,7 @@ export default function Classroom360Tour({
     const t = window.setTimeout(() => {
       setEdinaSpeaking(true);
       speakGuidanceText(edinaPitchText, {
-        rate: 0.96,
+        rate: 0.98,
         onDone: () => setEdinaSpeaking(false),
       });
     }, 280);

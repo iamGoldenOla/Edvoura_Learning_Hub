@@ -2126,7 +2126,7 @@ export default function SchoolBackdrop3D({
     ];
 
     const WALKER_IDENTITY_CARDS: Array<{ label: string; avatar: string }> = [
-      { label: 'Tutor Edina', avatar: '/images/avatars/tutor-edina.jpg' },
+      { label: 'Zara A.', avatar: '/images/avatars/avatar-female-glasses.jpg' },
       { label: 'Amara K.', avatar: '/images/avatars/avatar-girl-library.jpg' },
       { label: 'Timi U.', avatar: '/images/avatars/avatar-boy-curly.jpg' },
       { label: 'Halima O.', avatar: '/images/avatars/avatar-woman-scarf.jpg' },
@@ -2208,7 +2208,8 @@ export default function SchoolBackdrop3D({
         totalLen += len;
       }
       for (let k = 0; k < cfg.count; k++) {
-        const rig = createHuman(walkerIdx, walkerIdx % 5 === 0);
+        // Walkers on circuits are exclusively campus students; faculty stay stationed at welcome gate & hubs
+        const rig = createHuman(walkerIdx, false);
         if (walkerIdx % 2 === 0) {
           const identity = WALKER_IDENTITY_CARDS[(walkerIdx / 2) % WALKER_IDENTITY_CARDS.length];
           const badge = createWalkerBadgeSprite(identity.label, identity.avatar);

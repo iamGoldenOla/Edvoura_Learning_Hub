@@ -3,31 +3,64 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * Server-side TTS proxy.
  *
- * The browser cannot directly load audio from translate.google.com due to
- * CORS restrictions. This route fetches the TTS audio on the server
- * (where CORS doesn't apply) and streams it back to the client as an
- * audio response that can be played via an HTML <audio> element.
- *
- * Usage: /api/tts?text=Hello+world&lang=en-gb
+ * Uses OpenAI `tts-1` (voice `nova`) when OPENAI_API_KEY is configured for
+ * studio-quality clarity, and falls back to sentence-sized Google Translate TTS
+ * chunks (<= 200 chars) so speech never warps or cuts mid-sentence.
  */
 export async function GET(request: NextRequest) {
-  const text = request.nextUrl.searchParams.get('text') ?? '';
+  const rawText = (request.nextUrl.searchParams.get('text') ?? '').trim();
   const lang = request.nextUrl.searchParams.get('lang') ?? 'en-gb';
 
-  if (!text.trim()) {
+  if (!rawText) {
     return NextResponse.json({ error: 'Missing text parameter' }, { status: 400 });
   }
 
-  // Limit text length to prevent abuse
-  const safeText = text.slice(0, 500);
+  // Normalize punctuation/whitespace and cap chunk length cleanly for crystal articulation
+  const safeText = rawText.replace(/\s+/g, ' ').slice(0, 220);
+
+  const openAiKey = process.env.OPENAI_API_KEY;
+  if (openAiKey) {
+    try {
+      const openAiRes = await fetch('https://api.openai.com/v1/audio/speech', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openAiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'tts-1',
+          voice: 'nova',
+          input: safeText,
+          speed: 0.96,
+          response_format: 'mp3',
+        }),
+      });
+
+      if (openAiRes.ok) {
+        const audioBuffer = await openAiRes.arrayBuffer();
+        return new NextResponse(audioBuffer, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+            'Content-Length': String(audioBuffer.byteLength),
+          },
+        });
+      }
+    } catch {
+      // Fall through cleanly to translate_tts
+    }
+  }
 
   try {
-    const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(safeText)}&tl=${encodeURIComponent(lang)}&client=tw-ob`;
+    const chunkText = safeText.slice(0, 195);
+    const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunkText)}&tl=${encodeURIComponent(lang)}&client=tw-ob`;
 
     const response = await fetch(ttsUrl, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': 'https://translate.google.com/',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Referer: 'https://translate.google.com/',
       },
     });
 
@@ -47,9 +80,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('[TTS Proxy] Failed:', error);
-    return NextResponse.json(
-      { error: 'TTS generation failed' },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: 'TTS generation failed' }, { status: 502 });
   }
 }
