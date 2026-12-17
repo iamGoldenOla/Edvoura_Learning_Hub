@@ -297,21 +297,37 @@ def edina_video_quiz(req: VideoQuizRequest):
     transcript_text = ""
     if req.video_id and re.match(r"^[a-zA-Z0-9_-]{6,20}$", req.video_id):
         try:
-            watch_req = urllib.request.Request(
-                f"https://www.youtube.com/watch?v={req.video_id}",
-                headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"},
+            payload_bytes = json_lib.dumps({
+                "videoId": req.video_id,
+                "context": {"client": {"clientName": "ANDROID", "clientVersion": "20.10.38"}},
+            }).encode("utf-8")
+            player_req = urllib.request.Request(
+                "https://www.youtube.com/youtubei/v1/player",
+                data=payload_bytes,
+                headers={
+                    "Content-Type": "application/json",
+                    "User-Agent": "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
+                },
             )
-            with urllib.request.urlopen(watch_req, timeout=3.0) as resp:
-                raw = resp.read().decode("utf-8", errors="ignore")
-            cap_match = re.search(r'"captionTracks":(\[[^\]]+\])', raw)
-            if cap_match:
-                tracks = json_lib.loads(cap_match.group(1))
-                base_url = tracks[0].get("baseUrl") if tracks else None
-                if base_url:
-                    with urllib.request.urlopen(base_url, timeout=2.5) as cap_resp:
-                        xml = cap_resp.read().decode("utf-8", errors="ignore")
-                    lines = [html_lib.unescape(re.sub(r"\s+", " ", m.group(1)).strip()) for m in re.finditer(r"<text[^>]*>(.*?)</text>", xml, re.S)]
-                    transcript_text = " ".join([ln for ln in lines if ln])[:3000]
+            with urllib.request.urlopen(player_req, timeout=3.5) as resp:
+                player_data = json_lib.loads(resp.read().decode("utf-8", errors="ignore"))
+            tracks = (
+                player_data.get("captions", {})
+                .get("playerCaptionsTracklistRenderer", {})
+                .get("captionTracks", [])
+            )
+            chosen = next((t for t in tracks if str(t.get("languageCode", "")).lower().startswith("en")), tracks[0] if tracks else None)
+            base_url = chosen.get("baseUrl") if chosen else None
+            if base_url:
+                cap_req = urllib.request.Request(
+                    base_url,
+                    headers={"User-Agent": "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"},
+                )
+                with urllib.request.urlopen(cap_req, timeout=3.0) as cap_resp:
+                    xml = cap_resp.read().decode("utf-8", errors="ignore")
+                stripped = re.sub(r"<head>.*?</head>", " ", xml, flags=re.S | re.I)
+                stripped = re.sub(r"<[^>]+>", " ", stripped)
+                transcript_text = re.sub(r"\s+", " ", html_lib.unescape(stripped)).strip()[:3600]
         except Exception:
             pass
     return {

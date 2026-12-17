@@ -16,11 +16,58 @@ function decodeXmlEntities(text: string): string {
     .replace(/&nbsp;/g, ' ');
 }
 
+function parseTimedTextPayload(raw: string): string {
+  if (!raw) return '';
+  const stripped = raw
+    .replace(/<head>[\s\S]*?<\/head>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  return decodeXmlEntities(stripped).replace(/\s+/g, ' ').trim();
+}
+
 async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
   if (!videoId || !/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) return null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3200);
+  const timer = setTimeout(() => controller.abort(), 4500);
   try {
+    // Primary: YouTube InnerTube ANDROID player endpoint exposes full timedtext XML (format="3")
+    const playerRes = await fetch('https://www.youtube.com/youtubei/v1/player', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip',
+      },
+      body: JSON.stringify({
+        videoId,
+        context: { client: { clientName: 'ANDROID', clientVersion: '20.10.38' } },
+      }),
+    });
+    if (playerRes.ok) {
+      const pJson = (await playerRes.json().catch(() => ({}))) as {
+        captions?: {
+          playerCaptionsTracklistRenderer?: {
+            captionTracks?: Array<{ baseUrl?: string; languageCode?: string }>;
+          };
+        };
+      };
+      const tracks = pJson.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+      const enTrack =
+        tracks.find((t) => /^en/i.test(t.languageCode || '')) || tracks[0];
+      if (enTrack?.baseUrl) {
+        const capRes = await fetch(enTrack.baseUrl, {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip',
+          },
+        });
+        if (capRes.ok) {
+          const parsed = parseTimedTextPayload(await capRes.text());
+          if (parsed.length > 30) return parsed.slice(0, 3600);
+        }
+      }
+    }
+
+    // Secondary fallback: watch HTML captionTracks
     const res = await fetch(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, {
       signal: controller.signal,
       headers: {
@@ -41,12 +88,8 @@ async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
 
     const capRes = await fetch(enTrack.baseUrl, { signal: controller.signal });
     if (!capRes.ok) return null;
-    const xml = await capRes.text();
-    const lines = [...xml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)]
-      .map((m) => decodeXmlEntities(m[1] || '').replace(/\s+/g, ' ').trim())
-      .filter(Boolean);
-    const transcript = lines.join(' ').trim();
-    return transcript ? transcript.slice(0, 3600) : null;
+    const parsed = parseTimedTextPayload(await capRes.text());
+    return parsed ? parsed.slice(0, 3600) : null;
   } catch {
     return null;
   } finally {
@@ -76,7 +119,7 @@ export async function POST(req: NextRequest) {
   const gradeLevel = (body.gradeLevel || 'Grade 5').trim();
 
   // Extract actual transcript from the YouTube video watched
-  const transcript = await fetchYouTubeTranscript(videoId);
+  let transcript = await fetchYouTubeTranscript(videoId);
 
   // Delegate optionally to Python tutor sidecar if configured
   const pyUrl = process.env.EDVOURA_PYTHON_TUTOR_URL;
@@ -96,12 +139,16 @@ export async function POST(req: NextRequest) {
         const pyJson = (await pyRes.json()) as {
           questions?: SlideQuizQuestion[];
           hasTranscript?: boolean;
+          transcriptExcerpt?: string;
         };
         if (Array.isArray(pyJson.questions) && pyJson.questions.length >= 2) {
           return NextResponse.json({
             questions: pyJson.questions,
             transcriptUsed: Boolean(pyJson.hasTranscript),
           });
+        }
+        if (typeof pyJson.transcriptExcerpt === 'string' && pyJson.transcriptExcerpt.trim()) {
+          transcript = pyJson.transcriptExcerpt.trim().slice(0, 3600);
         }
       }
     } catch {

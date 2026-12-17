@@ -13,16 +13,16 @@ const CURATED_VIDEO_BANK: Array<{ match: RegExp; videos: ClassroomVideoItem[] }>
     match: /\bnouns?\b/i,
     videos: [
       {
-        videoId: '8p5fA6cW3Q4',
-        title: 'Nouns for Students — Person, Place, Animal, Thing & Idea',
-        channel: 'Edvoura Curated Classroom',
-        durationLabel: '4:15',
+        videoId: '6h3V-Tm_tNs',
+        title: 'Noun for Kids — Person, Place, Animal or Thing',
+        channel: 'Grammar Foundations',
+        durationLabel: '3:45',
       },
       {
-        videoId: 'kL1zU0hO6gM',
-        title: 'Common and Proper Nouns Explained Clearly',
-        channel: 'Grammar Foundations',
-        durationLabel: '3:50',
+        videoId: 'gQsZr8yrsno',
+        title: 'Common and Proper Nouns Explained for Students',
+        channel: 'Elementary Grammar',
+        durationLabel: '5:20',
       },
     ],
   },
@@ -30,10 +30,10 @@ const CURATED_VIDEO_BANK: Array<{ match: RegExp; videos: ClassroomVideoItem[] }>
     match: /\bverbs?\b/i,
     videos: [
       {
-        videoId: 'INECC7n_4-k',
-        title: 'Action, Linking & Helping Verbs Lesson',
+        videoId: 'PIalCcUSIyQ',
+        title: 'Action Verbs Lesson for Students',
         channel: 'Grammar Foundations',
-        durationLabel: '4:30',
+        durationLabel: '4:40',
       },
     ],
   },
@@ -41,10 +41,10 @@ const CURATED_VIDEO_BANK: Array<{ match: RegExp; videos: ClassroomVideoItem[] }>
     match: /\b(fractions?|numerator|denominator)\b/i,
     videos: [
       {
-        videoId: 'yT1W2g2i9t0',
-        title: 'Understanding Fractions Visualized Step by Step',
-        channel: 'MathMotion Lessons',
-        durationLabel: '5:10',
+        videoId: 'p33BYf1NDAE',
+        title: 'Fractions for Kids — Step-by-Step Visual Lesson',
+        channel: 'Homeschool Pop Math',
+        durationLabel: '6:15',
       },
     ],
   },
@@ -53,8 +53,8 @@ const CURATED_VIDEO_BANK: Array<{ match: RegExp; videos: ClassroomVideoItem[] }>
     videos: [
       {
         videoId: 'UPBMG5EYydo',
-        title: 'Photosynthesis Explained Simply for Students',
-        channel: 'Science Classroom',
+        title: 'Photosynthesis | Educational Video for Kids',
+        channel: 'Happy Learning',
         durationLabel: '4:45',
       },
     ],
