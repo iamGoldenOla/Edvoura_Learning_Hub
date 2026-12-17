@@ -158,6 +158,7 @@ export interface VRLabExplorerProps {
   lessonId?: string;
   role?: 'tutor' | 'student';
   initialModule?: VRModuleId;
+  hideModuleBar?: boolean;
   onSyncState?: (data: any) => void;
   syncPayload?: any;
 }
@@ -368,6 +369,7 @@ export function VRLabExplorer({
   lessonId,
   role = 'tutor',
   initialModule = 'solar-system',
+  hideModuleBar = false,
   onSyncState,
   syncPayload,
 }: VRLabExplorerProps) {
@@ -381,6 +383,11 @@ export function VRLabExplorer({
 
   // Simulation State
   const [activeModule, setActiveModule] = useState<VRModuleId>(initialModule);
+  useEffect(() => {
+    if (initialModule) {
+      setActiveModule(initialModule);
+    }
+  }, [initialModule]);
   const [displayMode, setDisplayMode] = useState<VRDisplayMode>('desktop');
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1.0);
@@ -4158,45 +4165,51 @@ export function VRLabExplorer({
       {/* ============================================================
           TOP HEADER: 3D MODULES, ASSET VAULT, & WEBXR HEADSET
           ============================================================ */}
-      <div className="h-12 border-b-[2.5px] border-dark bg-[#0a1124] px-3 sm:px-4 flex items-center justify-between shrink-0 text-white z-20">
-        {/* Module Switcher Tabs */}
-        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-1">
-          <span className="hidden lg:flex items-center gap-1 font-black text-xs text-yellow uppercase mr-1">
-            <Sparkles className="w-3.5 h-3.5" /> 3D Lab
-          </span>
+      <div className="min-h-11 border-b border-white/10 bg-[#0a1124]/95 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 text-white z-20">
+        {!hideModuleBar ? (
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <span className="hidden lg:flex items-center gap-1 font-black text-xs text-yellow uppercase mr-1">
+              <Sparkles className="w-3.5 h-3.5" /> 3D Lab
+            </span>
 
-          {[
-            { id: 'solar-system', label: '🪐 Solar System' },
-            { id: 'human-heart', label: '🫀 Anatomy Heart' },
-            { id: 'geometry-volume', label: '📐 3D Geometry' },
-            { id: 'earth-volcano', label: '🌋 Earth Core' },
-            { id: 'dna-helix', label: '🧬 DNA Helix' },
-            { id: 'plant-cell', label: '🌿 Plant Cell' },
-            { id: 'bohr-atom', label: '⚛️ Bohr Atom' },
-            { id: 'ancient-pyramid', label: '🏛️ Pyramid' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                const mod = tab.id as VRModuleId;
-                stopTeacherTour();
-                setActiveModule(mod);
-                broadcastVRState({ activeModule: mod });
-                playSynthesizedSound('space');
-              }}
-              className={`px-2 py-1 rounded-xl text-[11px] font-black transition-all flex items-center gap-1 shrink-0 border ${
-                activeModule === tab.id
-                  ? 'bg-yellow text-dark border-dark shadow-[1.5px_1.5px_0px_#060E1C]'
-                  : 'bg-white/10 hover:bg-white/20 text-white/80 border-transparent'
-              }`}
-            >
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
+            {[
+              { id: 'solar-system', label: '🪐 Solar System' },
+              { id: 'human-heart', label: '🫀 Anatomy Heart' },
+              { id: 'geometry-volume', label: '📐 3D Geometry' },
+              { id: 'earth-volcano', label: '🌋 Earth Core' },
+              { id: 'dna-helix', label: '🧬 DNA Helix' },
+              { id: 'plant-cell', label: '🌿 Plant Cell' },
+              { id: 'bohr-atom', label: '⚛️ Bohr Atom' },
+              { id: 'ancient-pyramid', label: '🏛️ Pyramid' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  const mod = tab.id as VRModuleId;
+                  stopTeacherTour();
+                  setActiveModule(mod);
+                  broadcastVRState({ activeModule: mod });
+                  playSynthesizedSound('space');
+                }}
+                className={`px-2 py-1 rounded-xl text-[11px] font-black transition-all flex items-center gap-1 shrink-0 border ${
+                  activeModule === tab.id
+                    ? 'bg-yellow text-dark border-dark shadow-[1.5px_1.5px_0px_#060E1C]'
+                    : 'bg-white/10 hover:bg-white/20 text-white/80 border-transparent'
+                }`}
+              >
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/75">
+            <Sparkles className="w-3.5 h-3.5 text-yellow" />
+            <span>Drag to orbit 360° · Scroll to zoom · Tap pins to inspect</span>
+          </div>
+        )}
 
         {/* Action Controls & Device Modes */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
           {/* ruslanmv/GenAI-3D: AI Text-to-3D Synthesis Button */}
           <button
             onClick={() => setAiPromptOpen(!aiPromptOpen)}

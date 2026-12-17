@@ -47,11 +47,7 @@ export function VocabularyAtlasExplorer({
     [unlockedTopics],
   );
 
-  const defaultSelectedCefr = useMemo(() => {
-    if (!unlockedLevels || unlockedLevels.length === 0) return 'all';
-    if (unlockedLevels.length === levels.length) return 'all';
-    return unlockedLevels[0];
-  }, [unlockedLevels, levels.length]);
+  const defaultSelectedCefr = 'all';
 
   const [words, setWords] = useState<VocabularyWord[]>(initialWords);
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
@@ -90,7 +86,11 @@ export function VocabularyAtlasExplorer({
         limit: '24',
       });
       if (topic !== 'all') params.append('topic', topic);
-      if (cefr !== 'all') params.append('cefr', cefr);
+      if (cefr !== 'all') {
+        params.append('cefr', cefr);
+      } else if (unlockedLevels && unlockedLevels.length > 0 && unlockedLevels.length < levels.length) {
+        params.append('levels', unlockedLevels.join(','));
+      }
       if (query.trim()) params.append('q', query.trim());
 
       const res = await fetch(`/api/vocabulary?${params.toString()}`);
@@ -116,11 +116,7 @@ export function VocabularyAtlasExplorer({
   const handleTopicChange = (newTopic: string) => {
     setSelectedTopic(newTopic);
     setLockedNoticeLevel(null);
-    const activeCefrQuery =
-      selectedCefr === 'all' && unlockedLevels && unlockedLevels.length < levels.length
-        ? unlockedLevels[0]
-        : selectedCefr;
-    fetchWords(1, newTopic, activeCefrQuery, searchQuery);
+    fetchWords(1, newTopic, selectedCefr, searchQuery);
   };
 
   const handleCefrChange = (newCefr: string) => {
@@ -134,11 +130,7 @@ export function VocabularyAtlasExplorer({
     }
     setLockedNoticeLevel(null);
     setSelectedCefr(newCefr);
-    const effectiveCefr =
-      newCefr === 'all' && unlockedLevels && unlockedLevels.length < levels.length
-        ? unlockedLevels[0]
-        : newCefr;
-    fetchWords(1, selectedTopic, effectiveCefr, searchQuery);
+    fetchWords(1, selectedTopic, newCefr, searchQuery);
   };
 
   const getCefrColor = (level: string) => {

@@ -77,6 +77,7 @@ export function getWordByName(name: string): VocabularyWord | undefined {
 export function getVocabularyWords(filters?: {
   topic?: string;
   cefr?: string;
+  cefrLevels?: string[];
   query?: string;
   page?: number;
   limit?: number;
@@ -92,7 +93,10 @@ export function getVocabularyWords(filters?: {
     results = results.filter((w) => w.topic.toLowerCase() === filters.topic!.toLowerCase());
   }
 
-  if (filters?.cefr && filters.cefr !== 'all') {
+  if (filters?.cefrLevels && filters.cefrLevels.length > 0) {
+    const allowed = new Set(filters.cefrLevels.map((l) => l.toUpperCase()));
+    results = results.filter((w) => allowed.has(w.cefr.toUpperCase()));
+  } else if (filters?.cefr && filters.cefr !== 'all') {
     results = results.filter((w) => w.cefr.toUpperCase() === filters.cefr!.toUpperCase());
   }
 

@@ -13,6 +13,7 @@ export default function TutorLiveContentPublisher() {
   const [resourceUrl, setResourceUrl] = useState('');
   const [feedback, setFeedback] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [gradeLevelCode, setGradeLevelCode] = useState('grade_1');
   const [activeTab, setActiveTab] = useState<'info' | 'tasks'>('info');
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function TutorLiveContentPublisher() {
         .eq('is_active', true)
         .eq('tutor_user_id', user.id);
 
-      // Insert new active content
+      // Insert new active content scoped to target grade
       const { error } = await supabase.from('tutor_live_content_posts').insert({
         tutor_user_id: user.id,
         headline: headline.trim(),
@@ -69,6 +70,8 @@ export default function TutorLiveContentPublisher() {
         class_task: classTask.trim(),
         homework: homework.trim() || null,
         resource_url: resourceUrl.trim() || null,
+        grade_level_code: gradeLevelCode,
+        target_scope: 'grade',
         is_active: true,
       });
 
@@ -134,6 +137,23 @@ export default function TutorLiveContentPublisher() {
       <div className="space-y-4">
         {activeTab === 'info' ? (
           <>
+            <div className="space-y-1.5">
+              <label htmlFor="live-grade" className="text-[10px] font-black uppercase tracking-widest text-dark/60">
+                Target Grade / Class
+              </label>
+              <select
+                id="live-grade"
+                value={gradeLevelCode}
+                onChange={(e) => setGradeLevelCode(e.target.value)}
+                className="w-full h-11 rounded-xl border-[2px] border-dark bg-white px-3 text-sm font-bold text-dark outline-none focus:border-yellow"
+              >
+                {Array.from({ length: 12 }, (_, idx) => idx + 1).map((g) => (
+                  <option key={g} value={`grade_${g}`}>
+                    Grade {g}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="space-y-1.5">
               <label htmlFor="live-headline" className="text-[10px] font-black uppercase tracking-widest text-dark/60">
                 Lesson Topic / Headline

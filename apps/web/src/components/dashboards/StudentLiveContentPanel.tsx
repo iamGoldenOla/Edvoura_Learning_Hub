@@ -16,30 +16,42 @@ type LiveContent = {
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function StudentLiveContentPanel() {
+export default function StudentLiveContentPanel({
+  studentUserId,
+  gradeLevelCode,
+}: {
+  studentUserId?: string;
+  gradeLevelCode?: string;
+}) {
   const supabase = useMemo(() => createClient(), []);
   const [content, setContent] = useState<LiveContent | null>(null);
 
   useEffect(() => {
     const readContent = async () => {
       try {
-        const { data } = await supabase
+        const { data: rows } = await supabase
           .from('tutor_live_content_posts')
-          .select('headline, agenda, explanation, class_task, homework, resource_url, updated_at')
+          .select('headline, agenda, explanation, class_task, homework, resource_url, updated_at, target_student_id, grade_level_code')
           .eq('is_active', true)
           .order('updated_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .limit(12);
 
-        if (data) {
+        // Strictly scope to this student or their enrolled grade; ignore legacy unscoped global seed rows
+        const matched = (rows ?? []).find((row) => {
+          if (studentUserId && row.target_student_id === studentUserId) return true;
+          if (!row.target_student_id && gradeLevelCode && row.grade_level_code === gradeLevelCode) return true;
+          return false;
+        });
+
+        if (matched) {
           setContent({
-            headline: data.headline,
-            agenda: data.agenda,
-            explanation: data.explanation ?? '',
-            classTask: data.class_task,
-            homework: data.homework ?? '',
-            resourceUrl: data.resource_url ?? '',
-            updatedAt: data.updated_at,
+            headline: matched.headline,
+            agenda: matched.agenda,
+            explanation: matched.explanation ?? '',
+            classTask: matched.class_task,
+            homework: matched.homework ?? '',
+            resourceUrl: matched.resource_url ?? '',
+            updatedAt: matched.updated_at,
           });
         } else {
           setContent(null);
@@ -57,7 +69,7 @@ export default function StudentLiveContentPanel() {
     return () => {
       clearInterval(timer);
     };
-  }, [supabase]);
+  }, [supabase, studentUserId, gradeLevelCode]);
 
   if (!content) {
     return (

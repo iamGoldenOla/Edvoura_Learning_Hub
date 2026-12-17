@@ -580,7 +580,10 @@ export default function StudentBandClientWrapper({
 
         {/* Live Content Panel */}
         <Panel title="Live from tutor" icon={Video} color="bg-rose-100">
-          <StudentLiveContentPanel />
+          <StudentLiveContentPanel
+            studentUserId={dashboard.profile.userId}
+            gradeLevelCode={dashboard.profile.gradeLevelCode}
+          />
         </Panel>
 
         <DashboardFeedWidget
@@ -658,7 +661,10 @@ export default function StudentBandClientWrapper({
       <section className="grid grid-cols-1 gap-6 sm:gap-8 xl:grid-cols-12">
         <div className="space-y-6 sm:space-y-8 xl:col-span-8">
           <Panel title="Live from tutor" icon={Video} color="bg-rose-100">
-            <StudentLiveContentPanel />
+            <StudentLiveContentPanel
+              studentUserId={dashboard.profile.userId}
+              gradeLevelCode={dashboard.profile.gradeLevelCode}
+            />
           </Panel>
 
           <Panel title="Next lesson" icon={Clock3} color="bg-amber-100">
@@ -1112,8 +1118,10 @@ export default function StudentBandClientWrapper({
                 studentUserId={dashboard.profile.userId}
                 studentName={dashboard.profile.fullName || firstName}
                 studentAvatarSrc={
-                  ((dashboard.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc ||
-                    (dashboard.profile.avatarPath?.startsWith('/') ? dashboard.profile.avatarPath : undefined))
+                  ((dashboard.profile.avatarPath?.startsWith('http') || dashboard.profile.avatarPath?.startsWith('/'))
+                    ? dashboard.profile.avatarPath
+                    : undefined) ||
+                  (dashboard.avatarConfig as { portraitSrc?: string } | null)?.portraitSrc
                 }
                 progressPercent={podProgressPercent}
                 pendingTasks={dashboard.stats.pendingAssignments}

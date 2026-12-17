@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookOpen, Star, CheckCircle2, PlayCircle, Clock, X, Upload, Send, ArrowLeft, Eye, Download, Target, Sparkles, Trophy } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
+import StudentQuickUploadCard from './StudentQuickUploadCard';
 
 type Assignment = {
   id: string;
@@ -79,10 +80,12 @@ export default function ChildHomeworkView({ assignments }: { assignments: Assign
 
   return (
     <div className="space-y-8 sm:space-y-12 pb-20 w-full min-w-0">
-      <header className="text-center bg-white border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[40px] p-5 sm:p-10 shadow-[6px_6px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] min-w-0">
+      <header className="text-center bg-white border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[40px] p-5 sm:p-8 shadow-[6px_6px_0px_#060E1C] min-w-0">
         <h1 className="text-3xl sm:text-5xl font-heading font-black text-dark break-words">My Learning Missions</h1>
-        <p className="mt-3 sm:mt-4 text-sm sm:text-xl text-dark/60 font-semibold italic break-words">Finish your missions to grow your magic garden!</p>
+        <p className="mt-2 sm:mt-3 text-sm sm:text-lg text-dark/60 font-semibold italic break-words">Finish or upload your missions to grow your magic garden!</p>
       </header>
+
+      <StudentQuickUploadCard childFriendly />
 
       <section className="space-y-6">
         <div className="flex items-center gap-3 mb-6 sm:mb-8">

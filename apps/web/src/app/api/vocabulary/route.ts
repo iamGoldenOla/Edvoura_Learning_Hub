@@ -49,6 +49,10 @@ export async function GET(req: NextRequest) {
     // 5. Paginated & Filtered Vocabulary Query
     const topic = searchParams.get('topic') || undefined;
     const cefr = searchParams.get('cefr') || undefined;
+    const levelsParam = searchParams.get('levels');
+    const cefrLevels = levelsParam
+      ? levelsParam.split(',').map((l) => l.trim().toUpperCase()).filter(Boolean)
+      : undefined;
     const query = searchParams.get('q') || searchParams.get('query') || undefined;
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '24', 10);
@@ -56,6 +60,7 @@ export async function GET(req: NextRequest) {
     const result = getVocabularyWords({
       topic,
       cefr,
+      cefrLevels,
       query,
       page,
       limit,

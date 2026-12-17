@@ -819,6 +819,15 @@ async function getDirectStudentDashboardFromSupabase(
           ).toFixed(0)}%`
         : null;
 
+  let resolvedAvatarPath = profile?.avatar_path ?? null;
+  if (resolvedAvatarPath && !resolvedAvatarPath.startsWith('/') && !resolvedAvatarPath.startsWith('http')) {
+    const { data: signedAvatar } = await supabase.storage
+      .from('avatars')
+      .createSignedUrl(resolvedAvatarPath, 60 * 60 * 24);
+    const { data: pubAvatar } = supabase.storage.from('avatars').getPublicUrl(resolvedAvatarPath);
+    resolvedAvatarPath = signedAvatar?.signedUrl || pubAvatar?.publicUrl || resolvedAvatarPath;
+  }
+
   return {
     profile: {
       userId: sessionUser.id,
@@ -829,7 +838,7 @@ async function getDirectStudentDashboardFromSupabase(
         (typeof sessionUser.user_metadata?.unique_code === 'string'
           ? sessionUser.user_metadata.unique_code
           : null),
-      avatarPath: profile?.avatar_path ?? null,
+      avatarPath: resolvedAvatarPath,
       dateOfBirth: profile?.date_of_birth ?? (sessionUser.user_metadata as any)?.date_of_birth ?? null,
       gradeLevelCode: gradeLevel?.code ?? 'grade_7',
       gradeLevelName: gradeLevel?.display_name ?? 'Grade level pending',

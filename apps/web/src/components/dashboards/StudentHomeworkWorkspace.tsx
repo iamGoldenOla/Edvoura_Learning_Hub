@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useBand } from './BandContext';
 import ChildHomeworkView from './ChildHomeworkView';
 import StudentAssignmentUploadCard from './StudentAssignmentUploadCard';
+import StudentQuickUploadCard from './StudentQuickUploadCard';
 
 const formatDate = (value: string | null) => {
   if (!value) return 'No due date';
@@ -85,7 +86,8 @@ export default function StudentHomeworkWorkspace({
         </div>
       </div>
 
-      <div className="max-w-4xl">
+      <div className="max-w-4xl space-y-6">
+        <StudentQuickUploadCard />
         {activeTab === 'todo' ? (
           <AssignmentBucket title="Waiting for you" items={pending} />
         ) : (

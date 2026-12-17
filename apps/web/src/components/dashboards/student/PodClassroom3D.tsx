@@ -276,46 +276,76 @@ function buildHumanAvatarMesh(opts: {
 }) {
   const group = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: '#A96B42', roughness: 0.68 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: opts.hairHex, roughness: 0.85 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.5 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.78 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#9C623E', roughness: 0.55 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: opts.hairHex, roughness: 0.8 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.42 });
+  const collarMat = new THREE.MeshStandardMaterial({ color: '#F5C518', roughness: 0.4 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.72 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.4 });
+  const outlineMat = new THREE.LineBasicMaterial({ color: '#060E1C', transparent: true, opacity: 0.65 });
 
-  // Torso jacket
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.54, 0.28), shirtMat);
-  torso.position.y = opts.isTutor ? 1.06 : 0.8;
-  group.add(torso);
+  const addOutlined = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: [number, number, number], rot?: [number, number, number]) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(...pos);
+    if (rot) mesh.rotation.set(...rot);
+    const edges = new THREE.EdgesGeometry(geo);
+    mesh.add(new THREE.LineSegments(edges, outlineMat));
+    group.add(mesh);
+    return mesh;
+  };
 
-  // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), skinMat);
-  head.position.y = opts.isTutor ? 1.53 : 1.26;
+  const baseY = opts.isTutor ? 0.76 : 0.46;
+
+  // Tailored Varsity / Blazer Torso + Neo-Brutalist Collar Trim
+  addOutlined(new THREE.BoxGeometry(0.52, 0.56, 0.3), shirtMat, [0, baseY + 0.28, 0]);
+  addOutlined(new THREE.BoxGeometry(0.28, 0.12, 0.32), collarMat, [0, baseY + 0.53, 0.01]);
+
+  // Neck + Sculpted Head + Hair Crown
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.1, 12), skinMat);
+  neck.position.set(0, baseY + 0.6, 0);
+  group.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 22, 18), skinMat);
+  head.position.set(0, baseY + 0.79, 0);
   group.add(head);
 
-  // Hair cap
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.205, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    new THREE.SphereGeometry(0.22, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.6),
     hairMat
   );
-  hair.position.y = opts.isTutor ? 1.56 : 1.29;
+  hair.position.set(0, baseY + 0.82, -0.01);
   group.add(hair);
 
-  // Left & Right arms (animated on hand-raise)
-  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.13), shirtMat);
-  leftArm.position.set(-0.32, opts.isTutor ? 1.06 : 0.8, 0);
+  // Articulated Upper + Forearms with Cuffs & Hands
+  const armGeo = new THREE.BoxGeometry(0.14, 0.44, 0.14);
+  const leftArm = new THREE.Mesh(armGeo, shirtMat);
+  leftArm.position.set(-0.34, baseY + 0.28, 0);
+  leftArm.rotation.z = 0.08;
   leftArm.name = 'leftArm';
+  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), skinMat);
+  leftHand.position.set(0, -0.25, 0);
+  leftArm.add(leftHand);
   group.add(leftArm);
 
-  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.13), shirtMat);
-  rightArm.position.set(0.32, opts.isTutor ? 1.06 : 0.8, 0);
+  const rightArm = new THREE.Mesh(armGeo, shirtMat);
+  rightArm.position.set(0.34, baseY + 0.28, 0);
+  rightArm.rotation.z = -0.08;
   rightArm.name = 'rightArm';
+  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), skinMat);
+  rightHand.position.set(0, -0.25, 0);
+  rightArm.add(rightHand);
   group.add(rightArm);
 
   if (opts.isTutor) {
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.76, 0.16), pantsMat);
-    legL.position.set(-0.12, 0.38, 0);
-    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.76, 0.16), pantsMat);
-    legR.position.set(0.12, 0.38, 0);
-    group.add(legL, legR);
+    // Trousers + Crisp Sneakers on Podium
+    addOutlined(new THREE.BoxGeometry(0.17, 0.68, 0.18), pantsMat, [-0.13, 0.4, 0]);
+    addOutlined(new THREE.BoxGeometry(0.17, 0.68, 0.18), pantsMat, [0.13, 0.4, 0]);
+    addOutlined(new THREE.BoxGeometry(0.18, 0.1, 0.26), shoeMat, [-0.13, 0.05, 0.03]);
+    addOutlined(new THREE.BoxGeometry(0.18, 0.1, 0.26), shoeMat, [0.13, 0.05, 0.03]);
+  } else {
+    // Seated Legs
+    addOutlined(new THREE.BoxGeometry(0.16, 0.42, 0.18), pantsMat, [-0.12, 0.24, -0.06]);
+    addOutlined(new THREE.BoxGeometry(0.16, 0.42, 0.18), pantsMat, [0.12, 0.24, -0.06]);
   }
 
   return group;
@@ -566,13 +596,58 @@ export function PodClassroom3D({
     carpet.position.set(0, 0.02, 0.7);
     scene.add(carpet);
 
-    // Architectural Back Wall + Left & Right Skyscraper Cityscape Glass Walls
+    // Architectural Warm Timber Accent Wall & Golden Neo-Brutalist Frame Trim
     const backWall = new THREE.Mesh(
       new THREE.BoxGeometry(16.6, 5.6, 0.35),
-      new THREE.MeshStandardMaterial({ color: '#0C1830', roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ color: '#0C1830', roughness: 0.72 })
     );
     backWall.position.set(0, 2.8, -3.7);
     scene.add(backWall);
+
+    // Warm Vertical Architectural Timber Slats on Left & Right of Wall Screens
+    const woodSlatMat = new THREE.MeshStandardMaterial({ color: '#78350F', roughness: 0.68 });
+    for (const side of [-1, 1]) {
+      for (let s = 0; s < 5; s++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.4, 0.08), woodSlatMat);
+        slat.position.set(side * (4.6 + s * 0.34), 2.3, -3.49);
+        scene.add(slat);
+      }
+    }
+
+    // Overhead Neo-Brutalist Studio Gantry Light Truss
+    const gantry = new THREE.Mesh(
+      new THREE.BoxGeometry(12.2, 0.18, 0.25),
+      new THREE.MeshStandardMaterial({ color: '#060E1C', metalness: 0.4, roughness: 0.4 })
+    );
+    gantry.position.set(0, 5.05, -0.8);
+    scene.add(gantry);
+    for (const lx of [-4, 0, 4]) {
+      const lampBar = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.07, 0.18),
+        new THREE.MeshBasicMaterial({ color: '#FEF08A' })
+      );
+      lampBar.position.set(lx, 4.94, -0.8);
+      scene.add(lampBar);
+    }
+
+    // Left & Right 3D Classroom Library Bookshelves
+    const shelfWood = new THREE.MeshStandardMaterial({ color: '#92400E', roughness: 0.7 });
+    const bookColors = ['#F5C518', '#EF4444', '#10B981', '#38BDF8', '#A855F7'];
+    for (const bx of [-5.5, 5.5]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 0.48), shelfWood);
+      frame.position.set(bx, 1.1, -3.15);
+      scene.add(frame);
+      for (let r = 0; r < 3; r++) {
+        for (let b = 0; b < 5; b++) {
+          const book = new THREE.Mesh(
+            new THREE.BoxGeometry(0.14, 0.36, 0.32),
+            new THREE.MeshStandardMaterial({ color: bookColors[(r + b) % bookColors.length], roughness: 0.5 })
+          );
+          book.position.set(bx - 0.34 + b * 0.17, 0.45 + r * 0.65, -2.92);
+          scene.add(book);
+        }
+      }
+    }
 
     const skylineTex = createSkylineGlassTexture();
     const skylineMat = new THREE.MeshBasicMaterial({ map: skylineTex });
@@ -652,13 +727,24 @@ export function PodClassroom3D({
 
     const disposableSprites: Array<{ tex: THREE.Texture; mat: THREE.SpriteMaterial }> = [];
 
-    // Standing Tutor Edina (Stage Front Left) & AI Mentor (Stage Front Right) with Real Portrait Badges
+    // Standing Tutor Edina (Stage Front Left) & AI Mentor (Stage Front Right) on Raised Podiums
+    const podiumMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.5 });
+    const podiumTrimMat = new THREE.MeshBasicMaterial({ color: '#F5C518' });
+    for (const px of [-4.65, 4.65]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.78, 0.12, 20), podiumMat);
+      pad.position.set(px, 0.06, 1.35);
+      const trim = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.75, 24), podiumTrimMat);
+      trim.rotation.x = -Math.PI / 2;
+      trim.position.set(px, 0.125, 1.35);
+      scene.add(pad, trim);
+    }
+
     const tutorAvatar = buildHumanAvatarMesh({
       shirtHex: TUTOR_EDINA_AVATAR.shirtColor,
       hairHex: TUTOR_EDINA_AVATAR.hairColor,
       isTutor: true,
     });
-    tutorAvatar.position.set(-4.65, 0.05, 1.35);
+    tutorAvatar.position.set(-4.65, 0.12, 1.35);
     tutorAvatar.rotation.y = 0.65;
     scene.add(tutorAvatar);
     const edinaBadge = createSeatSprite({
@@ -666,7 +752,7 @@ export function PodClassroom3D({
       isTutor: true,
       portraitSrc: TUTOR_EDINA_AVATAR.src,
     });
-    edinaBadge.sprite.position.set(-4.65, 2.35, 1.35);
+    edinaBadge.sprite.position.set(-4.65, 2.48, 1.35);
     scene.add(edinaBadge.sprite);
     disposableSprites.push({ tex: edinaBadge.tex, mat: edinaBadge.spriteMat });
 
@@ -676,7 +762,7 @@ export function PodClassroom3D({
       hairHex: aiMentor.hairColor,
       isTutor: true,
     });
-    aiTutorAvatar.position.set(4.65, 0.05, 1.35);
+    aiTutorAvatar.position.set(4.65, 0.12, 1.35);
     aiTutorAvatar.rotation.y = -0.65;
     scene.add(aiTutorAvatar);
     const aiBadge = createSeatSprite({
@@ -684,7 +770,7 @@ export function PodClassroom3D({
       isTutor: true,
       portraitSrc: aiMentor.src,
     });
-    aiBadge.sprite.position.set(4.65, 2.35, 1.35);
+    aiBadge.sprite.position.set(4.65, 2.48, 1.35);
     scene.add(aiBadge.sprite);
     disposableSprites.push({ tex: aiBadge.tex, mat: aiBadge.spriteMat });
 
@@ -765,6 +851,25 @@ export function PodClassroom3D({
       scene.add(deskGroup);
       avatarEntries.push({ userId: seat.userId, group: studentMesh, baseY: 0 });
     });
+
+    // Architectural Empty Desk Stations (honest physical seats — no fake students)
+    for (let emptyIdx = currentSeats.length; emptyIdx < Math.min(deskPositions.length, 5); emptyIdx++) {
+      const pos = deskPositions[emptyIdx];
+      const emptyDesk = new THREE.Group();
+      emptyDesk.position.set(pos.x, 0, pos.z);
+      const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.07, 0.58), deskMat);
+      tabletop.position.y = 0.68;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 0.48), chairMat);
+      legL.position.set(-0.48, 0.33, 0);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 0.48), chairMat);
+      legR.position.set(0.48, 0.33, 0);
+      const closedLaptop = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.24), laptopMat);
+      closedLaptop.position.set(0, 0.73, 0);
+      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.07), chairMat);
+      chair.position.set(0, 0.7, 0.54);
+      emptyDesk.add(tabletop, legL, legR, closedLaptop, chair);
+      scene.add(emptyDesk);
+    }
 
     const handleResize = () => {
       if (!container || !renderer) return;
@@ -1063,20 +1168,35 @@ export function PodClassroom3D({
           </div>
         )}
 
-        {/* Left Hanging POD LEAGUE Banner */}
-        <div className="hidden sm:block absolute top-3 left-3 z-10 w-36 rounded-xl border-2 border-yellow/80 bg-[#0A1833]/95 p-2.5 text-center shadow-xl">
-          <div className="text-[9px] font-black uppercase tracking-widest text-yellow mb-1 flex items-center justify-center gap-1">
-            <Award className="w-3 h-3" /> POD LEAGUE
+        {/* Left Hanging POD LEAGUE Banner + Task Status Pills (keeps bottom carpet clear) */}
+        <div className="hidden sm:flex flex-col gap-2 absolute top-3 left-3 z-10 w-36">
+          <div className="rounded-xl border-2 border-yellow/80 bg-[#0A1833]/95 p-2.5 text-center shadow-xl">
+            <div className="text-[9px] font-black uppercase tracking-widest text-yellow mb-1 flex items-center justify-center gap-1">
+              <Award className="w-3 h-3" /> POD LEAGUE
+            </div>
+            <div className="text-[10px] font-bold text-slate-300 truncate">
+              {topLeaderboardPod ? topLeaderboardPod.podName : podName}
+            </div>
+            <div className="text-lg font-black text-white leading-tight mt-0.5">
+              {topLeaderboardPod ? topLeaderboardPod.totalPoints : skillPoints}
+              <span className="text-[10px] font-bold text-slate-400"> pts</span>
+            </div>
+            <div className="mt-1.5 rounded-md bg-blue-600/90 px-2 py-1 text-[10px] font-extrabold text-white">
+              Your SP: {skillPoints}
+            </div>
           </div>
-          <div className="text-[10px] font-bold text-slate-300 truncate">
-            {topLeaderboardPod ? topLeaderboardPod.podName : podName}
-          </div>
-          <div className="text-lg font-black text-white leading-tight mt-0.5">
-            {topLeaderboardPod ? topLeaderboardPod.totalPoints : skillPoints}
-            <span className="text-[10px] font-bold text-slate-400"> pts</span>
-          </div>
-          <div className="mt-1.5 rounded-md bg-blue-600/90 px-2 py-1 text-[10px] font-extrabold text-white">
-            Your SP: {skillPoints}
+
+          <div className="flex flex-col gap-1 pointer-events-none">
+            {overlayTab === 'tasks' ? (
+              <div className="flex items-center justify-between gap-1 rounded-lg bg-[#0A1833]/90 border border-white/15 px-2 py-1 text-[10px] font-bold">
+                <span className="text-emerald-300">✓ {completedTasks} Done</span>
+                <span className="text-slate-300">{pendingTasks} Wait</span>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-[#0A1833]/90 border border-yellow/40 px-2 py-1 text-[10px] font-bold text-yellow truncate">
+                {mergedSeats.map((s) => `${s.fullName}${s.handRaised ? ' ✋' : ''}`).join(', ')}
+              </div>
+            )}
           </div>
         </div>
 
@@ -1145,23 +1265,7 @@ export function PodClassroom3D({
           )}
         </div>
 
-        {/* Bottom-Center Dynamic Sub-HUD Strip (keeps front marquee & floor label clear) */}
-        <div className="hidden md:flex absolute bottom-3 left-1/2 -translate-x-1/2 z-10 items-center gap-2 pointer-events-none">
-          {overlayTab === 'tasks' ? (
-            <>
-              <span className="rounded-full bg-dark/85 border border-emerald-400/50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                ✓ {completedTasks} Done
-              </span>
-              <span className="rounded-full bg-dark/85 border border-slate-500/50 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">
-                {pendingTasks} Waiting
-              </span>
-            </>
-          ) : (
-            <span className="rounded-full bg-dark/85 border border-yellow/50 px-3 py-0.5 text-[10px] font-bold text-yellow">
-              {mergedSeats.map((s) => `${s.fullName}${s.handRaised ? ' ✋' : ''}`).join(' · ')}
-            </span>
-          )}
-        </div>
+        {/* Top Center Compact Controls (no carpet overlap) */}
 
         {/* Bottom-Left Hand Raise + Quick Emotes (Hidden in Parent View-Only Mode) */}
         {!readOnly && (

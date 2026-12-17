@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 function starterLevelsForGrade(gradeNumber: number): string[] {
-  if (gradeNumber <= 3) return ['A1'];
-  if (gradeNumber <= 6) return ['A1', 'A2'];
+  if (gradeNumber <= 3) return ['A1', 'A2'];
+  if (gradeNumber <= 6) return ['A1', 'A2', 'B1'];
   return ['A1', 'A2', 'B1', 'B2'];
 }
 
@@ -82,10 +82,8 @@ export default async function StudentVocabularyPage() {
 
   const unlockedLevels = Array.from(unlockedLevelSet);
   const unlockedTopics = Array.from(unlockedTopicSet);
-  const initialCefr =
-    unlockedLevels.length === CEFR_LEVELS.length ? 'all' : unlockedLevels[0] ?? 'A1';
 
-  const initialData = getVocabularyWords({ cefr: initialCefr, page: 1, limit: 24 });
+  const initialData = getVocabularyWords({ cefrLevels: unlockedLevels, page: 1, limit: 24 });
   const topics = getAllVocabularyTopics();
   const dailyWord = getDailyWord();
 

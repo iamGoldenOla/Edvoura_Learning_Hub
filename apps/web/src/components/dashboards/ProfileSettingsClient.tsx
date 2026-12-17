@@ -193,6 +193,10 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
       throw new Error(upload.error.message);
     }
 
+    const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(objectPath, 60 * 60 * 24 * 7);
+    const { data: pub } = supabase.storage.from('avatars').getPublicUrl(objectPath);
+    const resolvedUrl = signed?.signedUrl || pub?.publicUrl || objectPath;
+
     const updateProfile = await supabase
       .from('profiles')
       .update({ avatar_path: objectPath, updated_at: new Date().toISOString() })
@@ -202,7 +206,22 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
       throw new Error(updateProfile.error.message);
     }
 
+    if (role === 'student') {
+      await supabase
+        .from('student_profiles')
+        .update({
+          avatar_config: {
+            shirtColor: '#F5C518',
+            hairColor: '#1E293B',
+            portraitSrc: resolvedUrl,
+            isCustomPhoto: true,
+          },
+        })
+        .eq('user_id', props.viewer.userId);
+    }
+
     setAvatarPath(objectPath);
+    setAvatarPersistedUrl(resolvedUrl);
     return objectPath;
   };
 
@@ -639,16 +658,19 @@ export default function ProfileSettingsClient(props: ProfileSettingsClientProps)
                   <div className="flex h-full w-full items-center justify-center text-[10px] font-black uppercase tracking-widest text-dark/40 text-center leading-tight">No<br/>image</div>
                 )}
               </div>
-              <div className="flex-1 min-w-0">
-                <label className="inline-flex cursor-pointer items-center justify-center rounded-xl border-[2px] sm:border-[3px] border-dark bg-white px-4 py-3 sm:px-5 sm:py-3 text-[10px] sm:text-xs font-black text-dark hover:bg-slate-50 transition-all shadow-[2px_2px_0px_#060E1C] sm:shadow-[3px_3px_0px_#060E1C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 text-center break-words w-full h-full">
-                Upload Profile Image
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => setAvatarFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <label className="inline-flex cursor-pointer items-center justify-center rounded-xl border-[3px] border-dark bg-yellow px-4 py-3 sm:px-5 text-xs font-black text-dark hover:bg-yellow-light transition-all shadow-[3px_3px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none active:scale-95 text-center w-full">
+                  📷 Upload Real Photo (JPG / PNG)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(event) => setAvatarFile(event.target.files?.[0] ?? null)}
+                  />
+                </label>
+                <p className="text-[11px] font-bold text-dark/60">
+                  Prefer your own photo instead of an avatar? Upload here—it shows across your classes and campus portal. Click &ldquo;Save Profile Settings&rdquo; below after choosing.
+                </p>
               </div>
             </div>
           </div>
