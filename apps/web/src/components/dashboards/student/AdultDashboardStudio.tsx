@@ -6,6 +6,8 @@ import {
   BookOpen,
   CheckCircle2,
   FileText,
+  Mic,
+  MicOff,
   PenTool,
   RotateCcw,
   Sparkles,
@@ -17,6 +19,7 @@ import {
 import type { StudentDashboardData } from '@/lib/app-context';
 import StudentLiveContentPanel from '@/components/dashboards/StudentLiveContentPanel';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
+import { useSpeechInput } from '@/lib/voice/useSpeechInput';
 
 interface AdultDashboardStudioProps {
   dashboard: StudentDashboardData;
@@ -44,6 +47,33 @@ const READING_PASSAGES = [
   },
 ];
 
+const REAL_WORLD_WINS = [
+  {
+    id: 'bank-sms',
+    label: 'Bank Alert SMS',
+    badge: 'Money & Safety',
+    chunks: ['CREDIT ALERT:', '₦5,000', 'RECEIVED FROM', 'AMINA BELLO.', 'BALANCE: ₦18,400'],
+  },
+  {
+    id: 'market-price',
+    label: 'Market Price Tag',
+    badge: 'Shopping',
+    chunks: ['FRESH RICE', '2 CUPS = ₦1,200', 'FRESH TOMATOES', '1 BASKET = ₦1,500'],
+  },
+  {
+    id: 'street-sign',
+    label: 'Street & Bus Sign',
+    badge: 'Directions',
+    chunks: ['OPEN DAILY:', '8 AM TO 6 PM', 'BUS STOP', 'NORTH GATE →'],
+  },
+  {
+    id: 'clinic-rx',
+    label: 'Medicine Label',
+    badge: 'Health',
+    chunks: ['TAKE 1 TABLET', 'MORNING', 'AND NIGHT', 'AFTER FOOD'],
+  },
+];
+
 export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudioProps) {
   const isLiteracy = variant === 'adult_literacy';
   const firstName =
@@ -65,7 +95,58 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
     spokenGuide: string;
   } | null>(null);
   const [loadingPhonics, setLoadingPhonics] = useState(false);
+  const [activePhonicsStage, setActivePhonicsStage] = useState<string | null>(null);
+  const [activeWinId, setActiveWinId] = useState<string>('bank-sms');
+  const [activeWinChunkIdx, setActiveWinChunkIdx] = useState<number | null>(null);
   const [writtenText, setWrittenText] = useState('');
+
+  const phonicsSpeech = useSpeechInput((transcript) => {
+    const clean = transcript.replace(/[^a-zA-Z\s]/g, '').trim();
+    if (clean) {
+      setPhonicsInput(clean);
+      void handleBreakDownWord(clean);
+    }
+  });
+  const writingSpeech = useSpeechInput((transcript) => {
+    setWrittenText((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
+
+  const playRealWorldWin = (winItem: (typeof REAL_WORLD_WINS)[number]) => {
+    const stepPlay = (idx: number) => {
+      if (idx >= winItem.chunks.length) {
+        setActiveWinChunkIdx(null);
+        return;
+      }
+      setActiveWinChunkIdx(idx);
+      speakGuidanceText(winItem.chunks[idx], {
+        rate: 0.86,
+        onDone: () => stepPlay(idx + 1),
+      });
+    };
+    stepPlay(0);
+  };
+
+  const playPhonicsStepByStep = (p: NonNullable<typeof phonicsResult>) => {
+    const stages = [
+      { key: 'letters', spoken: `First, sound each letter of ${p.word}: ${p.letterSounds.join(', ')}.` },
+      { key: 'syllables', spoken: `Next, blend the syllables: ${p.syllables.join('. ')}.` },
+      { key: 'twoLetter', spoken: `Two-letter roots you know: ${p.twoLetterFamily.slice(0, 3).join(', ')}.` },
+      { key: 'threeLetter', spoken: `Three-letter words like it: ${p.threeLetterFamily.slice(0, 3).join(', ')}.` },
+      { key: 'sentence', spoken: p.sentence },
+    ];
+    const run = (idx: number) => {
+      if (idx >= stages.length) {
+        setActivePhonicsStage(null);
+        return;
+      }
+      setActivePhonicsStage(stages[idx].key);
+      speakGuidanceText(stages[idx].spoken, {
+        rate: 0.88,
+        onDone: () => run(idx + 1),
+      });
+    };
+    run(0);
+  };
   const [isCheckingWriting, setIsCheckingWriting] = useState(false);
   const [writingFeedback, setWritingFeedback] = useState<{
     score?: number;
@@ -281,6 +362,79 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
         </Link>
       </section>
 
+      {/* 0 · Today's 5-Minute Real-World Reading Win */}
+      <section className="rounded-[24px] border-[3px] border-dark bg-gradient-to-br from-[#FFFDF7] to-[#EFFDF5] p-5 sm:p-6 shadow-[6px_6px_0px_#060E1C] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-dark bg-emerald-300 px-3 py-0.5 text-[11px] font-black uppercase text-dark">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Today&apos;s 5-Minute Reading Win
+            </span>
+            <h2 className="text-lg sm:text-xl font-black text-dark mt-1.5">
+              Tap Real-Life Signs, Alerts &amp; Prices to Hear Every Part Clearly
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {REAL_WORLD_WINS.map((win) => (
+              <button
+                key={win.id}
+                type="button"
+                onClick={() => {
+                  setActiveWinId(win.id);
+                  setActiveWinChunkIdx(null);
+                }}
+                className={`px-3 py-1.5 rounded-xl border-2 border-dark text-xs font-black cursor-pointer ${
+                  activeWinId === win.id ? 'bg-yellow text-dark' : 'bg-white text-dark/70 hover:bg-slate-50'
+                }`}
+              >
+                {win.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {(() => {
+          const activeWin = REAL_WORLD_WINS.find((w) => w.id === activeWinId) || REAL_WORLD_WINS[0];
+          return (
+            <div className="rounded-2xl border-2 border-dark bg-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-800">
+                  {activeWin.badge} · {activeWin.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => playRealWorldWin(activeWin)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-dark bg-emerald-400 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-black text-dark cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5" /> Guide Step-by-Step
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {activeWin.chunks.map((chunk, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setActiveWinChunkIdx(idx);
+                      speakGuidanceText(chunk, {
+                        rate: 0.85,
+                        onDone: () => setActiveWinChunkIdx((curr) => (curr === idx ? null : curr)),
+                      });
+                    }}
+                    className={`rounded-xl border-2 px-3.5 py-2 text-sm sm:text-base font-black transition-all cursor-pointer ${
+                      activeWinChunkIdx === idx
+                        ? 'border-blue-600 bg-yellow text-dark scale-[1.03] shadow-sm'
+                        : 'border-dark/20 bg-[#FAF7F0] hover:border-dark text-dark'
+                    }`}
+                  >
+                    {chunk}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+      </section>
+
       {/* Main Two-Column Calm Reading & Writing Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Reading Aloud + Writing Practice (Left 7 cols) */}
@@ -375,6 +529,18 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
                 placeholder="Type any word you want to read (e.g., market, bread, family)..."
                 className="flex-1 rounded-xl border-2 border-dark px-3.5 py-2.5 text-sm font-bold text-dark outline-none focus:border-blue-600"
               />
+              {phonicsSpeech.supported && (
+                <button
+                  type="button"
+                  onClick={phonicsSpeech.toggleListening}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-dark px-3.5 py-2.5 text-xs font-black cursor-pointer shrink-0 ${
+                    phonicsSpeech.isListening ? 'bg-rose-500 text-white animate-pulse' : 'bg-white hover:bg-amber-50 text-dark'
+                  }`}
+                >
+                  {phonicsSpeech.isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  {phonicsSpeech.isListening ? 'Listening' : 'Speak Word'}
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={loadingPhonics || !phonicsInput.trim()}
@@ -388,27 +554,36 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
               <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-lg font-black text-emerald-950">{phonicsResult.word}</span>
-                  <button
-                    type="button"
-                    onClick={() => speakGuidanceText(phonicsResult.spokenGuide, { rate: 0.86 })}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-dark bg-white px-3 py-1 text-xs font-black text-dark cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5" /> Hear Word Slowly
-                  </button>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => playPhonicsStepByStep(phonicsResult)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-dark bg-yellow px-3 py-1 text-xs font-black text-dark cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Light Up &amp; Teach
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakGuidanceText(phonicsResult.spokenGuide, { rate: 0.86 })}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-dark bg-white px-3 py-1 text-xs font-black text-dark cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> Hear Word Slowly
+                    </button>
+                  </div>
                 </div>
-                <p className="text-xs font-bold text-emerald-900">
+                <p className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activePhonicsStage === 'letters' ? 'bg-yellow text-dark ring-2 ring-dark' : 'text-emerald-900'}`}>
                   <strong>Letters:</strong> {phonicsResult.letterSounds.join(' • ')}
                 </p>
-                <p className="text-xs font-bold text-emerald-900">
+                <p className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activePhonicsStage === 'syllables' ? 'bg-yellow text-dark ring-2 ring-dark' : 'text-emerald-900'}`}>
                   <strong>Word Parts:</strong> {phonicsResult.syllables.join(' · ')}
                 </p>
-                <p className="text-xs font-bold text-emerald-900">
+                <p className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activePhonicsStage === 'twoLetter' ? 'bg-yellow text-dark ring-2 ring-dark' : 'text-emerald-900'}`}>
                   <strong>2-Letter Roots:</strong> {phonicsResult.twoLetterFamily.join(', ')}
                 </p>
-                <p className="text-xs font-bold text-emerald-900">
+                <p className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activePhonicsStage === 'threeLetter' ? 'bg-yellow text-dark ring-2 ring-dark' : 'text-emerald-900'}`}>
                   <strong>3-Letter Practice:</strong> {phonicsResult.threeLetterFamily.join(', ')}
                 </p>
-                <p className="text-xs font-semibold italic text-emerald-950">
+                <p className={`rounded-lg px-2.5 py-1 text-xs font-semibold italic transition-all ${activePhonicsStage === 'sentence' ? 'bg-yellow text-dark ring-2 ring-dark' : 'text-emerald-950'}`}>
                   &ldquo;{phonicsResult.sentence}&rdquo;
                 </p>
               </div>
@@ -431,14 +606,28 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
                 placeholder="Type your sentences slowly here..."
                 className="w-full rounded-2xl border-[2.5px] border-dark p-4 text-base font-semibold text-dark focus:border-blue-600 outline-none"
               />
-              <button
-                type="submit"
-                disabled={isCheckingWriting || !writtenText.trim()}
-                className="inline-flex items-center gap-2 rounded-xl border-[3px] border-dark bg-yellow hover:bg-yellow/90 px-5 py-3 text-sm font-black text-dark shadow-[3px_3px_0px_#060E1C] disabled:opacity-50 cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4" />
-                {isCheckingWriting ? 'Checking Gently...' : 'Check My Writing & Save'}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {writingSpeech.supported && (
+                  <button
+                    type="button"
+                    onClick={writingSpeech.toggleListening}
+                    className={`inline-flex items-center gap-2 rounded-xl border-[3px] border-dark px-4 py-3 text-xs sm:text-sm font-black cursor-pointer ${
+                      writingSpeech.isListening ? 'bg-rose-500 text-white animate-pulse' : 'bg-white hover:bg-amber-50 text-dark'
+                    }`}
+                  >
+                    {writingSpeech.isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    {writingSpeech.isListening ? 'Listening...' : 'Speak Sentence'}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={isCheckingWriting || !writtenText.trim()}
+                  className="inline-flex items-center gap-2 rounded-xl border-[3px] border-dark bg-yellow hover:bg-yellow/90 px-5 py-3 text-sm font-black text-dark shadow-[3px_3px_0px_#060E1C] disabled:opacity-50 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {isCheckingWriting ? 'Checking Gently...' : 'Check My Writing & Save'}
+                </button>
+              </div>
             </form>
 
             {writingFeedback && (

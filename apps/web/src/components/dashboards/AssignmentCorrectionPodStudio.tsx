@@ -1045,10 +1045,11 @@ export function AssignmentCorrectionPodStudio({
     };
     if (typeof json.skillPoints === 'number') setSkillPoints(json.skillPoints);
     if (status === 'corrected') {
+      const firstName = viewerName.trim().split(' ')[0] || 'Scholar';
       speakGuidanceText(
         json.awardedSp
-          ? 'Awesome correction! Ten Skill Points added to your profile!'
-          : 'Correction logged!'
+          ? `Well done, ${firstName}! Awesome correction — ten Skill Points added to your Mastery Passport!`
+          : `Great review, ${firstName}! Correction logged!`
       );
       setStatusMessage(
         json.awardedSp ? `Marked Corrected! +${json.awardedSp} SP earned.` : 'Marked Corrected!'

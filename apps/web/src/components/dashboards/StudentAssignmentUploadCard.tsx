@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
+import { EdvouraCelebrationModal } from '@/components/dashboards/shared/EdvouraCelebrationModal';
 import { Eye, Download } from 'lucide-react';
 
 type AssignmentCardProps = {
@@ -32,6 +33,7 @@ export default function StudentAssignmentUploadCard(props: AssignmentCardProps) 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
   const [activePdfTitle, setActivePdfTitle] = useState<string>('');
+  const [showCelebration, setShowCelebration] = useState(false);
 
   return (
     <article className="border-[3px] border-dark rounded-2xl bg-white p-5">
@@ -132,8 +134,8 @@ export default function StudentAssignmentUploadCard(props: AssignmentCardProps) 
 
                 setIsSubmitting(false);
                 setUploadedFile(selectedFile || 'Text response only');
-                setMessage('Submission recorded. Refreshing dashboard...');
-                window.location.reload();
+                setMessage('Submission recorded! Great job.');
+                setShowCelebration(true);
               }}
               className="inline-flex items-center justify-center rounded-md border-[2px] border-dark bg-yellow px-3 py-1.5 text-xs font-black text-dark disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -206,6 +208,19 @@ export default function StudentAssignmentUploadCard(props: AssignmentCardProps) 
         }}
         pdfUrl={activePdfUrl}
         title={activePdfTitle}
+      />
+
+      <EdvouraCelebrationModal
+        open={showCelebration}
+        onClose={() => {
+          setShowCelebration(false);
+          window.location.reload();
+        }}
+        studentName="Explorer"
+        headline={`Awesome Job on ${props.subjectName}!`}
+        praiseMessage={`You submitted "${props.title}". Keep your streak shining and check your Magic Garden!`}
+        starsAwarded={10}
+        unlockedSticker={`${props.subjectName} Star Seed`}
       />
     </article>
   );

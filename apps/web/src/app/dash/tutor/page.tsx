@@ -301,6 +301,30 @@ export default async function TutorDashboard() {
 
             {/* Sidebar Navigation & Tools */}
             <aside className="xl:col-span-4 space-y-6 sm:space-y-8 min-w-0">
+              {/* 1-Click Live Class Warmup & Correction Pod Launch */}
+              <div className="border-[3px] border-dark rounded-[20px] sm:rounded-3xl bg-gradient-to-br from-[#FFFDF2] to-[#FEF08A]/45 p-4 sm:p-5 md:p-6 shadow-[4px_4px_0px_#060E1C] sm:shadow-[5px_5px_0px_#060E1C] space-y-3 min-w-0">
+                <h3 className="text-lg font-black text-dark flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-dark" /> Class Warmup &amp; Correction Pod
+                </h3>
+                <p className="text-xs text-dark/75 font-semibold leading-relaxed">
+                  Launch a quick 3-question warmup for your students or bring missed questions straight into the 3D Correction Pod.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <Link
+                    href="/dash/tutor/builder?tool=quiz&warmup=1"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border-[2px] border-dark bg-yellow hover:bg-yellow/90 px-3 py-2.5 text-xs font-black text-dark shadow-[2px_2px_0px_#060E1C]"
+                  >
+                    ⚡ Quick 3-Q Warmup
+                  </Link>
+                  <Link
+                    href="/dash/tutor/correction-pod"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border-[2px] border-dark bg-[#0A1628] hover:bg-navy px-3 py-2.5 text-xs font-black text-yellow shadow-[2px_2px_0px_#060E1C]"
+                  >
+                    <Users className="w-3.5 h-3.5" /> Correction Pod
+                  </Link>
+                </div>
+              </div>
+
               {/* Broadcast Quick Action */}
               <div className="border-[3px] border-dark rounded-[20px] sm:rounded-3xl bg-blue-50 p-4 sm:p-5 md:p-8 shadow-[4px_4px_0px_#060E1C] sm:shadow-[5px_5px_0px_#060E1C] min-w-0">
                 <h3 className="text-xl font-black text-dark mb-2 flex items-center gap-2 break-words">

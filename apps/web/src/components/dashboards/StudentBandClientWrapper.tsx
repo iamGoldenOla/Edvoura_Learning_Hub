@@ -15,6 +15,7 @@ import { getFeedRulesForRole } from '@/lib/dashboard/feedRules';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
 import { CelebrationBanner } from '@/components/ui/CelebrationBanner';
+import { EdvouraCelebrationModal } from '@/components/dashboards/shared/EdvouraCelebrationModal';
 import { StudentSkillHeatmap } from '@/components/dashboards/student/StudentSkillHeatmap';
 import { EdvouraOfflineBackpack } from '@/components/offline/EdvouraOfflineBackpack';
 import { ClassroomDoorReveal } from '@/components/dashboards/student/ClassroomDoorReveal';
@@ -148,6 +149,7 @@ export default function StudentBandClientWrapper({
   );
 
   const [showMoreExplorer, setShowMoreExplorer] = useState(false);
+  const [showGrade13Celebration, setShowGrade13Celebration] = useState(false);
 
   const gradeTheme = getGradeTheme(dashboard.profile.gradeLevelCode);
   const backpackGradeSlug = `grade-${gradeTheme.gradeNumber}`;
@@ -271,8 +273,37 @@ export default function StudentBandClientWrapper({
             <div className="h-4 w-full rounded-full border-[2.5px] border-dark bg-white overflow-hidden shadow-[inset_2px_2px_0px_rgba(0,0,0,0.1)]">
               <div className="h-full bg-emerald-400 border-r-[2px] border-dark transition-all duration-500" style={{ width: `${Math.max(6, goalPercent)}%` }} />
             </div>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowGrade13Celebration(true)}
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-dark bg-yellow hover:bg-yellow/90 px-3 py-1 text-[10px] font-black text-dark cursor-pointer"
+              >
+                <Star className="w-3 h-3 fill-current" /> Celebrate My Stars
+              </button>
+              <Link
+                href="/dash/student/garden"
+                className="text-[10px] font-black text-emerald-900 underline"
+              >
+                Magic Garden →
+              </Link>
+            </div>
           </div>
         </div>
+
+        <EdvouraCelebrationModal
+          open={showGrade13Celebration}
+          onClose={() => setShowGrade13Celebration(false)}
+          studentName={firstName}
+          headline={completedMissions > 0 ? `Amazing Work, ${firstName}!` : `Ready to Earn Stars, ${firstName}!`}
+          praiseMessage={
+            completedMissions > 0
+              ? `You completed ${completedMissions} mission${completedMissions === 1 ? '' : 's'} and collected ${Math.max(10, stars)} stars for your Magic Garden!`
+              : `Finish your first reading drill or homework task today to unlock your Star Seed sticker in Magic Garden!`
+          }
+          starsAwarded={Math.max(10, stars)}
+          unlockedSticker={completedMissions > 0 ? 'Golden Sunbeam Seed' : 'Starter Garden Seed'}
+        />
 
         {/* 🎒 EDVOURA OFFLINE BACKPACK & SKILL HEATMAP (Expandable so Grade 1–3 home stays calm) */}
         <div className="rounded-[24px] border-[3px] border-dark bg-white p-4 shadow-[4px_4px_0px_#060E1C]">
@@ -979,26 +1010,78 @@ export default function StudentBandClientWrapper({
             </div>
           </Panel>
 
-          <Panel title="Subject progress" icon={TrendingUp} color="bg-emerald-100">
+          <Panel title="Mastery Passport & Pod Badges" icon={TrendingUp} color="bg-emerald-100">
             <div className="space-y-4">
-              {progressRows.length > 0 ? (
-                progressRows.map((row) => {
-                  const width = Math.max(6, Math.min(100, row.value || 0));
+              {/* Weekly Pod Recognition Badges */}
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  {
+                    label: 'Streak Champ',
+                    unlocked: (dashboard.dailyStreak ?? 0) >= 3,
+                    hint: `${dashboard.dailyStreak ?? 0}/3 days`,
+                  },
+                  {
+                    label: 'Top Helper',
+                    unlocked: liveSkillPoints >= 100,
+                    hint: `${liveSkillPoints} SP`,
+                  },
+                  {
+                    label: 'Most Improved',
+                    unlocked: doneTasks >= 1,
+                    hint: `${doneTasks} graded`,
+                  },
+                ].map((badge) => (
+                  <div
+                    key={badge.label}
+                    className={`rounded-xl border-2 border-dark p-2.5 text-center ${
+                      badge.unlocked ? 'bg-yellow/70 shadow-[2px_2px_0px_#060E1C]' : 'bg-slate-50 opacity-70'
+                    }`}
+                  >
+                    <Award className={`w-4 h-4 mx-auto ${badge.unlocked ? 'text-dark' : 'text-slate-400'}`} />
+                    <p className="text-[10px] font-black text-dark mt-1 leading-tight">{badge.label}</p>
+                    <p className="text-[9px] font-bold text-dark/65">{badge.unlocked ? 'Unlocked ✓' : badge.hint}</p>
+                  </div>
+                ))}
+              </div>
 
-                  return (
-                    <div key={row.id} className="rounded-[20px] sm:rounded-2xl border-[3px] border-dark bg-off-white p-4 sm:p-5 shadow-[4px_4px_0px_#060E1C]">
-                      <div className="mb-3 flex items-center justify-between gap-4">
-                        <span className="text-sm font-black text-dark tracking-tight">{row.subject}</span>
-                        <span className="inline-flex rounded-xl border-[2px] border-dark bg-white px-2 py-1 text-[10px] font-black shadow-[2px_2px_0px_#060E1C]">{row.value.toFixed(0)}%</span>
+              {progressRows.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+                  {progressRows.map((row) => {
+                    const width = Math.max(6, Math.min(100, row.value || 0));
+                    const circumference = 2 * Math.PI * 18;
+                    const dashOffset = circumference - (width / 100) * circumference;
+
+                    return (
+                      <div key={row.id} className="rounded-[20px] border-[3px] border-dark bg-off-white p-3.5 shadow-[3px_3px_0px_#060E1C] flex items-center gap-3.5">
+                        <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                          <svg className="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
+                            <circle cx="22" cy="22" r="18" fill="none" stroke="#E2E8F0" strokeWidth="5" />
+                            <circle
+                              cx="22"
+                              cy="22"
+                              r="18"
+                              fill="none"
+                              stroke="#10B981"
+                              strokeWidth="5"
+                              strokeLinecap="round"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={dashOffset}
+                            />
+                          </svg>
+                          <span className="absolute text-[10px] font-black text-dark">{row.value.toFixed(0)}%</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-black text-dark truncate">{row.subject}</p>
+                          <p className="text-[10px] font-bold text-emerald-800">
+                            {width >= 75 ? 'Mastered Passport Stamp ✓' : 'In Progress'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="h-4 w-full rounded-full border-[3px] border-dark bg-white overflow-hidden shadow-[inset_2px_2px_0px_rgba(0,0,0,0.1)]">
-                        <div className="h-full bg-emerald-400 border-r-[3px] border-dark" style={{ width: `${width}%` }} />
-                      </div>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               ) : (
-                <EmptyState text="Progress data will show after your first graded work." icon={TrendingUp} />
+                <EmptyState text="Subject passport rings appear after your first graded work." icon={TrendingUp} />
               )}
             </div>
           </Panel>

@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, BookOpen, MessageCircle, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
+import { ArrowRight, BookOpen, MessageCircle, Mic, MicOff, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
 import { TUTOR_EDINA_AVATAR } from '@/lib/avatars';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
+import { useSpeechInput } from '@/lib/voice/useSpeechInput';
 import type { LearnerBand } from '@/components/dashboards/BandContext';
 
 interface TutorEdinaFloatingCompanionProps {
@@ -36,6 +37,9 @@ export default function TutorEdinaFloatingCompanion({
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const micSpeech = useSpeechInput((transcript) => {
+    setQuestion((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
 
   const firstName = viewerName.trim().split(' ')[0] || 'Friend';
 
@@ -338,11 +342,26 @@ export default function TutorEdinaFloatingCompanion({
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={
                 role === 'student'
-                  ? 'Ask any concept to learn live with Edina...'
+                  ? 'Ask or tap Mic to learn with Edina...'
                   : 'Ask any topic or type a word to break down...'
               }
-              className="flex-1 rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
+              className="flex-1 min-w-0 rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
             />
+            {micSpeech.supported && (
+              <button
+                type="button"
+                onClick={micSpeech.toggleListening}
+                aria-label="Speak question to Tutor Edina"
+                title={micSpeech.isListening ? 'Stop listening' : 'Speak question'}
+                className={`px-2.5 py-2 rounded-xl border-2 border-dark font-black text-xs flex items-center justify-center cursor-pointer ${
+                  micSpeech.isListening
+                    ? 'bg-rose-500 text-white animate-pulse'
+                    : 'bg-slate-50 hover:bg-amber-50 text-dark'
+                }`}
+              >
+                {micSpeech.isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+              </button>
+            )}
             <button
               type="submit"
               disabled={loading || !question.trim()}

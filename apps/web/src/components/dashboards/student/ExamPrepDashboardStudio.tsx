@@ -18,11 +18,13 @@ import {
   Upload,
   Users,
   Video,
+  Volume2,
 } from 'lucide-react';
 import type { StudentDashboardData } from '@/lib/app-context';
 import { PodClassroom3D } from '@/components/dashboards/student/PodClassroom3D';
 import { NoticeBoardCarousel } from '@/components/dashboards/student/NoticeBoardCarousel';
 import StudentLiveContentPanel from '@/components/dashboards/StudentLiveContentPanel';
+import { speakGuidanceText } from '@/lib/voice/speak';
 
 const EXAM_TRACKS = [
   { id: 'WAEC', label: 'WAEC SSCE', focus: 'Theory + Objective Past Papers & Marking Schemes' },
@@ -293,22 +295,42 @@ export function ExamPrepDashboardStudio({
             </div>
           </section>
 
-          <section className="rounded-[24px] border-[3px] border-dark bg-white p-6 shadow-[6px_6px_0px_#060E1C] space-y-3">
-            <h2 className="text-lg font-black text-dark flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-emerald-600" /> Subject Readiness
-            </h2>
+          <section className="rounded-[24px] border-[3px] border-dark bg-white p-6 shadow-[6px_6px_0px_#060E1C] space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-black text-dark flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-emerald-600" /> Exam Readiness Meter
+              </h2>
+              {dashboard.progress.length > 0 && (
+                <span className="rounded-full bg-emerald-100 border border-emerald-400 px-2.5 py-0.5 text-[10px] font-black text-emerald-900">
+                  {Math.round(
+                    dashboard.progress.reduce(
+                      (s, p) => s + (Number.parseFloat(p.averageScore ?? '0') || 0),
+                      0
+                    ) / dashboard.progress.length
+                  )}
+                  % Overall
+                </span>
+              )}
+            </div>
+
             {dashboard.progress.length > 0 ? (
               <div className="space-y-3">
                 {dashboard.progress.slice(0, 5).map((p) => {
                   const val = Math.max(5, Math.min(100, Number.parseFloat(p.averageScore ?? '0') || 0));
+                  const barTone =
+                    val >= 75 ? 'bg-emerald-400' : val >= 55 ? 'bg-amber-400' : 'bg-rose-400';
+                  const statusTag =
+                    val >= 75 ? 'Exam Ready' : val >= 55 ? 'Building' : 'Focus Topic';
                   return (
                     <div key={p.id} className="space-y-1">
-                      <div className="flex justify-between text-xs font-black text-dark">
-                        <span>{p.subjectName || 'Subject'}</span>
-                        <span>{val}%</span>
+                      <div className="flex justify-between items-center text-xs font-black text-dark gap-2">
+                        <span className="truncate">{p.subjectName || 'Subject'}</span>
+                        <span className="shrink-0">
+                          {val}% · <span className="text-[10px] text-slate-500">{statusTag}</span>
+                        </span>
                       </div>
                       <div className="h-3 rounded-full border-2 border-dark bg-slate-100 overflow-hidden">
-                        <div className="h-full bg-emerald-400" style={{ width: `${val}%` }} />
+                        <div className={`h-full ${barTone} transition-all`} style={{ width: `${val}%` }} />
                       </div>
                     </div>
                   );
@@ -316,9 +338,41 @@ export function ExamPrepDashboardStudio({
               </div>
             ) : (
               <p className="text-xs font-semibold text-slate-500 italic">
-                Subject mastery percentages appear here once your first mock or assignment is graded.
+                Complete a Timed CBT mock or submit practice work to light up your live subject readiness bars.
               </p>
             )}
+
+            {(() => {
+              const weakest = [...dashboard.progress].sort(
+                (a, b) =>
+                  (Number.parseFloat(a.averageScore ?? '100') || 0) -
+                  (Number.parseFloat(b.averageScore ?? '100') || 0)
+              )[0];
+              const targetTopic = weakest?.subjectName
+                ? `${selectedExam} ${weakest.subjectName} key mistakes review`
+                : `${selectedExam} common exam traps and strategy`;
+              return (
+                <div className="pt-2 border-t border-slate-200 space-y-2">
+                  <Link
+                    href={`/dash/student/virtual-class?topic=${encodeURIComponent(targetTopic)}&subject=${encodeURIComponent(weakest?.subjectName || selectedExam)}`}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-dark bg-yellow hover:bg-yellow/90 px-3.5 py-2.5 text-xs font-black text-dark"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Review Weak Topics with Tutor Edina →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakGuidanceText(
+                        `Hello ${firstName}! Let us target ${targetTopic}. Click into Tutor Edina's Virtual Classroom whenever you are ready for a step-by-step walkthrough.`
+                      )
+                    }
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-dark/25 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-[11px] font-black text-dark cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" /> Hear Exam Strategy Tip
+                  </button>
+                </div>
+              );
+            })()}
           </section>
         </aside>
       </div>

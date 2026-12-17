@@ -18,10 +18,13 @@ import {
   Sparkles,
   Brain,
   Glasses,
+  Award,
+  Volume2,
 } from 'lucide-react';
 
 import { SecurityPassCard } from '@/components/ui/SecurityPassCard';
 import { CelebrationBanner } from '@/components/ui/CelebrationBanner';
+import { speakGuidanceText } from '@/lib/voice/speak';
 import { BankTransferPaymentCard } from '@/components/dashboards/BankTransferPaymentCard';
 import { ParentReportCardModal } from '@/components/dashboards/parent/ParentReportCardModal';
 import { Button } from '@/components/ui/button';
@@ -256,6 +259,65 @@ export default function ParentDashboardClient({
           )}
         </div>
       </section>
+
+      {/* Weekly Proud Moment Audio & Snapshot Card */}
+      {activeChild && (
+        <section className="border-[3px] sm:border-[4px] border-dark rounded-[22px] sm:rounded-[28px] bg-gradient-to-r from-[#FFFDF2] via-[#FEF9C3]/65 to-[#ECFDF5] p-5 sm:p-6 shadow-[6px_6px_0px_#060E1C] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {(() => {
+            const childFirst = (activeChild.fullName || 'Your child').split(' ')[0];
+            const gradedCount = activeSummary?.gradedSubmissions ?? 0;
+            const aiQuizCount = activeSummary?.aiPracticeScores?.length ?? 0;
+            const avgText = activeSummary?.averageScore != null ? `${Math.round(activeSummary.averageScore)}% average` : null;
+            const hasActivity = gradedCount > 0 || aiQuizCount > 0;
+            const spokenBadge = hasActivity
+              ? `Hello ${parentName.split(' ')[0]}! This week ${childFirst} has completed ${gradedCount} graded assignments and ${aiQuizCount} practice checks${avgText ? ` with a ${avgText}` : ''}. Encourage their great focus today!`
+              : `Hello ${parentName.split(' ')[0]}! ${childFirst} is ready to begin their first graded quiz or reading drill this week to unlock their Weekly Praise Badge.`;
+
+            return (
+              <>
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-dark bg-yellow px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-dark">
+                      <Award className="w-3.5 h-3.5" /> Weekly Proud Moment · {childFirst}
+                    </span>
+                    {avgText && (
+                      <span className="rounded-full border border-emerald-400 bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black text-emerald-950">
+                        {avgText}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm sm:text-base font-black text-dark">
+                    {hasActivity
+                      ? `${childFirst} completed ${gradedCount} graded task${gradedCount === 1 ? '' : 's'} and ${aiQuizCount} interactive study check${aiQuizCount === 1 ? '' : 's'}.`
+                      : `${childFirst} is set up and ready for their first weekly milestone.`}
+                  </p>
+                  <p className="text-xs font-semibold text-dark/70">
+                    {hasActivity
+                      ? 'Tap the button to hear Tutor Edina read their personalized weekly praise note.'
+                      : 'Once homework or an interactive quiz is submitted, their Weekly Praise Badge updates here automatically.'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => speakGuidanceText(spokenBadge, { rate: 0.94 })}
+                    className="inline-flex items-center gap-2 rounded-xl border-[2.5px] border-dark bg-emerald-400 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black text-dark shadow-[3px_3px_0px_#060E1C] cursor-pointer"
+                  >
+                    <Volume2 className="w-4 h-4" /> Tap to Hear Praise Badge
+                  </button>
+                  <Link
+                    href={`/dash/parent/ward/${activeChild.userId}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border-[2.5px] border-dark bg-white hover:bg-slate-50 px-3.5 py-2.5 text-xs font-black text-dark"
+                  >
+                    View Classroom →
+                  </Link>
+                </div>
+              </>
+            );
+          })()}
+        </section>
+      )}
 
       <div className="grid gap-6 sm:gap-8 xl:grid-cols-12">
         {/* Child Snapshot */}

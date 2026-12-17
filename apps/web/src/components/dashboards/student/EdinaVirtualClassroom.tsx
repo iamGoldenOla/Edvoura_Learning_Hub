@@ -23,6 +23,7 @@ import {
   Maximize2,
   MessageCircle,
   Mic,
+  MicOff,
   Minimize2,
   NotebookPen,
   Play,
@@ -48,6 +49,7 @@ import {
   type LearningStyleId,
 } from '@/lib/edina/virtualLessonEngine';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
+import { useSpeechInput } from '@/lib/voice/useSpeechInput';
 
 type ScreenGate = 'style_pick' | 'style_confirm' | 'session_plan' | 'classroom';
 
@@ -257,6 +259,8 @@ export default function EdinaVirtualClassroom({
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
+  const [activeBoardKey, setActiveBoardKey] = useState<string | null>(null);
+  const boardRunIdRef = useRef(0);
   const [handRaised, setHandRaised] = useState(false);
   const [reactionBurst, setReactionBurst] = useState<string | null>(null);
   const [reactMenuOpen, setReactMenuOpen] = useState(false);
@@ -333,13 +337,47 @@ export default function EdinaVirtualClassroom({
     }
   };
 
+  const qaSpeech = useSpeechInput((transcript) => {
+    setFollowUpInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
+  const practicalSpeech = useSpeechInput((transcript) => {
+    setPracticalText((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
+
   const speakClassroomLine = (text: string) => {
+    boardRunIdRef.current += 1;
+    setActiveBoardKey(null);
     if (voiceMuted || !text.trim()) return;
     setIsSpeaking(true);
     speakGuidanceText(text, {
       rate: 0.94,
       onDone: () => setIsSpeaking(false),
     });
+  };
+
+  const teachSequenceOnBoard = (steps: Array<{ key: string; text: string }>) => {
+    if (voiceMuted || steps.length === 0) return;
+    const runId = ++boardRunIdRef.current;
+    const playIndex = (idx: number) => {
+      if (boardRunIdRef.current !== runId) return;
+      if (idx >= steps.length) {
+        setActiveBoardKey(null);
+        setIsSpeaking(false);
+        return;
+      }
+      const item = steps[idx];
+      setActiveBoardKey(item.key);
+      setIsSpeaking(true);
+      speakGuidanceText(item.text, {
+        rate: 0.92,
+        onDone: () => {
+          if (boardRunIdRef.current === runId) {
+            playIndex(idx + 1);
+          }
+        },
+      });
+    };
+    playIndex(0);
   };
 
   const loadVirtualLesson = async (
@@ -1108,38 +1146,82 @@ export default function EdinaVirtualClassroom({
 
                 {activeStop === 'walkthrough' && currentSlide && (
                   <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
                         WHITEBOARD SLIDE {slideIdx + 1} OF {lesson.slides.length}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => speakClassroomLine(currentSlide.spokenScript)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-900 cursor-pointer"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" /> Hear Slide
-                      </button>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            teachSequenceOnBoard([
+                              { key: `slide-core-${slideIdx}`, text: currentSlide.corePoint },
+                              ...currentSlide.bullets.map((b, i) => ({
+                                key: `slide-bullet-${slideIdx}-${i}`,
+                                text: `Step ${i + 1}: ${b}`,
+                              })),
+                              { key: `slide-ex-${slideIdx}`, text: currentSlide.workedExample },
+                            ])
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-amber-100 hover:bg-yellow px-2.5 py-1 text-[11px] font-black text-dark cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" /> Teach Step-by-Step on Board
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => speakClassroomLine(currentSlide.spokenScript)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-900 cursor-pointer"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" /> Hear Slide
+                        </button>
+                      </div>
                     </div>
 
                     <h3 className="text-xl sm:text-2xl font-black text-dark">
                       {currentSlide.title}
                     </h3>
-                    <p className="rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm font-extrabold text-dark">
+                    <p
+                      className={`rounded-xl border px-4 py-3 text-sm font-extrabold text-dark transition-all ${
+                        activeBoardKey === `slide-core-${slideIdx}`
+                          ? 'bg-yellow/35 border-blue-600 ring-2 ring-blue-500/40 scale-[1.01]'
+                          : 'bg-amber-50 border-amber-300'
+                      }`}
+                    >
                       {currentSlide.corePoint}
                     </p>
 
                     <ul className="space-y-2">
-                      {currentSlide.bullets.map((b, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm font-bold text-slate-700">
-                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-[11px] font-black shrink-0 mt-0.5">
-                            {i + 1}
-                          </span>
-                          <span>{b}</span>
-                        </li>
-                      ))}
+                      {currentSlide.bullets.map((b, i) => {
+                        const isLit = activeBoardKey === `slide-bullet-${slideIdx}-${i}`;
+                        return (
+                          <li
+                            key={i}
+                            className={`flex items-start gap-2.5 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold transition-all ${
+                              isLit
+                                ? 'bg-blue-50 text-blue-950 ring-2 ring-blue-500 shadow-sm'
+                                : 'text-slate-700'
+                            }`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 mt-0.5 ${
+                                isLit ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-800'
+                              }`}
+                            >
+                              {i + 1}
+                            </span>
+                            <span>{b}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
 
-                    <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3">
+                    <div
+                      className={`rounded-xl border px-4 py-3 transition-all ${
+                        activeBoardKey === `slide-ex-${slideIdx}`
+                          ? 'bg-emerald-100 border-emerald-600 ring-2 ring-emerald-500/40'
+                          : 'bg-emerald-50 border-emerald-200'
+                      }`}
+                    >
                       <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
                         WORKED EXAMPLE
                       </p>
@@ -1182,10 +1264,25 @@ export default function EdinaVirtualClassroom({
 
                 {activeStop === 'visual' && (
                   <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
                         CONCEPT VISUAL BREAKDOWN — TAP ANY TILE TO HEAR
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const tileSteps = lesson.visualBreakdown.flatMap((group) =>
+                            group.items.map((item) => ({
+                              key: `tile-${group.category}-${item.label}`,
+                              text: `${item.label}. ${item.detail}. For example, ${item.example}.`,
+                            }))
+                          );
+                          teachSequenceOnBoard(tileSteps);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-100 hover:bg-yellow px-2.5 py-1 text-[11px] font-black text-dark cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" /> Walk Through All Tiles
+                      </button>
                     </div>
                     <div className="space-y-4">
                       {lesson.visualBreakdown.map((group) => (
@@ -1194,29 +1291,47 @@ export default function EdinaVirtualClassroom({
                             {group.category}
                           </p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {group.items.map((item) => (
-                              <button
-                                key={item.label}
-                                type="button"
-                                onClick={() =>
-                                  speakClassroomLine(
-                                    `${item.label}. ${item.detail}. For example: ${item.example}`
-                                  )
-                                }
-                                className="rounded-2xl border-2 border-dark/15 hover:border-blue-600 bg-slate-50 hover:bg-blue-50/60 p-3.5 text-left transition-all cursor-pointer"
-                              >
-                                <div className="flex items-center justify-between">
-                                  <span className="text-sm font-black text-dark">{item.label}</span>
-                                  <Volume2 className="w-3.5 h-3.5 text-blue-600" />
-                                </div>
-                                <p className="text-[11px] font-bold text-blue-700 mt-0.5">
-                                  {item.detail}
-                                </p>
-                                <p className="text-xs font-semibold text-slate-700 mt-1">
-                                  e.g. {item.example}
-                                </p>
-                              </button>
-                            ))}
+                            {group.items.map((item) => {
+                              const tileKey = `tile-${group.category}-${item.label}`;
+                              const isLit = activeBoardKey === tileKey;
+                              return (
+                                <button
+                                  key={item.label}
+                                  type="button"
+                                  onClick={() => {
+                                    boardRunIdRef.current += 1;
+                                    setActiveBoardKey(tileKey);
+                                    setIsSpeaking(true);
+                                    speakGuidanceText(
+                                      `${item.label}. ${item.detail}. For example: ${item.example}`,
+                                      {
+                                        rate: 0.94,
+                                        onDone: () => {
+                                          setActiveBoardKey((curr) => (curr === tileKey ? null : curr));
+                                          setIsSpeaking(false);
+                                        },
+                                      }
+                                    );
+                                  }}
+                                  className={`rounded-2xl border-2 p-3.5 text-left transition-all cursor-pointer ${
+                                    isLit
+                                      ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-500/40 scale-[1.02] shadow-md'
+                                      : 'border-dark/15 hover:border-blue-600 bg-slate-50 hover:bg-blue-50/60'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm font-black text-dark">{item.label}</span>
+                                    <Volume2 className={`w-3.5 h-3.5 ${isLit ? 'text-blue-700 animate-pulse' : 'text-blue-600'}`} />
+                                  </div>
+                                  <p className="text-[11px] font-bold text-blue-700 mt-0.5">
+                                    {item.detail}
+                                  </p>
+                                  <p className="text-xs font-semibold text-slate-700 mt-1">
+                                    e.g. {item.example}
+                                  </p>
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
                       ))}
@@ -1326,6 +1441,27 @@ export default function EdinaVirtualClassroom({
                       className="w-full rounded-xl border-2 border-dark/20 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-dark outline-none focus:border-blue-600"
                     />
                     <div className="flex flex-wrap gap-2">
+                      {practicalSpeech.supported && (
+                        <button
+                          type="button"
+                          onClick={practicalSpeech.toggleListening}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border-2 border-dark px-3.5 py-2 text-xs font-black cursor-pointer ${
+                            practicalSpeech.isListening
+                              ? 'bg-rose-500 text-white animate-pulse'
+                              : 'bg-white hover:bg-amber-50 text-dark'
+                          }`}
+                        >
+                          {practicalSpeech.isListening ? (
+                            <>
+                              <MicOff className="w-3.5 h-3.5" /> Listening...
+                            </>
+                          ) : (
+                            <>
+                              <Mic className="w-3.5 h-3.5" /> Speak Answer
+                            </>
+                          )}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -1419,13 +1555,28 @@ export default function EdinaVirtualClassroom({
                         ))
                       )}
                     </div>
-                    <form onSubmit={submitFollowUp} className="flex gap-2">
+                    <form onSubmit={submitFollowUp} className="flex flex-wrap gap-2">
                       <input
                         value={followUpInput}
                         onChange={(e) => setFollowUpInput(e.target.value)}
                         placeholder={`Ask Tutor Edina about ${lesson.cleanConcept}...`}
-                        className="flex-1 rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
+                        className="flex-1 min-w-[180px] rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
                       />
+                      {qaSpeech.supported && (
+                        <button
+                          type="button"
+                          onClick={qaSpeech.toggleListening}
+                          aria-label="Ask Tutor Edina by voice"
+                          className={`rounded-xl border-2 border-dark px-3 py-2 text-xs font-black flex items-center gap-1 cursor-pointer ${
+                            qaSpeech.isListening
+                              ? 'bg-rose-500 text-white animate-pulse'
+                              : 'bg-white hover:bg-amber-50 text-dark'
+                          }`}
+                        >
+                          {qaSpeech.isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                          {qaSpeech.isListening ? 'Listening' : 'Speak'}
+                        </button>
+                      )}
                       <button
                         type="submit"
                         disabled={followUpBusy || !followUpInput.trim()}

@@ -228,7 +228,15 @@ export default function TutorBuilderPage() {
 
   useEffect(() => {
     setActiveTool(preselectTool);
-  }, [preselectTool]);
+    if (searchParams.get("warmup") === "1") {
+      setShowAssignmentForm(true);
+      setFormTitle((prev) => prev || "Quick 3-Question Live Class Warmup");
+      setFormInstructions((prev) =>
+        prev ||
+        "1. Define today's key concept in your own words.\n2. Solve or give one concrete example.\n3. Identify one common mistake to avoid."
+      );
+    }
+  }, [preselectTool, searchParams]);
 
   useEffect(() => {
     if (preselectTool === "ai-generator") {
@@ -1188,6 +1196,32 @@ export default function TutorBuilderPage() {
                               <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-800 bg-emerald-100 border-[2px] border-emerald-300 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:ml-auto break-words">
                                 {item.status}
                               </span>
+                            </div>
+
+                            <div className="mt-3 pt-3 border-t border-dark/10 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTool("quiz");
+                                  setEditingAssignmentId(null);
+                                  setShowAssignmentForm(true);
+                                  setFormTitle(`3-Question Warmup: ${item.title}`);
+                                  setFormInstructions(
+                                    `Quick 3-question check based on "${item.title}":\n1. State the core rule or definition clearly.\n2. Work through 1 concrete example step by step.\n3. Check and explain one common trap.`
+                                  );
+                                  setFeedback(`Ready to publish 3-Question Warmup for "${item.title}". Choose class/subject above if needed and click Publish Quiz!`);
+                                  window.scrollTo({ top: 0, behavior: "smooth" });
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-xl border-[2px] border-dark bg-yellow hover:bg-yellow/90 px-3 py-1.5 text-[11px] font-black text-dark shadow-[2px_2px_0px_#060E1C] cursor-pointer"
+                              >
+                                ⚡ Send Quick 3-Question Warmup
+                              </button>
+                              <Link
+                                href="/dash/tutor/correction-pod"
+                                className="inline-flex items-center gap-1.5 rounded-xl border-[2px] border-dark bg-[#0A1628] hover:bg-navy px-3 py-1.5 text-[11px] font-black text-yellow shadow-[2px_2px_0px_#060E1C]"
+                              >
+                                Open Correction Pod →
+                              </Link>
                             </div>
 
                             {item.resources.length > 0 ? (
