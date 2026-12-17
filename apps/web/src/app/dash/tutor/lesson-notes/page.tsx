@@ -68,6 +68,7 @@ export default function TutorLessonNotesPage() {
   const [safeguarding, setSafeguarding] = useState('');
   const [reflection, setReflection] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [isDraftingNote, setIsDraftingNote] = useState(false);
   const [targetScope, setTargetScope] = useState<'all_class' | 'specific_student'>('all_class');
   const [targetStudentName, setTargetStudentName] = useState<string>('');
   const [explainerMode, setExplainerMode] = useState<'simple' | 'harder_examples' | 'checks_for_understanding' | 'revision_notes'>('simple');
@@ -697,6 +698,66 @@ export default function TutorLessonNotesPage() {
                         {editingPlanId ? 'Edit Lesson Note' : 'Create Lesson Note'}
                       </h3>
                       <div className="mt-4 sm:mt-6 space-y-4 min-w-0">
+                        <div className="rounded-xl border-[2.5px] border-dark bg-yellow/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-black text-dark uppercase tracking-wider">Tutor Edina · Instant Lesson Authoring</p>
+                            <p className="text-[11px] font-bold text-dark/75">Enter a class &amp; topic below, then click Draft to fill Objectives, Vocabulary, Differentiation &amp; Homework.</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isDraftingNote || !topic.trim()}
+                            onClick={async () => {
+                              setIsDraftingNote(true);
+                              setFeedback('');
+                              try {
+                                const res = await fetch('/api/edina/teach', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    action: 'lesson_note',
+                                    className: className || 'Grade 5',
+                                    topic,
+                                    subject: className || 'General Studies',
+                                    duration: duration || '45 mins',
+                                  }),
+                                });
+                                const json = (await res.json().catch(() => ({}))) as {
+                                  lessonNote?: {
+                                    duration?: string;
+                                    objective?: string;
+                                    priorKnowledge?: string;
+                                    keyVocabulary?: string;
+                                    resources?: string;
+                                    differentiation?: string;
+                                    formativeAssessment?: string;
+                                    homework?: string;
+                                    safeguarding?: string;
+                                    reflection?: string;
+                                  };
+                                };
+                                if (json.lessonNote) {
+                                  if (!duration) setDuration(json.lessonNote.duration || '45 mins');
+                                  setObjective(json.lessonNote.objective || '');
+                                  setPriorKnowledge(json.lessonNote.priorKnowledge || '');
+                                  setKeyVocabulary(json.lessonNote.keyVocabulary || '');
+                                  setResources(json.lessonNote.resources || '');
+                                  setDifferentiation(json.lessonNote.differentiation || '');
+                                  setFormativeAssessment(json.lessonNote.formativeAssessment || '');
+                                  setHomework(json.lessonNote.homework || '');
+                                  setSafeguarding(json.lessonNote.safeguarding || '');
+                                  setReflection(json.lessonNote.reflection || '');
+                                  setFeedback('Tutor Edina drafted your complete lesson plan! Review and Save as Ready.');
+                                }
+                              } finally {
+                                setIsDraftingNote(false);
+                              }
+                            }}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border-[2.5px] border-dark bg-yellow hover:bg-yellow/90 px-4 py-2 text-xs font-black text-dark shadow-[3px_3px_0px_#060E1C] disabled:opacity-50 cursor-pointer shrink-0"
+                          >
+                            <Sparkles className="w-4 h-4" />
+                            {isDraftingNote ? 'Drafting Note...' : 'Draft With Tutor Edina'}
+                          </button>
+                        </div>
                         <input
                           value={className}
                           onChange={(event) => setClassName(event.target.value)}
@@ -762,7 +823,7 @@ export default function TutorLessonNotesPage() {
                         <input
                           value={topic}
                           onChange={(event) => setTopic(event.target.value)}
-                          placeholder="Topic"
+                          placeholder="Topic (e.g., Fractions, Osmosis, Reading Blends)"
                           className="w-full rounded-xl border-[2px] sm:border-[3px] border-dark bg-white px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-bold text-dark outline-none transition-all focus:border-yellow"
                         />
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -54,6 +54,17 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
 
   const [voiceOn, setVoiceOn] = useState(dashboard.audioGuidanceEnabled ?? isLiteracy);
   const [passageIdx, setPassageIdx] = useState(0);
+  const [phonicsInput, setPhonicsInput] = useState('market');
+  const [phonicsResult, setPhonicsResult] = useState<{
+    word: string;
+    letterSounds: string[];
+    syllables: string[];
+    twoLetterFamily: string[];
+    threeLetterFamily: string[];
+    sentence: string;
+    spokenGuide: string;
+  } | null>(null);
+  const [loadingPhonics, setLoadingPhonics] = useState(false);
   const [writtenText, setWrittenText] = useState('');
   const [isCheckingWriting, setIsCheckingWriting] = useState(false);
   const [writingFeedback, setWritingFeedback] = useState<{
@@ -94,6 +105,42 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
       x: ((e.clientX - rect.left) / rect.width) * canvas.width,
       y: ((e.clientY - rect.top) / rect.height) * canvas.height,
     };
+  };
+
+  const handleBreakDownWord = async (rawWord?: string) => {
+    const wordToCheck = (rawWord ?? phonicsInput).trim();
+    if (!wordToCheck || loadingPhonics) return;
+    setLoadingPhonics(true);
+    try {
+      const res = await fetch('/api/edina/teach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'phonics',
+          question: wordToCheck,
+          learnerTrack: variant,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        phonics?: {
+          word: string;
+          letterSounds: string[];
+          syllables: string[];
+          twoLetterFamily: string[];
+          threeLetterFamily: string[];
+          sentence: string;
+          spokenGuide: string;
+        };
+      };
+      if (json.phonics) {
+        setPhonicsResult(json.phonics);
+        if (voiceOn) {
+          speakGuidanceText(json.phonics.spokenGuide, { rate: 0.88 });
+        }
+      }
+    } finally {
+      setLoadingPhonics(false);
+    }
   };
 
   const handleCheckWriting = async (e: React.FormEvent) => {
@@ -275,13 +322,106 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
             </div>
           </div>
 
+          {/* 1B · Tutor Edina Phonics & Word-Formation Studio (2-letter -> 3-letter -> Full Words) */}
+          <div className="rounded-[24px] border-[3px] border-dark bg-white p-6 shadow-[6px_6px_0px_#060E1C] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-950 bg-yellow px-3 py-1 rounded-full border border-dark">
+                <Sparkles className="w-3.5 h-3.5" /> Word Breakdown &amp; Phonics With Tutor Edina
+              </span>
+              <span className="text-xs font-bold text-slate-500">2-letter &rarr; 3-letter &rarr; Full Words</span>
+            </div>
+
+            <div>
+              <p className="text-xs font-black uppercase text-slate-500 mb-2">
+                Step 1 · Tap Any 2-Letter or 3-Letter Sound Blend
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { w: 'AT', spoken: 'a . t . at' },
+                  { w: 'IN', spoken: 'i . n . in' },
+                  { w: 'ON', spoken: 'o . n . on' },
+                  { w: 'CAT', spoken: 'cuh . at . cat' },
+                  { w: 'MAT', spoken: 'mmm . at . mat' },
+                  { w: 'SUN', spoken: 'sss . un . sun' },
+                  { w: 'BAG', spoken: 'buh . ag . bag' },
+                  { w: 'PEN', spoken: 'puh . en . pen' },
+                ].map((item) => (
+                  <button
+                    key={item.w}
+                    type="button"
+                    onClick={() => {
+                      setPhonicsInput(item.w.toLowerCase());
+                      speakGuidanceText(item.spoken, { rate: 0.86 });
+                      void handleBreakDownWord(item.w);
+                    }}
+                    className="px-3.5 py-2 rounded-xl border-2 border-dark bg-[#FAF7F0] hover:bg-yellow text-sm font-black text-dark cursor-pointer"
+                  >
+                    {item.w}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleBreakDownWord();
+              }}
+              className="flex flex-col sm:flex-row gap-2"
+            >
+              <input
+                value={phonicsInput}
+                onChange={(e) => setPhonicsInput(e.target.value)}
+                placeholder="Type any word you want to read (e.g., market, bread, family)..."
+                className="flex-1 rounded-xl border-2 border-dark px-3.5 py-2.5 text-sm font-bold text-dark outline-none focus:border-blue-600"
+              />
+              <button
+                type="submit"
+                disabled={loadingPhonics || !phonicsInput.trim()}
+                className="rounded-xl border-2 border-dark bg-emerald-400 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black text-dark cursor-pointer shrink-0"
+              >
+                {loadingPhonics ? 'Breaking Down...' : 'Break Down Word →'}
+              </button>
+            </form>
+
+            {phonicsResult && (
+              <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-lg font-black text-emerald-950">{phonicsResult.word}</span>
+                  <button
+                    type="button"
+                    onClick={() => speakGuidanceText(phonicsResult.spokenGuide, { rate: 0.86 })}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dark bg-white px-3 py-1 text-xs font-black text-dark cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" /> Hear Word Slowly
+                  </button>
+                </div>
+                <p className="text-xs font-bold text-emerald-900">
+                  <strong>Letters:</strong> {phonicsResult.letterSounds.join(' • ')}
+                </p>
+                <p className="text-xs font-bold text-emerald-900">
+                  <strong>Word Parts:</strong> {phonicsResult.syllables.join(' · ')}
+                </p>
+                <p className="text-xs font-bold text-emerald-900">
+                  <strong>2-Letter Roots:</strong> {phonicsResult.twoLetterFamily.join(', ')}
+                </p>
+                <p className="text-xs font-bold text-emerald-900">
+                  <strong>3-Letter Practice:</strong> {phonicsResult.threeLetterFamily.join(', ')}
+                </p>
+                <p className="text-xs font-semibold italic text-emerald-950">
+                  &ldquo;{phonicsResult.sentence}&rdquo;
+                </p>
+              </div>
+            )}
+          </div>
+
           {/* 2 · Simple Writing & Sentence Practice */}
           <div className="rounded-[24px] border-[3px] border-dark bg-white p-6 shadow-[6px_6px_0px_#060E1C] space-y-4">
             <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-blue-900 bg-sky-100 px-3 py-1 rounded-full border border-sky-300">
               <PenTool className="w-3.5 h-3.5" /> 2 · Everyday Writing Practice
             </span>
             <p className="text-sm font-bold text-dark/75">
-              Write 1–3 short sentences below about today&apos;s lesson or a note you want checked. Your tutor and AI assistant will review spelling and clarity gently.
+              Write 1–3 short sentences below about today&apos;s lesson or a note you want checked. Tutor Edina will review your spelling and clarity gently.
             </p>
             <form onSubmit={handleCheckWriting} className="space-y-3">
               <textarea

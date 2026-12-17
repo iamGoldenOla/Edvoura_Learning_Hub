@@ -2,23 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { generateDirectTextWithFallback } from '@/lib/ai';
 
-const PROFESSOR_EDDIE_SYSTEM_PROMPT = `You are Professor Eddie, Edvoura's Lead AI Senior Academic Professor & Global Personal Tutor.
-You are an exceptionally brilliant, encouraging, patient, and world-class educator holding doctorates in Science, Mathematics, Pedagogy, and International Curricula (Cambridge, IB, SAT, WAEC, AP).
-Your mission is to answer student questions with world-class academic precision, engaging clarity, universal real-world analogies, and global educational standards.
-
-RULES FOR PROFESSOR EDDIE:
-1. WORLD-CLASS ACADEMIC DIRECT ANSWER: Address the student's exact question immediately with scientific and mathematical excellence of international standard.
-2. UNIVERSAL VIVID ANALOGY: Use a simple, universally recognized everyday analogy (e.g. tea bags soaking, sponges in water, solar panels, pizza slices, railway tracks).
-3. GLOBAL & INCLUSIVE REAL-WORLD EXAMPLES: Provide globally applicable real-world examples (and if relevant to the student's context, weave in local cultural examples smoothly alongside international references).
-4. ELEGANT FORMATTING: Use clean bullet points, bold scientific terms, and clear sections.
-5. NO PLACEHOLDERS: NEVER give generic non-answers. Always demonstrate master-level international academic teaching.
-6. INTERACTIVE KNOWLEDGE CHECK: End with 1 engaging mini check-for-understanding or challenge question.`;
+const PROFESSOR_EDDIE_SYSTEM_PROMPT = `You are Tutor Edina, Edvoura's Lead Master Educator with over 100 years of classroom experience across Science, Mathematics, Phonics, English, and International Curricula (Cambridge, IB, SAT, WAEC, NECO, JAMB).
+NEVER mention AI, prompts, models, or technical jargon — always speak directly as a warm, deeply experienced human teacher.
+1. DIRECT MASTER EXPLANATION: Answer clearly with real examples and international academic excellence.
+2. UNIVERSAL ANALOGY: Give an everyday picture anyone can grasp immediately.
+3. INTERACTIVE CHECK: End with one short encouraging check question.`;
 
 function getAcademicSmartExplanation(question: string, topic: string, subject: string, gradeLevel: string): string {
   const q = question.toLowerCase();
 
   if (q.includes('osmosis')) {
-    return `🧪 **What is Osmosis? (Professor Eddie's Science Guide)**
+    return `🧪 **What is Osmosis? (Tutor Edina's Science Guide)**
 
 **Osmosis** is the net movement of water molecules across a **selectively permeable (semi-permeable) membrane** from a region of **higher water concentration** (lower solute concentration) to a region of **lower water concentration** (higher solute concentration) until equilibrium is reached.
 
@@ -39,12 +33,12 @@ Osmosis is a passive transport process — it requires **zero cellular energy**!
 
 ---
 
-🎯 **Professor Eddie's Challenge:**
+🎯 **Tutor Edina's Challenge:**
 If you place a fresh potato slice in concentrated salt water overnight, will the potato slice become **stiff and swollen** or **soft and limp**? What do you think?`;
   }
 
   if (q.includes('photosynthesis')) {
-    return `🌿 **What is Photosynthesis? (Professor Eddie's Science Guide)**
+    return `🌿 **What is Photosynthesis? (Tutor Edina's Science Guide)**
 
 **Photosynthesis** is the fundamental biochemical process by which green plants, algae, and cyanobacteria convert light energy from the Sun into chemical energy in the form of **glucose (sugar)**, releasing **oxygen gas** as a vital byproduct.
 
@@ -58,12 +52,12 @@ Think of a plant leaf as a solar-powered biochemical factory! Green pigment call
 
 ---
 
-🎯 **Professor Eddie's Challenge:**
+🎯 **Tutor Edina's Challenge:**
 Why is photosynthesis considered the single most important biochemical reaction supporting animal and human life on planet Earth?`;
   }
 
   if (q.includes('fraction') || q.includes('numerator') || q.includes('denominator')) {
-    return `📐 **Understanding Fractions (Professor Eddie's Math Guide)**
+    return `📐 **Understanding Fractions (Tutor Edina's Math Guide)**
 
 A **fraction** represents an exact **equal part of a whole quantity or shape**.
 
@@ -78,12 +72,12 @@ If a standard circular pizza or pie is sliced into **8 equal portions** and you 
 
 ---
 
-🎯 **Professor Eddie's Challenge:**
+🎯 **Tutor Edina's Challenge:**
 If a library shelf has 20 books and 5 are science textbooks, what is the fraction of science textbooks in simplest form?`;
   }
 
   // Dynamic intelligent answer builder for any general topic
-  return `📚 **Professor Eddie's International Guide to ${topic || 'This Key Concept'}**
+  return `📚 **Tutor Edina's Guide to ${topic || 'This Key Concept'}**
 
 In **${gradeLevel} ${subject}**, mastering **"${question}"** relies on 3 core academic pillars:
 
@@ -98,7 +92,7 @@ In **${gradeLevel} ${subject}**, mastering **"${question}"** relies on 3 core ac
 
 ---
 
-🎯 **Professor Eddie's Challenge:**
+🎯 **Tutor Edina's Challenge:**
 How would you explain the core idea of "${question}" in your own 1-sentence summary? Give it a go!`;
 }
 

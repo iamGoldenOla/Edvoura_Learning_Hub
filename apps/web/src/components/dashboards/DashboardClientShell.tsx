@@ -52,6 +52,7 @@ import { BandProvider, useBand } from '@/components/dashboards/BandContext';
 import DashboardQueryActionBridge from '@/components/dashboards/DashboardQueryActionBridge';
 import DashboardToastViewport from '@/components/dashboards/DashboardToastViewport';
 import StudentSidebarNav, { StudentBottomNav } from '@/components/dashboards/StudentSidebarNav';
+import TutorEdinaFloatingCompanion from '@/components/dashboards/ai/TutorEdinaFloatingCompanion';
 import { LogoutButton } from '@/components/ui/logout-button';
 import type { LearnerBand } from '@/components/dashboards/BandContext';
 import { createClient } from '@/utils/supabase/client';
@@ -626,6 +627,13 @@ export default function DashboardClientShell({
         {showAdminBottomNav ? (
           <AdminBottomNav isSuperAdmin={isSuperAdmin} />
         ) : null}
+        <TutorEdinaFloatingCompanion
+          role={effectiveRole}
+          band={initialBand}
+          learnerTrack={learnerTrack}
+          viewerName={viewerName}
+          gradeLabel={viewerSecondaryLabel}
+        />
       </div>
     </BandProvider>
   );

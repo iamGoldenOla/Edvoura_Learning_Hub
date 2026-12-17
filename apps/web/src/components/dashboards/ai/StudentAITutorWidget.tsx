@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Send, Volume2, Square, X, Sparkles, MessageCircle } from 'lucide-react';
+import { TUTOR_EDINA_AVATAR } from '@/lib/avatars';
+import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
+import { Send, Volume2, Square, X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 type Message = {
@@ -30,7 +32,7 @@ export default function StudentAITutorWidget({
     {
       id: 'welcome',
       sender: 'tutor',
-      text: `Hello! 👋 I'm Eddie, your Edvoura Personal AI Tutor. Need help understanding ${topic} in ${subject}? Ask me anything or tap a question below!`,
+      text: `Hello! I'm Tutor Edina, your personal educator. Need help understanding ${topic} in ${subject}? Ask me anything or tap a question below!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -45,9 +47,7 @@ export default function StudentAITutorWidget({
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopGuidanceAudio();
     };
   }, []);
 
@@ -104,24 +104,17 @@ export default function StudentAITutorWidget({
   }
 
   function handleSpeak(text: string) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      stopGuidanceAudio();
       setIsSpeaking(false);
       return;
     }
-
-    window.speechSynthesis.cancel();
     const cleanText = text.replace(/[*#_~`]/g, ' ').trim();
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1.0;
-    utterance.pitch = 1.05;
-
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-
-    window.speechSynthesis.speak(utterance);
     setIsSpeaking(true);
+    speakGuidanceText(cleanText, {
+      rate: 0.95,
+      onDone: () => setIsSpeaking(false),
+    });
   }
 
   return (
@@ -131,36 +124,38 @@ export default function StudentAITutorWidget({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-full border-[3px] border-dark bg-yellow px-5 py-3 text-xs font-black uppercase tracking-wider text-dark shadow-[4px_4px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-full border-[3px] border-dark bg-yellow px-4 py-2 text-xs font-black uppercase tracking-wider text-dark shadow-[4px_4px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all cursor-pointer"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-full border-[2px] border-dark bg-white">
-            <Bot className="h-4 w-4 text-dark" />
-          </div>
-          <span>AI Tutor Eddie</span>
+          <img
+            src={TUTOR_EDINA_AVATAR.src}
+            alt="Tutor Edina"
+            className="h-8 w-8 rounded-full border-[2px] border-dark object-cover object-top"
+          />
+          <span>Ask Tutor Edina</span>
         </button>
       )}
 
-      {/* Interactive AI Tutor Chat Window */}
+      {/* Interactive Study Desk Chat Window */}
       {isOpen && (
         <div className="fixed bottom-6 right-6 z-50 flex h-[540px] w-[90vw] max-w-[420px] flex-col rounded-[24px] border-[4px] border-dark bg-white shadow-[8px_8px_0px_#060E1C] overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between border-b-[3px] border-dark bg-yellow p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border-[2px] border-dark bg-white shadow-[2px_2px_0px_#060E1C]">
-                <Bot className="h-5 w-5 text-dark" />
-              </div>
+              <img
+                src={TUTOR_EDINA_AVATAR.src}
+                alt="Tutor Edina"
+                className="h-10 w-10 rounded-full border-[2px] border-dark object-cover object-top shadow-[2px_2px_0px_#060E1C]"
+              />
               <div>
-                <h3 className="text-sm font-black text-dark">Professor Eddie</h3>
-                <p className="text-[10px] font-bold text-dark/70">Edvoura Personal AI Tutor ({gradeLevel})</p>
+                <h3 className="text-sm font-black text-dark">Tutor Edina</h3>
+                <p className="text-[10px] font-bold text-dark/70">Master Educator ({gradeLevel})</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                  window.speechSynthesis.cancel();
-                }
+                stopGuidanceAudio();
               }}
               className="flex h-8 w-8 items-center justify-center rounded-lg border-[2px] border-dark bg-white text-dark hover:bg-rose-100 transition-colors"
             >
@@ -225,7 +220,7 @@ export default function StudentAITutorWidget({
             {isLoading && (
               <div className="flex items-center gap-2 text-xs font-bold text-dark/60">
                 <Sparkles className="h-4 w-4 animate-spin text-yellow" />
-                <span>Eddie is thinking...</span>
+                <span>Tutor Edina is preparing your explanation...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
@@ -234,11 +229,11 @@ export default function StudentAITutorWidget({
           {/* Input Bar */}
           <div className="border-t-[3px] border-dark bg-white p-3 flex items-center gap-2">
             <input
-              aria-label="Ask Eddie AI Tutor a question"
+              aria-label="Ask Tutor Edina a question"
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Ask Eddie a question about your lesson..."
+              placeholder="Ask Tutor Edina about any topic..."
               className="flex-1 rounded-xl border-[2px] border-dark bg-off-white px-3 py-2 text-xs font-bold text-dark outline-none focus:border-yellow"
             />
             <Button
