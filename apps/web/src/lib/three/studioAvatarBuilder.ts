@@ -25,9 +25,10 @@ export function sanitizeDisplayName(rawName: string | null | undefined, fallback
 
 /**
  * Processes an upper-body avatar portrait onto a transparent-background 2D canvas:
- * - Solid studio backdrops (e.g. our /images/avatars/*.jpg set) are cleanly flood-keyed
- *   from the perimeter inward so head, hair, glasses, and shoulders blend right into 3D space.
- * - Custom/textured photos use a smooth feathered bust silhouette mask.
+ * - Only clearly cool/blue or neutral-bright uniform studio backdrops are flood-keyed
+ *   from outside a strict inner head/face/torso protection ellipse (zero holes on any skin tone!).
+ * - Warm/interior backdrops (e.g. Tutor Edina) or custom uploaded photos receive a crisp
+ *   feathered studio bust silhouette mask so portraits stay 100% rich and solid.
  */
 function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) {
   const w = canvas.width;
@@ -50,7 +51,6 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
   try {
     imageData = ctx.getImageData(0, 0, w, h);
   } catch {
-    // CORS fallback for external hosts without CORS headers: apply CSS-like rounded canvas clip
     ctx.globalCompositeOperation = 'destination-in';
     const grad = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.24, w * 0.5, h * 0.48, w * 0.5);
     grad.addColorStop(0, 'rgba(0,0,0,1)');
@@ -64,7 +64,7 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
 
   const data = imageData.data;
 
-  // Sample top-left & top-right corner patches to detect uniform studio backdrop
+  // Sample top-left & top-right corner patches to inspect backdrop hue & uniformity
   const samplePatch = (sx: number, sy: number) => {
     let r = 0;
     let g = 0;
@@ -89,15 +89,25 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
   const bgG = (g1 + g2) * 0.5;
   const bgB = (b1 + b2) * 0.5;
 
-  if (cornerDiff < 44) {
-    // Edge-seeded flood fill to key out solid studio backdrop cleanly without punching holes inside clothing
+  const isCoolBlueStudio = bgB > bgR + 24 && bgB > 70;
+  const isNeutralBrightStudio =
+    Math.min(bgR, bgG, bgB) > 195 && Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB) < 22;
+
+  if (cornerDiff < 38 && (isCoolBlueStudio || isNeutralBrightStudio)) {
     const visited = new Uint8Array(w * h);
     const queue = new Int32Array(w * h);
     let qHead = 0;
     let qTail = 0;
 
-    const hardThresh = 46;
-    const softThresh = 74;
+    const hardThresh = 44;
+    const softThresh = 70;
+
+    // Protected central ellipse covering head, forehead, cheeks, eyes & chest so face is 100% untouchable
+    const isProtectedCore = (px: number, py: number) => {
+      const nx = (px - w * 0.5) / (w * 0.25);
+      const ny = (py - h * 0.44) / (h * 0.36);
+      return nx * nx + ny * ny <= 1.0;
+    };
 
     const colorDist = (pIdx: number) => {
       const i = pIdx * 4;
@@ -105,6 +115,7 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
     };
 
     const seedIfBg = (x: number, y: number) => {
+      if (isProtectedCore(x, y)) return;
       const p = y * w + x;
       if (visited[p]) return;
       if (colorDist(p) <= softThresh) {
@@ -124,14 +135,16 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
 
     while (qHead < qTail) {
       const p = queue[qHead++];
+      const px = p % w;
+      const py = (p - px) / w;
+      if (isProtectedCore(px, py)) continue;
+
       const d = colorDist(p);
       const alphaFactor =
         d <= hardThresh ? 0 : Math.min(1, (d - hardThresh) / (softThresh - hardThresh));
       data[p * 4 + 3] = Math.round(255 * alphaFactor);
 
-      if (d <= hardThresh + 14) {
-        const px = p % w;
-        const py = (p - px) / w;
+      if (d <= hardThresh + 12) {
         const neighbors = [
           px > 0 ? p - 1 : -1,
           px < w - 1 ? p + 1 : -1,
@@ -140,7 +153,9 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
         ];
         for (const np of neighbors) {
           if (np >= 0 && !visited[np]) {
-            if (colorDist(np) <= softThresh) {
+            const nx = np % w;
+            const ny = (np - nx) / w;
+            if (!isProtectedCore(nx, ny) && colorDist(np) <= softThresh) {
               visited[np] = 1;
               queue[qTail++] = np;
             }
@@ -149,7 +164,6 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
       }
     }
 
-    // Gentle side & bottom torso taper so lower waist fades cleanly behind desk
     for (let y = 0; y < h; y++) {
       const ny = y / h;
       const bottomFade = ny > 0.88 ? Math.max(0, 1 - (ny - 0.88) / 0.12) : 1;
@@ -161,12 +175,12 @@ function renderCutoutToCanvas(img: HTMLImageElement, canvas: HTMLCanvasElement) 
     }
     ctx.putImageData(imageData, 0, 0);
   } else {
-    // Rich/custom photo background: apply clean rounded studio bust feather mask
+    // Rich warm interior or custom photo: apply smooth studio bust vignette mask with zero skin holes
     ctx.putImageData(imageData, 0, 0);
     ctx.globalCompositeOperation = 'destination-in';
-    const maskGrad = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.22, w * 0.5, h * 0.48, w * 0.52);
+    const maskGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.28, w * 0.5, h * 0.48, w * 0.5);
     maskGrad.addColorStop(0, 'rgba(0,0,0,1)');
-    maskGrad.addColorStop(0.72, 'rgba(0,0,0,0.98)');
+    maskGrad.addColorStop(0.75, 'rgba(0,0,0,0.98)');
     maskGrad.addColorStop(0.95, 'rgba(0,0,0,0.35)');
     maskGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = maskGrad;
@@ -196,7 +210,6 @@ function drawSpeechNameTag(opts: {
     ? '#0F172A'
     : 'rgba(15, 23, 42, 0.94)';
 
-  // Speech bubble card with subtle pointer triangle at bottom
   ctx.fillStyle = pillBg;
   ctx.beginPath();
   ctx.roundRect(22, 10, 336, 78, 18);
@@ -205,7 +218,6 @@ function drawSpeechNameTag(opts: {
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  // Pointer triangle centered below bubble
   ctx.fillStyle = pillBg;
   ctx.beginPath();
   ctx.moveTo(176, 86);
@@ -214,7 +226,6 @@ function drawSpeechNameTag(opts: {
   ctx.closePath();
   ctx.fill();
 
-  // Status dot + Name
   ctx.fillStyle = opts.accentColor;
   ctx.beginPath();
   ctx.arc(54, 38, 7, 0, Math.PI * 2);
@@ -237,6 +248,33 @@ function drawSpeechNameTag(opts: {
   return { sprite, tex, mat };
 }
 
+function createBackSilhouetteTexture(shirtColor: string, hairColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 330;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 256, 330);
+
+  // Clean hoodie/shirt back silhouette
+  ctx.fillStyle = shirtColor || '#1D4ED8';
+  ctx.beginPath();
+  ctx.moveTo(32, 330);
+  ctx.quadraticCurveTo(36, 198, 128, 192);
+  ctx.quadraticCurveTo(220, 198, 224, 330);
+  ctx.closePath();
+  ctx.fill();
+
+  // Back of head / hair crown silhouette
+  ctx.fillStyle = hairColor || '#1E293B';
+  ctx.beginPath();
+  ctx.ellipse(128, 118, 56, 66, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export interface StudioAvatarInstance {
   group: THREE.Group;
   cutoutMesh: THREE.Mesh;
@@ -247,15 +285,22 @@ export interface StudioAvatarInstance {
 /**
  * Creates a live, Z-buffered photorealistic studio character cutout seated behind a desk
  * or standing beside the front podium, complete with floating speech-bubble name tag.
+ *
+ * Pass `fixedFacingRotationY` when a student faces a fixed classroom board (-Z = Math.PI)
+ * so rear camera views naturally show a matching back-of-head & shirt silhouette instead
+ * of looking backward away from the board!
  */
 export function createStudioAvatarCharacter(opts: {
   name: string;
   sublabel: string;
   portraitSrc: string;
   accentColor?: string;
+  shirtColor?: string;
+  hairColor?: string;
   isSelf?: boolean;
   isTutor?: boolean;
   scale?: number;
+  fixedFacingRotationY?: number;
 }): StudioAvatarInstance {
   const safeName = sanitizeDisplayName(opts.name, opts.isTutor ? 'Tutor' : 'Scholar');
   const group = new THREE.Group();
@@ -266,7 +311,6 @@ export function createStudioAvatarCharacter(opts: {
   canvas.height = 330;
   const ctx = canvas.getContext('2d')!;
 
-  // Initial clean placeholder bust while image decodes
   ctx.fillStyle = '#1E293B';
   ctx.beginPath();
   ctx.arc(128, 128, 72, 0, Math.PI * 2);
@@ -290,15 +334,36 @@ export function createStudioAvatarCharacter(opts: {
   }
 
   const cutoutGeo = new THREE.PlaneGeometry(0.92 * s, 1.18 * s);
+  const useFixedFacing = typeof opts.fixedFacingRotationY === 'number';
   const cutoutMat = new THREE.MeshBasicMaterial({
     map: cutoutTex,
     transparent: true,
     alphaTest: 0.08,
-    side: THREE.DoubleSide,
+    side: useFixedFacing ? THREE.FrontSide : THREE.DoubleSide,
   });
   const cutoutMesh = new THREE.Mesh(cutoutGeo, cutoutMat);
   cutoutMesh.position.set(0, 0.59 * s, 0);
+  if (useFixedFacing) {
+    cutoutMesh.rotation.y = opts.fixedFacingRotationY!;
+  }
   group.add(cutoutMesh);
+
+  let backMesh: THREE.Mesh | null = null;
+  let backTex: THREE.CanvasTexture | null = null;
+  let backMat: THREE.MeshBasicMaterial | null = null;
+  if (useFixedFacing) {
+    backTex = createBackSilhouetteTexture(opts.shirtColor || '#2563EB', opts.hairColor || '#1E293B');
+    backMat = new THREE.MeshBasicMaterial({
+      map: backTex,
+      transparent: true,
+      alphaTest: 0.08,
+      side: THREE.FrontSide,
+    });
+    backMesh = new THREE.Mesh(cutoutGeo, backMat);
+    backMesh.position.set(0, 0.59 * s, 0);
+    backMesh.rotation.y = opts.fixedFacingRotationY! + Math.PI;
+    group.add(backMesh);
+  }
 
   const badge = drawSpeechNameTag({
     name: safeName,
@@ -312,6 +377,7 @@ export function createStudioAvatarCharacter(opts: {
 
   const worldPos = new THREE.Vector3();
   const faceCamera = (camera: THREE.Camera) => {
+    if (useFixedFacing) return;
     cutoutMesh.getWorldPosition(worldPos);
     cutoutMesh.lookAt(camera.position.x, worldPos.y, camera.position.z);
   };
@@ -320,6 +386,8 @@ export function createStudioAvatarCharacter(opts: {
     cutoutGeo.dispose();
     cutoutMat.dispose();
     cutoutTex.dispose();
+    backMat?.dispose();
+    backTex?.dispose();
     badge.tex.dispose();
     badge.mat.dispose();
   };

@@ -485,32 +485,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
         />
       )}
 
-      {campusOnly && (
-        <div className="fixed top-[80px] left-4 z-40 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-          <div className="campus-glass-card flex items-center gap-1 p-1 rounded-full">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold text-white/95 hover:bg-white/15 transition-colors"
-            >
-              ← School Home
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowDirectoryModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
-            >
-              Directory
-            </button>
-            <Link
-              href={dashboardHref ?? '/signup?role=parent'}
-              className="campus-btn-3d-gold inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[11px] font-heading font-black uppercase tracking-wider"
-            >
-              {dashboardHref ? 'Dashboard' : 'Enroll'}
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-        </div>
-      )}
+      {/* Campus Shell Ready */}
 
       {/* Interactive 3D Campus Stage */}
       {hasWebGL && mount3D ? (
@@ -564,23 +539,32 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
       {/* Hover Tooltip (Isolated layer) */}
       <HoverTooltipLayer registerSetter={registerHoverSetter} visible={hasWebGL} />
 
-      {/* Always-Visible Campus Quick Actions & Sign Up CTA (Bottom Thumb-Zone on Mobile, Top-Left on Desktop) */}
+      {/* Always-Visible Campus Quick Actions & Sign Up CTA (Unified single bar so nothing overlaps) */}
       <div className={`fixed bottom-4 left-3 right-20 md:right-auto md:top-[80px] md:left-4 md:bottom-auto z-40 flex flex-wrap items-center gap-2 transition-opacity duration-300 ${curtainOpen && !isInspecting ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         <Link
           href={focusedComplex?.gradeNumbers[0] ? `/signup?role=parent&grade=${focusedComplex.gradeNumbers[0]}` : '/signup?role=parent'}
           className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-heading font-black uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
         >
-          <span>Enroll / Sign Up Free</span>
+          <span>{dashboardHref ? 'Open Dashboard' : 'Enroll / Sign Up Free'}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
         {campusOnly && (
-          <Link
-            href="/"
-            className="campus-glass-card inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-heading font-bold text-white hover:bg-white/20 transition-all"
-          >
-            <Home className="w-3.5 h-3.5 text-[#F5C518]" />
-            <span className="hidden sm:inline">Home</span>
-          </Link>
+          <div className="campus-glass-card inline-flex items-center gap-1 p-1 rounded-full">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-bold text-white hover:bg-white/20 transition-all"
+            >
+              <Home className="w-3.5 h-3.5 text-[#F5C518]" />
+              <span className="hidden sm:inline">School Home</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowDirectoryModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-bold text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              Directory
+            </button>
+          </div>
         )}
       </div>
 

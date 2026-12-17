@@ -12,7 +12,6 @@ import { createClient } from '@/utils/supabase/client';
 const navLinks = [
   { label: 'Home', href: '/' },
   { label: '3D Campus', href: '/campus' },
-  { label: 'About', href: '/about' },
   { label: 'Services', href: '/services' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Blog', href: '/blog' },
@@ -21,6 +20,7 @@ const navLinks = [
 
 const blogSubmenu = [
   { label: 'Blog & Academic Insights', href: '/blog', desc: 'Pedagogy, exam prep guides & learning science' },
+  { label: 'About Edvoura', href: '/about', desc: 'Our mission, methodology & Master Tutors' },
   { label: 'Careers & Teach With Us', href: '/careers', desc: 'Join our elite top 3% tutor network ($25–$45/hr)' },
 ];
 
@@ -135,7 +135,7 @@ export default function Navbar() {
               : 'border-white/10 bg-navy/88 backdrop-blur-xl'
         }`}
       >
-        <div className="w-full px-3 sm:px-5 lg:px-5 flex h-16 items-center justify-between gap-2.5 sm:h-[72px]">
+        <div className="w-full px-3 sm:px-5 lg:px-6 flex h-16 items-center justify-between gap-2 sm:h-[72px] max-w-full overflow-x-clip">
           <Link
             href="/"
             className="group flex min-w-0 max-w-[calc(100%-4.5rem)] items-center gap-2.5 perspective-[1000px] sm:gap-3"
@@ -167,8 +167,8 @@ export default function Navbar() {
             </div>
           </Link>
 
-          <div className="hidden items-center gap-4 lg:flex xl:gap-6">
-            <div className="flex items-center gap-3.5 xl:gap-5">
+          <div className="hidden items-center gap-3 lg:flex xl:gap-5 shrink-0">
+            <div className="flex items-center gap-2.5 xl:gap-4">
               {navLinks.map((link) => {
                 if (link.label === 'Services') {
                   return (
@@ -181,7 +181,7 @@ export default function Navbar() {
                       <Link
                         href="/services"
                         onClick={() => setServicesOpen(false)}
-                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-sm py-1 whitespace-nowrap"
+                        className="flex items-center text-[12px] font-extrabold uppercase tracking-[0.07em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-[13px] py-1 whitespace-nowrap"
                       >
                         {link.label}
                       </Link>
@@ -242,7 +242,7 @@ export default function Navbar() {
                       <Link
                         href="/blog"
                         onClick={() => setBlogOpen(false)}
-                        className="flex items-center text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-sm py-1 whitespace-nowrap"
+                        className="flex items-center text-[12px] font-extrabold uppercase tracking-[0.07em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-[13px] py-1 whitespace-nowrap"
                       >
                         {link.label}
                       </Link>
@@ -296,7 +296,7 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-[13px] font-extrabold uppercase tracking-[0.1em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-sm whitespace-nowrap"
+                    className="text-[12px] font-extrabold uppercase tracking-[0.07em] text-white/90 transition-colors duration-200 hover:text-yellow xl:text-[13px] whitespace-nowrap"
                   >
                     {link.label}
                   </Link>
@@ -304,7 +304,7 @@ export default function Navbar() {
               })}
             </div>
 
-            <div className="relative flex shrink-0 items-center gap-2.5 border-l border-white/10 pl-3 xl:gap-3.5 xl:pl-5">
+            <div className="relative flex shrink-0 items-center gap-2 border-l border-white/10 pl-2.5 xl:gap-3 xl:pl-4">
               {user ? (
                 <>
                   <Link
@@ -386,8 +386,8 @@ export default function Navbar() {
                     href="/signup"
                     className={
                       isHomeCampus
-                        ? 'campus-btn-3d-gold whitespace-nowrap rounded-xl px-4 py-2.5 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] xl:px-5 xl:py-2.5'
-                        : 'whitespace-nowrap rounded-lg bg-yellow px-4 py-2.5 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-5 xl:py-3'
+                        ? 'campus-btn-3d-gold whitespace-nowrap rounded-xl px-3 py-2 text-[11px] xl:text-[13px] font-heading font-black uppercase tracking-[0.08em] xl:px-4 xl:py-2.5'
+                        : 'whitespace-nowrap rounded-lg bg-yellow px-3 py-2 text-[11px] xl:text-[13px] font-heading font-black uppercase tracking-[0.08em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-4 xl:py-2.5'
                     }
                   >
                     Get Started

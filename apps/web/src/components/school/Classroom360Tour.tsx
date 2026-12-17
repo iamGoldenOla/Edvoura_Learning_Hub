@@ -376,8 +376,14 @@ export default function Classroom360Tour({
   const [edinaSpeaking, setEdinaSpeaking] = useState(false);
   const [edinaMuted, setEdinaMuted] = useState(false);
   const [edinaCardOpen, setEdinaCardOpen] = useState(true);
-  const [mobileCardOpen, setMobileCardOpen] = useState(false);
+  const [infoCardOpen, setInfoCardOpen] = useState(true);
   const playedWelcomeRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setInfoCardOpen(false);
+    }
+  }, []);
 
   const complexGrades = useMemo(
     () =>
@@ -809,7 +815,10 @@ export default function Classroom360Tour({
         sublabel: 'SAMPLE CLASSMATE',
         portraitSrc: av.src,
         accentColor: '#60A5FA',
+        shirtColor: av.shirtColor,
+        hairColor: av.hairColor,
         scale: 1.06,
+        fixedFacingRotationY: Math.PI,
       });
       studentCutout.group.position.set(sx, 0.36, sz + 0.42);
       scene.add(studentCutout.group);
@@ -817,7 +826,7 @@ export default function Classroom360Tour({
       animatedAvatars.push({ instance: studentCutout, baseY: 0.36, phase: idx * 0.9 });
     });
 
-    // Photorealistic Tutor Edina standing beside Teacher Desk at the front
+    // Photorealistic Tutor Edina standing beside Teacher Desk at the front (facing students & viewer)
     const tutorCutout = createStudioAvatarCharacter({
       name: 'Tutor Edina',
       sublabel: 'FACULTY GUIDE',
@@ -826,7 +835,7 @@ export default function Classroom360Tour({
       isTutor: true,
       scale: 1.32,
     });
-    tutorCutout.group.position.set(-1.35, 0.14, -4.65);
+    tutorCutout.group.position.set(-1.75, 0.14, -4.25);
     scene.add(tutorCutout.group);
     disposables.push(tutorCutout);
     animatedAvatars.push({ instance: tutorCutout, baseY: 0.14, phase: 0.2 });
@@ -1028,10 +1037,10 @@ export default function Classroom360Tour({
         </Link>
         <button
           type="button"
-          onClick={() => setMobileCardOpen((v) => !v)}
-          className="pointer-events-auto md:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A1628] text-xs font-extrabold border border-[#0A1628]/20 shadow-md"
+          onClick={() => setInfoCardOpen((v) => !v)}
+          className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A1628] text-xs font-extrabold border border-[#0A1628]/20 shadow-md hover:bg-[#F5C518] cursor-pointer transition-colors"
         >
-          {mobileCardOpen ? 'Hide Details' : 'Class Info'}
+          {infoCardOpen ? 'Hide Grade Panel' : 'Show Grade Info'}
         </button>
         <span className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/94 text-[#0A1628] text-[11px] font-bold border border-[#0A1628]/15 shadow-md">
           <Compass className="w-3.5 h-3.5 text-[#1D4ED8]" />
@@ -1040,7 +1049,7 @@ export default function Classroom360Tour({
       </div>
 
       {/* Mobile-First Bottom Action Bar (leaves full 3D classroom completely unobstructed) */}
-      {!mobileCardOpen && (
+      {!infoCardOpen && (
         <div className="fixed bottom-4 left-3 right-20 z-20 flex md:hidden items-center justify-between gap-2 rounded-2xl border-2 border-[#0A1628] bg-white/97 p-2.5 shadow-[4px_4px_0_0_#0A1628]">
           <button
             type="button"
@@ -1163,11 +1172,11 @@ export default function Classroom360Tour({
         </div>
       )}
 
-      {/* Crisp Unblurred Side Action Panel (Desktop Always Open, Mobile Hidden Unless Expanded via Class Info) */}
+      {/* Crisp Unblurred Side Action Panel (Collapsible via × or Hide Grade Panel without exiting classroom) */}
       <div
         className={`${
-          mobileCardOpen ? 'flex' : 'hidden md:flex'
-        } flex-col fixed bottom-4 right-4 left-4 md:left-auto md:top-[84px] md:bottom-auto md:w-[395px] max-h-[62vh] md:max-h-[calc(100vh-110px)] overflow-y-auto z-20 rounded-3xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] p-5 shadow-[8px_8px_0_0_#0A1628] space-y-3.5`}
+          infoCardOpen ? 'flex' : 'hidden'
+        } flex-col fixed bottom-4 right-4 left-4 md:left-auto md:top-[84px] md:bottom-auto md:w-[380px] max-h-[62vh] md:max-h-[calc(100vh-110px)] overflow-y-auto z-20 rounded-3xl bg-[#F8F6F1]/97 border-2 border-[#0A1628] p-5 shadow-[8px_8px_0_0_#0A1628] space-y-3.5`}
       >
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -1189,15 +1198,9 @@ export default function Classroom360Tour({
           </div>
           <button
             type="button"
-            onClick={() => {
-              if (mobileCardOpen) {
-                setMobileCardOpen(false);
-              } else {
-                stopGuidanceAudio();
-                onClose();
-              }
-            }}
-            aria-label="Close 360 tour"
+            onClick={() => setInfoCardOpen(false)}
+            aria-label="Hide class info panel"
+            title="Hide panel to view full classroom"
             className="w-8 h-8 rounded-full bg-white border border-[#0A1628]/20 flex items-center justify-center text-[#0A1628] hover:bg-[#F5C518] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
