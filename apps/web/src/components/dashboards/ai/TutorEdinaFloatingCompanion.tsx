@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { BookOpen, MessageCircle, Send, Sparkles, Volume2, X } from 'lucide-react';
+import { BookOpen, MessageCircle, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
 import { TUTOR_EDINA_AVATAR } from '@/lib/avatars';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
 import type { LearnerBand } from '@/components/dashboards/BandContext';
@@ -32,6 +32,7 @@ export default function TutorEdinaFloatingCompanion({
   const [subject, setSubject] = useState('General Studies');
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
 
   const firstName = viewerName.trim().split(' ')[0] || 'Friend';
 
@@ -127,13 +128,18 @@ export default function TutorEdinaFloatingCompanion({
         `Let us work through "${promptText}" step by step. Break it into small clear parts and check one step at a time.`;
       const spoken = json.spokenSummary || answer;
 
+      const msgId = `${Date.now()}-e`;
       setMessages((prev) => [
         ...prev.slice(-14),
-        { id: `${Date.now()}-e`, sender: 'edina', text: answer, spoken },
+        { id: msgId, sender: 'edina', text: answer, spoken },
       ]);
 
       if (learnerTrack === 'adult_literacy') {
-        speakGuidanceText(spoken, { rate: 0.9 });
+        setSpeakingId(msgId);
+        speakGuidanceText(spoken, {
+          rate: 0.9,
+          onDone: () => setSpeakingId((curr) => (curr === msgId ? null : curr)),
+        });
       }
     } finally {
       setLoading(false);
@@ -191,6 +197,7 @@ export default function TutorEdinaFloatingCompanion({
               type="button"
               onClick={() => {
                 stopGuidanceAudio();
+                setSpeakingId(null);
                 setOpen(false);
               }}
               aria-label="Close Tutor Edina panel"
@@ -233,10 +240,33 @@ export default function TutorEdinaFloatingCompanion({
                 {m.sender === 'edina' && (
                   <button
                     type="button"
-                    onClick={() => speakGuidanceText(m.spoken || m.text, { rate: 0.94 })}
-                    className="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1 text-[10px] font-black text-emerald-950 cursor-pointer"
+                    onClick={() => {
+                      if (speakingId === m.id) {
+                        stopGuidanceAudio();
+                        setSpeakingId(null);
+                      } else {
+                        setSpeakingId(m.id);
+                        speakGuidanceText(m.spoken || m.text, {
+                          rate: 0.94,
+                          onDone: () => setSpeakingId((curr) => (curr === m.id ? null : curr)),
+                        });
+                      }
+                    }}
+                    className={`mt-2 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-black cursor-pointer ${
+                      speakingId === m.id
+                        ? 'bg-rose-100 text-rose-900 hover:bg-rose-200'
+                        : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950'
+                    }`}
                   >
-                    <Volume2 className="w-3 h-3" /> Listen
+                    {speakingId === m.id ? (
+                      <>
+                        <Square className="w-3 h-3" /> Stop Speaking
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-3 h-3" /> Listen
+                      </>
+                    )}
                   </button>
                 )}
               </div>

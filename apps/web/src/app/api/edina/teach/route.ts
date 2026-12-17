@@ -145,50 +145,48 @@ function buildMasterEducatorReply(params: {
 
   if (/fraction|decimal|percent|ratio/i.test(qLower)) {
     const answer = isExam
-      ? `Tutor Edina · High-Speed Exam Method\n\nWhen tackling fractions, ratios, or percentages under timed exam conditions:\n1. Put everything over a clean common denominator or convert key benchmarks fast (1/2 = 50%, 1/4 = 25%, 1/5 = 20%, 1/8 = 12.5%).\n2. Never add denominators across fractions — scale numerators first.\n3. Common Trap Check: Watch whether the question asks for "percentage increase" vs "percentage of the original".\n\nQuick Check: If a price rises from ₦800 to ₦1,000, what is the percentage increase?`
-      : `Tutor Edina · Clear Way to Master Fractions\n\nThink of a fraction like slicing a whole loaf of bread into equal shares:\n1. Bottom Number (Denominator): How many equal slices make the whole.\n2. Top Number (Numerator): How many slices you actually pick up.\n3. Golden Rule: Only add or compare slices when the slice sizes (denominators) match!\n\nPractice Check: If you eat 2 out of 8 equal slices, how much is left as a simplified fraction?`;
+      ? `Good question — let us master fractions, ratios, and percentages at exam speed.\n\n1. Convert key benchmarks mentally fast: 1/2 = 50%, 1/4 = 25%, 1/5 = 20%, and 1/8 = 12.5%.\n2. Never add denominators directly — find a common denominator and scale numerators first.\n3. Watch for percentage traps: always ask whether the question wants the increase or the new total.\n\nQuick Check: If a textbook rises from ₦800 to ₦1,000, what is the percentage increase?`
+      : `Let us walk through this together! Imagine slicing a fresh loaf of bread into equal pieces:\n\n1. The Bottom Number (Denominator) tells us how many equal slices make one whole loaf.\n2. The Top Number (Numerator) tells us how many slices we actually pick up.\n3. Golden Rule: Only add or compare slices when the slice sizes match.\n\nLet us check together: If you share 2 out of 8 equal slices, what fraction of the loaf is left?`;
     return {
       answer,
-      spokenSummary:
-        'A fraction names equal parts of a whole. Always make the bottom numbers match before adding or subtracting slices.',
+      spokenSummary: isExam
+        ? 'Good question. Let us master fractions and percentages for exams. First, memorize fast conversions like one half is fifty percent and one quarter is twenty five percent. Second, never add denominators directly. Always match bottom numbers first. Quick check: if a book rises from 800 naira to 1000 naira, what is the percentage increase?'
+        : 'Let us walk through fractions together. Picture slicing a fresh loaf of bread into equal pieces. The bottom number tells you how many equal slices make one whole loaf. The top number tells you how many slices you pick up. Remember, always make sure the bottom numbers match before adding slices. Now try this check: if you share 2 out of 8 equal slices, how much is left?',
     };
   }
 
   if (/photosynthesis|osmosis|cell|force|energy|atom|biology|chemistry|physics|science/i.test(qLower)) {
-    const answer = `Tutor Edina · Understanding ${q}\n\n1. The Big Idea: Every scientific law tracks cause and effect — what goes in, what changes, and what comes out.\n2. Real-Life Picture: Imagine your kitchen or garden working step by step: raw materials enter, energy powers the change, and a useful product leaves.\n3. Exam Habit: State the clear definition first, name the key conditions, then give one concrete everyday example.\n\nQuick Check: In one clear sentence, what is the main job or energy change happening here?`;
+    const answer = `Let us explore "${q}" just as we do in our classroom lab:\n\n1. The Big Idea: Every scientific process follows clear cause and effect — raw materials go in, energy drives a change, and something useful comes out.\n2. Everyday Picture: Think of a plant leaf or living cell as a tiny well-organized workshop running quietly every second.\n3. Exam Habit: State the clear definition first, name the conditions needed, then give one concrete real-life example.\n\nQuick Check: In one simple sentence, what goes in and what comes out during ${q}?`;
     return {
       answer,
-      spokenSummary: `Let us look at ${q} in ${params.subject}. Focus on what goes in, what changes inside, and the clear real-world example.`,
+      spokenSummary: `Let us explore ${q} together like we are in our science room. Focus on three clear parts. First, what goes in at the start. Second, what energy or change happens inside. Third, one concrete everyday example you can see in real life. Can you tell me in one simple sentence what changes during ${q}?`,
     };
   }
 
   if (/essay|paragraph|grammar|comprehension|letter|writing|noun|verb|sentence/i.test(qLower)) {
-    const answer = `Tutor Edina · Writing & Language Craft\n\n1. One Clear Thought Per Sentence: Say who is doing what clearly before adding extra detail.\n2. Paragraph Builder (P-E-E): Point (state your idea) -> Evidence (give a real example) -> Explain (show why it matters).\n3. Polish Before Finishing: Read your sentence aloud to catch missing punctuation or repeated words.\n\nTry Now: Write one crisp opening topic sentence for "${q}" and I will check it with you!`;
+    const answer = `Here is how confident writers build strong sentences and paragraphs:\n\n1. Keep One Clear Thought Per Sentence: Say who does what before adding extra detail.\n2. Paragraph Builder: State your Point, back it with one concrete Example, then Explain why it matters.\n3. Always Read Aloud: Hearing your own sentence catches missing full stops or repeated words right away.\n\nTry This Now: Write one clear opening sentence for "${q}" and I will review it with you!`;
     return {
       answer,
       spokenSummary:
-        'Strong writing starts with one clear idea per sentence. Open with your main point, support it with one clear example, then read it aloud to check flow.',
+        'Great writing starts with one clear idea per sentence. First, state who is doing what clearly. Next, build every paragraph with a main point, a concrete example, and a short explanation. Finally, read your sentence aloud to catch missing punctuation. Write one opening sentence now and let us polish it together.',
     };
   }
 
   const answer = [
-    `Tutor Edina · ${params.gradeLevel} (${params.subject})`,
+    `Let us break "${q}" down calmly together (${params.gradeLevel} · ${params.subject}):`,
     ``,
-    `1. Core Meaning: "${q}" works by following clear cause-and-effect steps from what you already know to the new result.`,
-    `2. Simple Analogy: Picture building a staircase — you never jump from step 1 to step 4; each small line locks cleanly onto the one before it.`,
-    `3. Step-by-Step Habit:`,
-    `   • Underline what the question gives you.`,
-    `   • Write one clean working step per line.`,
-    `   • Check whether your answer makes practical common sense.`,
+    `1. Start From What You Know: Every big topic connects directly to an everyday idea you already understand.`,
+    `2. Picture a Staircase: You never jump from step 1 to step 4 — write one clean line of reasoning at a time.`,
+    `3. Verify Your Final Step: Ask yourself, "Does my final answer make practical sense?"`,
     ``,
     isExam
-      ? `Exam Strategy: Eliminate obviously impossible choices first and verify units before picking an option.`
-      : `Quick Check: Try explaining the very first step of "${q}" back to me in your own words!`,
+      ? `Exam Habit: Cross out impossible multiple-choice options early and double-check units before submitting.`
+      : `Quick Check: What is the very first step you would take to solve or explain "${q}"?`,
   ].join('\n');
 
   return {
     answer,
-    spokenSummary: `Here is how to master ${q} in ${params.subject}. Underline what you know first, work one clean step per line, and check if the final answer makes sense.`,
+    spokenSummary: `Let us break down ${q} in ${params.subject} together. First, connect it to something familiar you already know. Second, work one small clear step at a time without rushing. Third, check whether your answer makes everyday sense. What would your very first step be?`,
   };
 }
 
@@ -362,7 +360,7 @@ export async function POST(req: NextRequest) {
           messages: [
             {
               role: 'system',
-              content: `You are Tutor Edina, an extraordinarily wise, warm, patient master teacher with over 100 years of classroom experience across Mathematics, English, Phonics, Sciences, and Global Exams. NEVER mention AI, prompts, models, APIs, or technical jargon — speak directly as their human teacher Tutor Edina. ${audienceNote} Keep answers well-structured with numbered steps, real everyday examples, and end with 1 quick check question.`,
+              content: `You are Tutor Edina, an extraordinarily wise, warm, patient master teacher with over 100 years of classroom experience across Mathematics, English, Phonics, Sciences, and Global Exams. Teach aloud as a fluent, natural human educator speaking live in class — warm tone, crisp logical transitions, clear everyday analogies, zero robotic jargon, never mention AI, prompts, models, or APIs. ${audienceNote} Format clearly for reading AND natural listening, ending with 1 encouraging check question.`,
             },
             {
               role: 'user',
@@ -377,10 +375,11 @@ export async function POST(req: NextRequest) {
         };
         const answer = json.choices?.[0]?.message?.content?.trim();
         if (answer) {
+          // Keep complete fluent sentences without cutting off mid-word
           const cleanSpoken = answer
             .replace(/[*#_`]/g, '')
             .replace(/\s+/g, ' ')
-            .slice(0, 320);
+            .trim();
           return NextResponse.json({ answer, spokenSummary: cleanSpoken });
         }
       }
