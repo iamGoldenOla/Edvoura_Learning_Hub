@@ -245,6 +245,83 @@ def edina_youtube_search(req: YoutubeSearchRequest):
     return {"videos": videos}
 
 
+class VideoQuizRequest(BaseModel):
+    video_id: str = ""
+    video_title: str = "Concept Lesson"
+    topic: str = "Core Concept"
+    subject: str = "General Studies"
+
+
+class ResearchRequest(BaseModel):
+    term: str
+    subject: str = "General Studies"
+
+
+@app.post("/edina/research")
+def edina_research(req: ResearchRequest):
+    clean = re.sub(r"[^a-zA-Z0-9\s-]", " ", req.term).strip()
+    wiki_extract = ""
+    dict_def = ""
+    try:
+        slug = urllib.parse.quote(clean.replace(" ", "_"))
+        r = urllib.request.Request(
+            f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}",
+            headers={"Accept": "application/json", "User-Agent": "EdvouraTutor/2.0"},
+        )
+        with urllib.request.urlopen(r, timeout=2.5) as resp:
+            data = json_lib.loads(resp.read().decode("utf-8", errors="ignore"))
+            if data.get("type") != "disambiguation":
+                wiki_extract = (data.get("extract") or "").strip()
+    except Exception:
+        pass
+    try:
+        r2 = urllib.request.Request(
+            f"https://api.dictionaryapi.dev/api/v2/entries/en/{urllib.parse.quote(clean.lower())}",
+            headers={"Accept": "application/json"},
+        )
+        with urllib.request.urlopen(r2, timeout=2.0) as resp2:
+            d2 = json_lib.loads(resp2.read().decode("utf-8", errors="ignore"))
+            if isinstance(d2, list) and d2 and d2[0].get("meanings"):
+                dict_def = d2[0]["meanings"][0]["definitions"][0].get("definition", "")
+    except Exception:
+        pass
+    return {
+        "term": clean,
+        "wikiExtract": wiki_extract,
+        "dictionaryDefinition": dict_def,
+    }
+
+
+@app.post("/edina/video-quiz")
+def edina_video_quiz(req: VideoQuizRequest):
+    transcript_text = ""
+    if req.video_id and re.match(r"^[a-zA-Z0-9_-]{6,20}$", req.video_id):
+        try:
+            watch_req = urllib.request.Request(
+                f"https://www.youtube.com/watch?v={req.video_id}",
+                headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"},
+            )
+            with urllib.request.urlopen(watch_req, timeout=3.0) as resp:
+                raw = resp.read().decode("utf-8", errors="ignore")
+            cap_match = re.search(r'"captionTracks":(\[[^\]]+\])', raw)
+            if cap_match:
+                tracks = json_lib.loads(cap_match.group(1))
+                base_url = tracks[0].get("baseUrl") if tracks else None
+                if base_url:
+                    with urllib.request.urlopen(base_url, timeout=2.5) as cap_resp:
+                        xml = cap_resp.read().decode("utf-8", errors="ignore")
+                    lines = [html_lib.unescape(re.sub(r"\s+", " ", m.group(1)).strip()) for m in re.finditer(r"<text[^>]*>(.*?)</text>", xml, re.S)]
+                    transcript_text = " ".join([ln for ln in lines if ln])[:3000]
+        except Exception:
+            pass
+    return {
+        "hasTranscript": bool(transcript_text),
+        "transcriptExcerpt": transcript_text,
+        "videoTitle": req.video_title,
+        "questions": [],
+    }
+
+
 @app.get("/tts")
 def tts_script(text: str = "Welcome to your Edvoura lesson."):
     return {

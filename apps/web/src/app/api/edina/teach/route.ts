@@ -5,10 +5,10 @@ import {
   buildCuratedVirtualLesson,
   enrichLessonWithStudioModules,
   extractCleanConceptTerm,
-  lookupQuickConceptSummary,
   type EdinaVirtualLesson,
   type LearningStyleId,
 } from '@/lib/edina/virtualLessonEngine';
+import { researchConceptDeeply } from '@/lib/edina/deepResearch';
 
 export type LessonNoteDraft = {
   topic: string;
@@ -152,27 +152,29 @@ async function buildMasterEducatorReply(params: {
   }
 
   const cleanTerm = extractCleanConceptTerm(q);
-  let lesson = buildCuratedVirtualLesson({
-    question: q,
+  const research = await researchConceptDeeply({
+    term: cleanTerm,
     subject: params.subject,
     gradeLevel: params.gradeLevel,
   });
+  const synthesizedSummary =
+    research.wikiSummary ||
+    research.dictionaryDefinition ||
+    research.ddgAbstract ||
+    research.curriculumMatches[0]?.description ||
+    null;
 
-  if (lesson.directAnswer.includes('Start any explanation') || lesson.directAnswer.includes('State the exact meaning simply')) {
-    const wikiSummary = await lookupQuickConceptSummary(cleanTerm);
-    if (wikiSummary) {
-      lesson = buildCuratedVirtualLesson({
-        question: q,
-        subject: params.subject,
-        gradeLevel: params.gradeLevel,
-        wikiExtract: wikiSummary,
-      });
-    }
-  }
+  const lesson = buildCuratedVirtualLesson({
+    question: q,
+    subject: params.subject,
+    gradeLevel: params.gradeLevel,
+    wikiExtract: synthesizedSummary,
+  });
 
   return {
     answer: lesson.directAnswer,
     spokenSummary: lesson.directSpoken,
+    researchSources: research.sourcesUsed,
     lesson,
   };
 }
@@ -185,6 +187,27 @@ async function buildStructuredVirtualLesson(params: {
   learningStyle: LearningStyleId;
 }): Promise<EdinaVirtualLesson> {
   const cleanTerm = extractCleanConceptTerm(params.question);
+  const research = await researchConceptDeeply({
+    term: cleanTerm,
+    subject: params.subject,
+    gradeLevel: params.gradeLevel,
+  });
+
+  const researchBlock = [
+    research.dictionaryDefinition ? `Dictionary Meaning (${research.partOfSpeech || 'term'}): ${research.dictionaryDefinition}` : '',
+    research.dictionaryExample ? `Usage Sentence: ${research.dictionaryExample}` : '',
+    research.wikiSummary ? `Encyclopedia Knowledge: ${research.wikiSummary.slice(0, 650)}` : '',
+    research.ddgAbstract ? `Additional Context: ${research.ddgAbstract.slice(0, 350)}` : '',
+    research.curriculumMatches.length > 0
+      ? `Edvoura Curriculum Notes:\n${research.curriculumMatches.map((m) => `- ${m.title} (${m.gradeName}): ${m.description}`).join('\n')}`
+      : '',
+    research.blueprintMustCover.length > 0
+      ? `Key Syllabus Requirements: ${research.blueprintMustCover.join(' | ')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const styleDesc =
     params.learningStyle === 'theorist'
       ? 'Theorist (wants the why, clear rules, and underlying concept first before examples)'
@@ -200,28 +223,42 @@ async function buildStructuredVirtualLesson(params: {
       : `Learner level: ${params.gradeLevel}. Keep analogies vivid, age-appropriate, concrete, and crystal clear.`;
 
   const aiAttempt = await generateDirectTextWithFallback({
-    systemPrompt: `You are Tutor Edina, a warm, brilliant classroom teacher with 100+ years of teaching mastery. Teach the EXACT concept requested ("${cleanTerm}" from question "${params.question}") cleanly and fluently as a structured 7-step virtual classroom session. NEVER substitute unrelated generic writing advice. Return ONLY valid JSON (no markdown fence) matching this exact shape:
+    systemPrompt: `You are Tutor Edina, an extraordinarily brilliant, warm, versatile educator with 100+ years of cross-disciplinary mastery across ALL fields (STEM, Humanities, Languages, Law, Economics, Coding, Vocational Trades, Exam Prep). Synthesize the live research dossier below so your teaching is factually sharp, deeply illuminating, and crystal clear for the learner. NEVER output generic writing tips unless asked about writing craft. Return ONLY valid JSON (no markdown fence) matching this exact shape:
 {
   "topic": "Short Lesson Title",
-  "introCards": ["Sentence/card 1 greeting & naming the topic", "Sentence/card 2 matching ${styleDesc}", "Sentence/card 3 core real-life definition of ${cleanTerm}", "Sentence/card 4 what we will practise today"],
+  "introCards": ["Card 1 greeting & naming the topic", "Card 2 matching ${styleDesc}", "Card 3 core real-life definition of ${cleanTerm}", "Card 4 practical hook before we inspect slides"],
   "slides": [
-    { "title": "1. Core Concept", "corePoint": "Clear definition", "bullets": ["Point 1", "Point 2", "Point 3"], "workedExample": "Concrete example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" },
-    { "title": "2. Types / Rules & Contrast", "corePoint": "Key rule", "bullets": ["Rule A", "Rule B"], "workedExample": "Worked example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" }
+    { "title": "1. Core Concept", "corePoint": "Clear accurate definition", "bullets": ["Point 1", "Point 2", "Point 3"], "workedExample": "Concrete worked example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" },
+    { "title": "2. Types, Mechanics & Edge Cases", "corePoint": "Key rule or contrast", "bullets": ["Rule A", "Rule B"], "workedExample": "Worked example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" },
+    { "title": "3. Real-World Application", "corePoint": "How this appears in exams and daily life", "bullets": ["Application 1", "Common mistake to avoid"], "workedExample": "Practical example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" }
+  ],
+  "slideQuizQuestions": [
+    { "question": "Clear Q1 testing slides", "options": ["Opt A", "Opt B", "Opt C", "Opt D"], "correctIndex": 0, "explanation": "Clear why" },
+    { "question": "Clear Q2 testing slides", "options": ["Opt A", "Opt B", "Opt C", "Opt D"], "correctIndex": 1, "explanation": "Clear why" },
+    { "question": "Clear Q3 testing application", "options": ["Opt A", "Opt B", "Opt C", "Opt D"], "correctIndex": 0, "explanation": "Clear why" }
   ],
   "visualBreakdown": [
     { "category": "Key Building Blocks", "items": [{ "label": "Part 1", "detail": "Short meaning", "example": "Clear example" }, { "label": "Part 2", "detail": "Short meaning", "example": "Clear example" }] }
   ],
   "shortRead": {
     "title": "Short Concept Reading",
-    "passage": ["Paragraph 1 (2 sentences)", "Paragraph 2 (2 sentences)"],
-    "checkQuestion": "Clear multiple choice question specifically testing ${cleanTerm}",
+    "passage": ["Paragraph 1 (2-3 sentences)", "Paragraph 2 (2-3 sentences)"],
+    "checkQuestion": "Clear comprehension question on ${cleanTerm}",
     "options": ["Correct option", "Plausible distractor A", "Plausible distractor B"],
     "correctIndex": 0,
-    "explanation": "Warm explanation of why option 0 is right"
+    "explanation": "Warm explanation"
   },
+  "podcastTurns": [
+    { "speaker": "edina", "name": "Tutor Edina", "text": "Warm energetic opening introducing ${cleanTerm} in the studio with Eddy." },
+    { "speaker": "eddy", "name": "Eddy", "text": "Brain-tasking student challenge or counter-example questioning a subtle edge case or 'why' behind ${cleanTerm}!" },
+    { "speaker": "edina", "name": "Tutor Edina", "text": "Expressive, delighted teacher answer unpacking that tricky case clearly." },
+    { "speaker": "eddy", "name": "Eddy", "text": "Second sharp follow-up question comparing ${cleanTerm} to a real-world dilemma or common trap." },
+    { "speaker": "edina", "name": "Tutor Edina", "text": "Crystal-clear analogy + golden rule that locks the concept forever." },
+    { "speaker": "eddy", "name": "Eddy", "text": "Excited sign-off cheering the student onto the 10-question final quiz." }
+  ],
   "practicalLab": {
     "title": "Hands-On Practice",
-    "instruction": "Clear short task asking the student to apply ${cleanTerm}",
+    "instruction": "Clear task asking the student to apply ${cleanTerm}",
     "hint": "Helpful hint",
     "starterPrompt": "Write your answer below:",
     "sampleAnswer": "Strong sample student answer",
@@ -229,18 +266,26 @@ async function buildStructuredVirtualLesson(params: {
   },
   "roundUp": {
     "takeaways": ["Takeaway 1", "Takeaway 2", "Takeaway 3"],
-    "closingSpoken": "Warm encouraging spoken wrap-up (2 sentences)"
+    "closingSpoken": "Warm encouraging wrap-up"
   }
 }`,
-    userPrompt: `Teach this topic in Virtual Classroom: "${params.question}"\nSubject: ${params.subject}\nLearning Style: ${styleDesc}\n${audienceNote}`,
-    temperature: 0.35,
+    userPrompt: `Teach this topic in Virtual Classroom: "${params.question}"\nSubject: ${params.subject}\nLearning Style: ${styleDesc}\n${audienceNote}\n\nLIVE RESEARCH DOSSIER (${research.sourcesUsed.join(', ') || 'General'}):\n${researchBlock || cleanTerm}`,
+    temperature: 0.4,
   }).catch(() => ({ success: false as const, text: '' }));
+
+  const synthesizedSummary =
+    research.wikiSummary ||
+    research.dictionaryDefinition ||
+    research.ddgAbstract ||
+    research.curriculumMatches[0]?.description ||
+    null;
 
   let fallback = buildCuratedVirtualLesson({
     question: params.question,
     subject: params.subject,
     gradeLevel: params.gradeLevel,
     style: params.learningStyle,
+    wikiExtract: synthesizedSummary,
   });
 
   if (
@@ -291,14 +336,19 @@ async function buildStructuredVirtualLesson(params: {
   }
 
   if (fallback.directAnswer.includes('Start any explanation')) {
-    const wikiSummary = await lookupQuickConceptSummary(cleanTerm);
-    if (wikiSummary) {
+    const richExtract =
+      research.wikiSummary ||
+      research.ddgAbstract ||
+      research.dictionaryDefinition ||
+      research.curriculumMatches[0]?.description ||
+      '';
+    if (richExtract) {
       fallback = buildCuratedVirtualLesson({
         question: params.question,
         subject: params.subject,
         gradeLevel: params.gradeLevel,
         style: params.learningStyle,
-        wikiExtract: wikiSummary,
+        wikiExtract: richExtract,
       });
     }
   }

@@ -89,6 +89,29 @@ type ClassroomVideoItem = {
   durationLabel: string;
 };
 
+type WeeklyCurriculumItem = {
+  id: string;
+  gradeCode: string;
+  gradeName: string;
+  subjectName: string;
+  title: string;
+  weeklyTopic: string;
+  description: string;
+  weekNumber: number;
+  termNumber: number;
+  pdfSliceUrl: string | null;
+  source: 'official_205_library' | 'tutor_published';
+};
+
+function deriveGradeCode(gradeLevel: string): string {
+  const match = gradeLevel.match(/(\d+)/);
+  if (match && match[1]) {
+    const num = Math.max(1, Math.min(12, Number.parseInt(match[1], 10)));
+    return `grade_${num}`;
+  }
+  return 'grade_1';
+}
+
 const ALL_STOPS: ClassroomStopSpec[] = [
   {
     id: 'welcome',
@@ -260,7 +283,13 @@ export default function EdinaVirtualClassroom({
     final_quiz: true,
     qa: true,
   });
-  const [showPickHint, setShowPickHint] = useState(true);
+
+  // Synced 205+ Official Weekly Curriculum & Tutor Lesson Notes state
+  const [selectedTerm, setSelectedTerm] = useState(1);
+  const [selectedWeek, setSelectedWeek] = useState(1);
+  const [weeklyLessons, setWeeklyLessons] = useState<WeeklyCurriculumItem[]>([]);
+  const [weeklyLoading, setWeeklyLoading] = useState(false);
+  const [activePdfSliceUrl, setActivePdfSliceUrl] = useState<string | null>(null);
 
   const [lesson, setLesson] = useState<EdinaVirtualLesson>(() =>
     buildCuratedVirtualLesson({
@@ -305,10 +334,13 @@ export default function EdinaVirtualClassroom({
     markStop: ClassroomStopId;
   } | null>(null);
 
-  // Video Lesson state
+  // Video Lesson & Video-Grounded Quiz state
   const [videos, setVideos] = useState<ClassroomVideoItem[]>([]);
   const [videosLoading, setVideosLoading] = useState(false);
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const [videoQuizQuestions, setVideoQuizQuestions] = useState<SlideQuizQuestion[]>([]);
+  const [videoQuizLoading, setVideoQuizLoading] = useState(false);
+  const [videoQuizTranscriptUsed, setVideoQuizTranscriptUsed] = useState(false);
 
   // Reading Notebook & Timer state
   const [readingTimerModalOpen, setReadingTimerModalOpen] = useState(true);
@@ -414,6 +446,78 @@ export default function EdinaVirtualClassroom({
       stopGuidanceAudio();
     };
   }, []);
+
+  // Load weekly curriculum notes (Official 205+ Library + Tutor Published) for the student's grade
+  useEffect(() => {
+    let cancelled = false;
+    const loadWeekly = async () => {
+      setWeeklyLoading(true);
+      try {
+        const gCode = deriveGradeCode(gradeLevel);
+        const res = await fetch(
+          `/api/edina/weekly-curriculum?gradeCode=${encodeURIComponent(gCode)}&week=${selectedWeek}&term=${selectedTerm}`
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: WeeklyCurriculumItem[] };
+        if (!cancelled && Array.isArray(data.items)) {
+          setWeeklyLessons(data.items);
+        }
+      } catch {
+        // Non-blocking curriculum sync
+      } finally {
+        if (!cancelled) setWeeklyLoading(false);
+      }
+    };
+    void loadWeekly();
+    return () => {
+      cancelled = true;
+    };
+  }, [gradeLevel, selectedWeek, selectedTerm]);
+
+  // Pre-generate quiz questions grounded in the selected YouTube video & transcript
+  useEffect(() => {
+    const activeVid = videos[activeVideoIdx] || videos[0] || null;
+    if (!activeVid) {
+      setVideoQuizQuestions([]);
+      setVideoQuizTranscriptUsed(false);
+      return;
+    }
+    let cancelled = false;
+    const loadVideoQuiz = async () => {
+      setVideoQuizLoading(true);
+      try {
+        const res = await fetch('/api/edina/video-quiz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            videoId: activeVid.videoId,
+            videoTitle: activeVid.title,
+            videoChannel: activeVid.channel,
+            topic: lesson.cleanConcept || activeTopicQuery,
+            subject: activeSubject,
+            gradeLevel,
+          }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          questions?: SlideQuizQuestion[];
+          transcriptUsed?: boolean;
+        };
+        if (!cancelled && Array.isArray(data.questions)) {
+          setVideoQuizQuestions(data.questions);
+          setVideoQuizTranscriptUsed(Boolean(data.transcriptUsed));
+        }
+      } catch {
+        // Non-blocking quiz fallback
+      } finally {
+        if (!cancelled) setVideoQuizLoading(false);
+      }
+    };
+    void loadVideoQuiz();
+    return () => {
+      cancelled = true;
+    };
+  }, [videos, activeVideoIdx, lesson.cleanConcept, activeTopicQuery, activeSubject, gradeLevel]);
 
   const formatClock = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -694,6 +798,18 @@ export default function EdinaVirtualClassroom({
       setWhiteboardComplete(false);
       setSlideIdx(0);
       playSlideAt(0, lesson, autoPlayOn, playbackSpeed);
+    } else if (stopId === 'video') {
+      const videoNote =
+        'Watch this video carefully — right after watching, I will ask you questions directly from what you saw!';
+      setLiveCaption(videoNote);
+      if (!voiceMuted) {
+        setIsSpeaking(true);
+        speakGuidanceText(videoNote, {
+          rate: playbackSpeed,
+          voiceRole: 'edina',
+          onDone: () => setIsSpeaking(false),
+        });
+      }
     } else if (stopId === 'reading') {
       setReadingTimerModalOpen(true);
       setReadingTimerRunning(false);
@@ -724,6 +840,27 @@ export default function EdinaVirtualClassroom({
       spPerCorrect: 25,
       nextStop: pickedOptional.video ? 'video' : 'reading',
       markStop: 'walkthrough',
+    });
+  };
+
+  const openVideoQuizModal = () => {
+    stopAllAudio();
+    const vid = videos[activeVideoIdx] || videos[0] || null;
+    const qs =
+      videoQuizQuestions.length > 0
+        ? videoQuizQuestions
+        : lesson.slideQuizQuestions.slice(0, 4);
+    setQuizModalConfig({
+      open: true,
+      title: 'Video Comprehension Quiz',
+      subtitle: vid
+        ? `${vid.title} · QUESTIONS FROM THIS VIDEO`
+        : `${lesson.topic} · VIDEO CHECK`,
+      questions: qs,
+      continueLabel: pickedOptional.reading ? 'CONTINUE TO READING →' : 'CONTINUE TO PODCAST →',
+      spPerCorrect: 25,
+      nextStop: pickedOptional.reading ? 'reading' : 'podcast',
+      markStop: 'video',
     });
   };
 
@@ -794,13 +931,18 @@ export default function EdinaVirtualClassroom({
     }
   };
 
-  const handleSwitchTopic = async (newTopic: string, newSubj = activeSubject) => {
+  const handleSwitchTopic = async (
+    newTopic: string,
+    newSubj = activeSubject,
+    pdfUrlOverride: string | null = null
+  ) => {
     const trimmed = newTopic.trim();
     if (!trimmed) return;
     stopAllAudio();
     setTopicModalOpen(false);
     setActiveTopicQuery(trimmed);
     setActiveSubject(newSubj);
+    setActivePdfSliceUrl(pdfUrlOverride);
     setTopicInput(trimmed);
     setQaHistory([]);
     setPracticalFeedback(null);
@@ -852,11 +994,75 @@ export default function EdinaVirtualClassroom({
             />
             <button
               type="button"
-              onClick={() => setActiveTopicQuery(topicInput.trim() || 'Explain the term noun')}
+              onClick={() => {
+                setActivePdfSliceUrl(null);
+                setActiveTopicQuery(topicInput.trim() || 'Explain the term noun');
+              }}
               className="rounded-xl bg-sky-500/20 border border-sky-400/40 px-3 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/30 cursor-pointer"
             >
               Set Concept
             </button>
+          </div>
+
+          <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-black uppercase tracking-wider text-sky-300">
+                Or pick this week&apos;s lesson note ({gradeLevel})
+              </span>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Select Term"
+                  value={selectedTerm}
+                  onChange={(e) => setSelectedTerm(Number(e.target.value))}
+                  className="rounded-lg border border-white/15 bg-[#0D1627] px-2 py-1 text-[11px] font-bold text-white outline-none"
+                >
+                  {[1, 2, 3].map((t) => (
+                    <option key={t} value={t}>
+                      Term {t}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Select Week"
+                  value={selectedWeek}
+                  onChange={(e) => setSelectedWeek(Number(e.target.value))}
+                  className="rounded-lg border border-white/15 bg-[#0D1627] px-2 py-1 text-[11px] font-bold text-white outline-none"
+                >
+                  {Array.from({ length: 12 }, (_, idx) => idx + 1).map((w) => (
+                    <option key={w} value={w}>
+                      Week {w}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {weeklyLoading ? (
+              <p className="text-[11px] text-slate-400">Syncing weekly lesson notes...</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                {weeklyLessons.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      const nextTopic = item.weeklyTopic || item.title;
+                      setActiveSubject(item.subjectName);
+                      setTopicInput(nextTopic);
+                      setActiveTopicQuery(nextTopic);
+                      setActivePdfSliceUrl(item.pdfSliceUrl);
+                    }}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                      activeTopicQuery.toLowerCase() === (item.weeklyTopic || item.title).toLowerCase()
+                        ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                        : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                    }`}
+                  >
+                    {item.subjectName}: {item.weeklyTopic}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -1090,7 +1296,6 @@ export default function EdinaVirtualClassroom({
                           <button
                             type="button"
                             onClick={() => {
-                              setShowPickHint(false);
                               setPickedOptional((prev) => ({ ...prev, [stop.id]: !prev[stop.id] }));
                             }}
                             aria-label={`Toggle ${stop.title}`}
@@ -1107,23 +1312,6 @@ export default function EdinaVirtualClassroom({
                     );
                   })}
                 </div>
-
-                {showPickHint && (
-                  <div className="rounded-2xl bg-[#0F172A] text-white p-3.5 shadow-xl space-y-2 border border-slate-700">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold">Pick all steps for maximum Skill Points (+{maxSessionSp} SP)!</p>
-                      <div className="flex gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setShowPickHint(false)}
-                          className="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-extrabold text-white cursor-pointer"
-                        >
-                          Pick all
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
 
                 <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 flex items-center justify-between">
                   <div>
@@ -1176,6 +1364,14 @@ export default function EdinaVirtualClassroom({
   const currentSlide = lesson.slides[slideIdx] || lesson.slides[0];
   const currentVideo = videos[activeVideoIdx] || videos[0] || null;
   const activePodcastTurn = lesson.podcastTurns[podcastTurnIdx] || lesson.podcastTurns[0];
+  const resolvedPdfSliceUrl =
+    activePdfSliceUrl ||
+    weeklyLessons.find(
+      (item) =>
+        item.subjectName.toLowerCase() === activeSubject.toLowerCase() ||
+        item.weeklyTopic.toLowerCase().includes(lesson.cleanConcept.toLowerCase())
+    )?.pdfSliceUrl ||
+    null;
 
   return (
     <div
@@ -1607,7 +1803,14 @@ export default function EdinaVirtualClassroom({
                     {currentVideo?.title || `${lesson.cleanConcept} Video Lesson`}
                   </h2>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-rose-500/20 border border-rose-400/40 px-2.5 py-0.5 text-[10px] font-black text-rose-200">
+                    {videoQuizLoading
+                      ? 'Preparing questions from video...'
+                      : videoQuizTranscriptUsed
+                      ? 'Video Quiz Ready (From Video)'
+                      : 'Video Check Questions Ready'}
+                  </span>
                   <button
                     type="button"
                     onClick={() => void fetchTopicVideos(lesson.cleanConcept, activeSubject)}
@@ -1617,11 +1820,7 @@ export default function EdinaVirtualClassroom({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setCompletedStops((p) => ({ ...p, video: true }));
-                      void awardSp(40);
-                      jumpToStop('reading');
-                    }}
+                    onClick={() => openVideoQuizModal()}
                     className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-1.5 text-xs font-black text-white cursor-pointer"
                   >
                     SKIP VIDEO →
@@ -1682,17 +1881,16 @@ export default function EdinaVirtualClassroom({
                 </div>
               )}
 
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[11px] font-semibold text-slate-300">
+                  Watch attentively — questions on what you just watched are waiting next.
+                </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCompletedStops((p) => ({ ...p, video: true }));
-                    void awardSp(50);
-                    jumpToStop('reading');
-                  }}
+                  onClick={openVideoQuizModal}
                   className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-black text-white cursor-pointer"
                 >
-                  Finish Video &amp; Open Reading Notebook (+50 SP) →
+                  Answer Video Quiz (+50 SP) →
                 </button>
               </div>
             </div>
@@ -1848,7 +2046,19 @@ export default function EdinaVirtualClassroom({
                     </div>
                   ))}
 
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                    {resolvedPdfSliceUrl ? (
+                      <a
+                        href={resolvedPdfSliceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-xl border border-blue-600 bg-blue-50 hover:bg-blue-100 px-4 py-2 text-xs font-black text-blue-800"
+                      >
+                        Official Weekly PDF Lesson Note ↗
+                      </a>
+                    ) : (
+                      <span />
+                    )}
                     <button
                       type="button"
                       onClick={openReadingQuizModal}
@@ -2371,6 +2581,61 @@ export default function EdinaVirtualClassroom({
               placeholder="e.g., Explain the term verb, Fractions, Photosynthesis..."
               className="w-full rounded-xl border-2 border-dark px-3.5 py-2.5 text-xs font-bold text-dark outline-none focus:border-blue-600"
             />
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-black uppercase tracking-wider text-blue-700">
+                  Weekly Lesson Notes ({gradeLevel})
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    aria-label="Modal Term"
+                    value={selectedTerm}
+                    onChange={(e) => setSelectedTerm(Number(e.target.value))}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-dark outline-none"
+                  >
+                    {[1, 2, 3].map((t) => (
+                      <option key={t} value={t}>
+                        Term {t}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Modal Week"
+                    value={selectedWeek}
+                    onChange={(e) => setSelectedWeek(Number(e.target.value))}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-dark outline-none"
+                  >
+                    {Array.from({ length: 12 }, (_, idx) => idx + 1).map((w) => (
+                      <option key={w} value={w}>
+                        Week {w}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {weeklyLoading ? (
+                <p className="text-[11px] font-semibold text-slate-500">Loading weekly lessons...</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                  {weeklyLessons.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        void handleSwitchTopic(
+                          item.weeklyTopic || item.title,
+                          item.subjectName,
+                          item.pdfSliceUrl
+                        )
+                      }
+                      className="rounded-full border border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-400 px-2.5 py-1 text-[11px] font-bold text-dark cursor-pointer"
+                    >
+                      {item.subjectName}: {item.weeklyTopic}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {[
                 'Explain the term noun',

@@ -929,38 +929,117 @@ export function enrichLessonWithStudioModules(
     ],
   };
 
-  const defaultPodcast: PodcastTurn[] = base.podcastTurns ?? [
-    {
-      speaker: 'edina',
-      name: 'Tutor Edina',
-      text: `Welcome to the Edvoura Audio Studio! Today I am here with Eddy to unpack ${base.topic} in plain, memorable language.`,
-    },
-    {
-      speaker: 'eddy',
-      name: 'Eddy',
-      text: `Glad to be in the studio, Edina! Students often hear about ${base.cleanConcept} in class, so let us start simply — how do you picture it in real life?`,
-    },
-    {
-      speaker: 'edina',
-      name: 'Tutor Edina',
-      text: `${base.slides[0]?.corePoint || base.introCards[2] || ''}`,
-    },
-    {
-      speaker: 'eddy',
-      name: 'Eddy',
-      text: `Oh, that makes a huge difference! What is a quick real-world example students should keep in their pocket for exams?`,
-    },
-    {
-      speaker: 'edina',
-      name: 'Tutor Edina',
-      text: `${base.slides[0]?.workedExample || base.slides[1]?.workedExample || ''} And remember this habit: ${base.roundUp.takeaways[0] || ''}`,
-    },
-    {
-      speaker: 'eddy',
-      name: 'Eddy',
-      text: `Clean, simple, and easy to remember! Thanks Tutor Edina — now try the practical challenge or test yourself on the 10-question final quiz.`,
-    },
-  ];
+  const defaultPodcast: PodcastTurn[] =
+    base.podcastTurns && base.podcastTurns.length >= 6
+      ? base.podcastTurns
+      : isNoun
+      ? [
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Welcome back into the Edvoura Audio Studio! Eddy, we just covered Nouns on the whiteboard—and I can tell from your grin you have a tricky challenge waiting for me!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Haha, you caught me, Tutor Edina! Okay, hear me out: you said verbs are action words and nouns are naming words. Then what happens in the sentence "Swimming builds strong lungs"? Isn't swimming an action, so how is it a noun here?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Ooh, what a brilliant, brain-tasking question, Eddy! In "Swimming builds strong lungs," we are not watching someone splash right now—we are NAMING the whole activity itself! When an -ing word acts as the name of an activity, grammarians call it a gerund, and it behaves completely like a noun!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Wait—mind blown! Let me try another trap then: in "school bus," "school" is a place, so it's a noun, right? Why is it sitting in front of "bus" like an adjective?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Love that! Words change jobs depending on what they are doing inside a sentence! When "school" stands before "bus," it describes WHICH kind of bus—so it acts as a noun modifier, while "bus" carries the main naming job. Always test a word by its job in that exact sentence!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Aha! One last rapid-fire puzzle: what about "silence" or "music"—you can hear music, or not hear silence, yet can you touch them? Are they concrete or abstract?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Listen closely: any noun you perceive with your five senses—like sound waves of music—counts as concrete, whereas ideas like honesty or wisdom you only grasp in your mind are abstract nouns!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `That connects EVERYTHING cleanly! Listeners, get ready—our 10-question mastery challenge is right ahead!`,
+          },
+        ]
+      : isFraction
+      ? [
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Studio mics are live! Eddy and I are diving deeper into Fractions—and Eddy has a brain-teaser ready.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Okay Tutor Edina, puzzle time! If Chidinma eats half a tiny cupcake and Tobi eats half of a giant birthday cake, both ate one half. So why aren't their portions equal?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Brilliant question, Eddy! A fraction only equals another fraction in size when BOTH come from the EXACT SAME whole! Half of a giant cake is much bigger than half of a biscuit, even though the ratio "1 out of 2 equal parts" is identical.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Aha! And why do textbooks insist we NEVER add the bottom numbers directly—like why isn't 1/2 plus 1/4 equal to 2/6?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Think about money or slices, Eddy: if someone added halves and quarters straight across to get 2/6, two-sixths is actually SMALLER than the half you started with! Matching bottom numbers ensures all slices are the exact same size before counting them.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `That makes total sense! You can't shrink your food by adding more food—matching slice sizes keeps arithmetic honest!`,
+          },
+        ]
+      : [
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Welcome into the Edvoura Studio with Eddy! Let us push beyond the textbook definitions of ${base.topic} and test our thinking on tricky real-world questions.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Yes! So Tutor Edina, here is the brain-tasking question students miss most on ${base.cleanConcept}: ${base.slides[0]?.corePoint || ''}—Wait, what happens when a real-life test flips that around or hides it inside an unfamiliar example?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Great challenge, Eddy! Whenever a question disguises ${base.cleanConcept}, pause and ask two detective questions: What is the underlying rule at work, and how can I test it on a tiny everyday picture like this: ${base.slides[0]?.workedExample || base.practicalLab.sampleAnswer}`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Ooh, that detective test is huge! Let me ask one tougher follow-up: why do some learners mix up ${base.cleanConcept} with neighbouring topics?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Usually because they memorize labels without checking cause and effect! Look at this habit: ${base.roundUp.takeaways[0] || ''}. And check one concrete boundary example every time: ${base.slides[1]?.workedExample || base.roundUp.takeaways[1] || ''}`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Now THAT feels like a real conversation! Ready to crush all 10 mastery questions next!`,
+          },
+        ];
 
   // Build 10 capstone mastery questions combining concept recognition, real-life examples, reading, and transfer
   const nounCapstone: SlideQuizQuestion[] = isNoun
