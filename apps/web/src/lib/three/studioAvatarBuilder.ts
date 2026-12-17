@@ -248,33 +248,6 @@ function drawSpeechNameTag(opts: {
   return { sprite, tex, mat };
 }
 
-function createBackSilhouetteTexture(shirtColor: string, hairColor: string): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 330;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, 256, 330);
-
-  // Clean hoodie/shirt back silhouette
-  ctx.fillStyle = shirtColor || '#1D4ED8';
-  ctx.beginPath();
-  ctx.moveTo(32, 330);
-  ctx.quadraticCurveTo(36, 198, 128, 192);
-  ctx.quadraticCurveTo(220, 198, 224, 330);
-  ctx.closePath();
-  ctx.fill();
-
-  // Back of head / hair crown silhouette
-  ctx.fillStyle = hairColor || '#1E293B';
-  ctx.beginPath();
-  ctx.ellipse(128, 118, 56, 66, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 export interface StudioAvatarInstance {
   group: THREE.Group;
   cutoutMesh: THREE.Mesh;
@@ -286,9 +259,8 @@ export interface StudioAvatarInstance {
  * Creates a live, Z-buffered photorealistic studio character cutout seated behind a desk
  * or standing beside the front podium, complete with floating speech-bubble name tag.
  *
- * Pass `fixedFacingRotationY` when a student faces a fixed classroom board (-Z = Math.PI)
- * so rear camera views naturally show a matching back-of-head & shirt silhouette instead
- * of looking backward away from the board!
+ * Pass `fixedFacingRotationY` when a character should stay oriented toward a classroom
+ * board or front lectern instead of billboarding dynamically on every camera move.
  */
 export function createStudioAvatarCharacter(opts: {
   name: string;
@@ -339,7 +311,7 @@ export function createStudioAvatarCharacter(opts: {
     map: cutoutTex,
     transparent: true,
     alphaTest: 0.08,
-    side: useFixedFacing ? THREE.FrontSide : THREE.DoubleSide,
+    side: THREE.DoubleSide,
   });
   const cutoutMesh = new THREE.Mesh(cutoutGeo, cutoutMat);
   cutoutMesh.position.set(0, 0.59 * s, 0);
@@ -347,23 +319,6 @@ export function createStudioAvatarCharacter(opts: {
     cutoutMesh.rotation.y = opts.fixedFacingRotationY!;
   }
   group.add(cutoutMesh);
-
-  let backMesh: THREE.Mesh | null = null;
-  let backTex: THREE.CanvasTexture | null = null;
-  let backMat: THREE.MeshBasicMaterial | null = null;
-  if (useFixedFacing) {
-    backTex = createBackSilhouetteTexture(opts.shirtColor || '#2563EB', opts.hairColor || '#1E293B');
-    backMat = new THREE.MeshBasicMaterial({
-      map: backTex,
-      transparent: true,
-      alphaTest: 0.08,
-      side: THREE.FrontSide,
-    });
-    backMesh = new THREE.Mesh(cutoutGeo, backMat);
-    backMesh.position.set(0, 0.59 * s, 0);
-    backMesh.rotation.y = opts.fixedFacingRotationY! + Math.PI;
-    group.add(backMesh);
-  }
 
   const badge = drawSpeechNameTag({
     name: safeName,
@@ -386,8 +341,6 @@ export function createStudioAvatarCharacter(opts: {
     cutoutGeo.dispose();
     cutoutMat.dispose();
     cutoutTex.dispose();
-    backMat?.dispose();
-    backTex?.dispose();
     badge.tex.dispose();
     badge.mat.dispose();
   };

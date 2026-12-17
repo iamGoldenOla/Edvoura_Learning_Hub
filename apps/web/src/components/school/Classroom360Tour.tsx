@@ -588,9 +588,9 @@ export default function Classroom360Tour({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#dfe8e4');
 
-    // Camera stands elevated behind back aisle with full unobstructed view of classroom, avatars, board & bookshelves
-    const camera = new THREE.PerspectiveCamera(width < 768 ? 68 : 58, width / height, 0.1, 80);
-    camera.position.set(1.35, 2.48, 5.45);
+    // Camera stands at the front-right stage gallery so BOTH the Smart Board + Tutor Edina AND all seated real student faces facing the board (-Z) are clearly framed simultaneously!
+    const camera = new THREE.PerspectiveCamera(width < 768 ? 72 : 64, width / height, 0.1, 80);
+    camera.position.set(5.15, 2.42, -3.85);
 
     // Bright cheerful daylight ceiling & window lighting (zero dark shadows)
     const hemi = new THREE.HemisphereLight(0xfffdf8, 0xc4a484, 1.55);
@@ -810,17 +810,17 @@ export default function Classroom360Tour({
       const av = previewStudents[idx % previewStudents.length];
       if (!av) return;
       const cleanFirst = av.label.split(' ')[0] || 'Scholar';
+      // Students sit facing the front Smart Board (-Z), angled slightly inward toward center stage so faces read crisply from front-right camera
+      const boardFacingYaw = Math.PI + (sx < 0 ? -0.22 : sx > 0 ? 0.34 : 0.18);
       const studentCutout = createStudioAvatarCharacter({
         name: cleanFirst,
         sublabel: 'SAMPLE CLASSMATE',
         portraitSrc: av.src,
         accentColor: '#60A5FA',
-        shirtColor: av.shirtColor,
-        hairColor: av.hairColor,
         scale: 1.06,
-        fixedFacingRotationY: Math.PI,
+        fixedFacingRotationY: boardFacingYaw,
       });
-      studentCutout.group.position.set(sx, 0.36, sz + 0.42);
+      studentCutout.group.position.set(sx, 0.36, sz + 0.44);
       scene.add(studentCutout.group);
       disposables.push(studentCutout);
       animatedAvatars.push({ instance: studentCutout, baseY: 0.36, phase: idx * 0.9 });
@@ -835,7 +835,7 @@ export default function Classroom360Tour({
       isTutor: true,
       scale: 1.32,
     });
-    tutorCutout.group.position.set(-1.75, 0.14, -4.25);
+    tutorCutout.group.position.set(-2.05, 0.14, -4.25);
     scene.add(tutorCutout.group);
     disposables.push(tutorCutout);
     animatedAvatars.push({ instance: tutorCutout, baseY: 0.14, phase: 0.2 });
@@ -873,10 +873,10 @@ export default function Classroom360Tour({
     makeBox(3.55, 0.12, 0.14, track(new THREE.MeshStandardMaterial({ color: '#f5c518' })), 0, 2.82, 6.76);
 
     // 360° Smooth Look-Around Interaction + Raycasted Classroom Hotspots
-    let targetYaw = -0.18;
-    let targetPitch = -0.16;
-    let curYaw = -0.18;
-    let curPitch = -0.16;
+    let targetYaw = -1.68;
+    let targetPitch = -0.14;
+    let curYaw = -1.68;
+    let curPitch = -0.14;
     let dragging = false;
     let userPausedPan = false;
     let downX = 0;
@@ -958,9 +958,9 @@ export default function Classroom360Tour({
     const animate = () => {
       if (disposed) return;
       const dt = Math.min(clock.getDelta(), 0.08);
-      // Gentle scenic classroom sweep across front board, students, and bookshelves (never turns into blank wall)
+      // Gentle scenic classroom sweep across Smart Board, Tutor Edina, and forward-facing seated classmates
       if (!dragging && !userPausedPan) {
-        targetYaw = -0.18 + Math.sin(clock.elapsedTime * 0.22) * 0.22;
+        targetYaw = -1.68 + Math.sin(clock.elapsedTime * 0.2) * 0.16;
       }
       const damp = 1 - Math.exp(-10 * dt);
       curYaw += (targetYaw - curYaw) * damp;
@@ -1222,7 +1222,7 @@ export default function Classroom360Tour({
               onClick={() => {
                 setActiveHotspot('meet');
                 setLessonActive((v) => !v);
-                lookYawSetterRef.current?.(0, -0.02);
+                lookYawSetterRef.current?.(-1.25, -0.04);
               }}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 lessonActive || activeHotspot === 'meet'
@@ -1237,7 +1237,7 @@ export default function Classroom360Tour({
               type="button"
               onClick={() => {
                 setActiveHotspot('vr_games');
-                lookYawSetterRef.current?.(0.58, -0.04);
+                lookYawSetterRef.current?.(-0.96, -0.04);
               }}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeHotspot === 'vr_games'
@@ -1252,7 +1252,7 @@ export default function Classroom360Tour({
               type="button"
               onClick={() => {
                 setActiveHotspot('library');
-                lookYawSetterRef.current?.(-1.25, -0.05);
+                lookYawSetterRef.current?.(-1.94, -0.06);
               }}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeHotspot === 'library'
@@ -1267,7 +1267,7 @@ export default function Classroom360Tour({
               type="button"
               onClick={() => {
                 setActiveHotspot('desk');
-                lookYawSetterRef.current?.(-0.32, -0.08);
+                lookYawSetterRef.current?.(-1.52, -0.04);
               }}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeHotspot === 'desk'
