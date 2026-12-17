@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAppViewer } from '@/lib/app-context';
+import { extractJsonPayload, generateDirectTextWithFallback } from '@/lib/ai/orchestrator';
+import {
+  buildCuratedVirtualLesson,
+  extractCleanConceptTerm,
+  lookupQuickConceptSummary,
+  type EdinaVirtualLesson,
+  type LearningStyleId,
+} from '@/lib/edina/virtualLessonEngine';
 
 export type LessonNoteDraft = {
   topic: string;
@@ -108,7 +116,7 @@ function analyzePhonicsWord(rawInput: string): PhonicsBreakdown {
   };
 }
 
-function buildMasterEducatorReply(params: {
+async function buildMasterEducatorReply(params: {
   question: string;
   subject: string;
   gradeLevel: string;
@@ -118,7 +126,6 @@ function buildMasterEducatorReply(params: {
   const qLower = q.toLowerCase();
   const isAdult =
     params.learnerTrack === 'adult_literacy' || params.learnerTrack === 'adult_continuing';
-  const isExam = params.learnerTrack === 'exam_pod';
 
   if (
     isAdult ||
@@ -143,51 +150,159 @@ function buildMasterEducatorReply(params: {
     return { answer, spokenSummary: p.spokenGuide, phonics: p };
   }
 
-  if (/fraction|decimal|percent|ratio/i.test(qLower)) {
-    const answer = isExam
-      ? `Good question — let us master fractions, ratios, and percentages at exam speed.\n\n1. Convert key benchmarks mentally fast: 1/2 = 50%, 1/4 = 25%, 1/5 = 20%, and 1/8 = 12.5%.\n2. Never add denominators directly — find a common denominator and scale numerators first.\n3. Watch for percentage traps: always ask whether the question wants the increase or the new total.\n\nQuick Check: If a textbook rises from ₦800 to ₦1,000, what is the percentage increase?`
-      : `Let us walk through this together! Imagine slicing a fresh loaf of bread into equal pieces:\n\n1. The Bottom Number (Denominator) tells us how many equal slices make one whole loaf.\n2. The Top Number (Numerator) tells us how many slices we actually pick up.\n3. Golden Rule: Only add or compare slices when the slice sizes match.\n\nLet us check together: If you share 2 out of 8 equal slices, what fraction of the loaf is left?`;
-    return {
-      answer,
-      spokenSummary: isExam
-        ? 'Good question. Let us master fractions and percentages for exams. First, memorize fast conversions like one half is fifty percent and one quarter is twenty five percent. Second, never add denominators directly. Always match bottom numbers first. Quick check: if a book rises from 800 naira to 1000 naira, what is the percentage increase?'
-        : 'Let us walk through fractions together. Picture slicing a fresh loaf of bread into equal pieces. The bottom number tells you how many equal slices make one whole loaf. The top number tells you how many slices you pick up. Remember, always make sure the bottom numbers match before adding slices. Now try this check: if you share 2 out of 8 equal slices, how much is left?',
-    };
-  }
+  const cleanTerm = extractCleanConceptTerm(q);
+  let lesson = buildCuratedVirtualLesson({
+    question: q,
+    subject: params.subject,
+    gradeLevel: params.gradeLevel,
+  });
 
-  if (/photosynthesis|osmosis|cell|force|energy|atom|biology|chemistry|physics|science/i.test(qLower)) {
-    const answer = `Let us explore "${q}" just as we do in our classroom lab:\n\n1. The Big Idea: Every scientific process follows clear cause and effect — raw materials go in, energy drives a change, and something useful comes out.\n2. Everyday Picture: Think of a plant leaf or living cell as a tiny well-organized workshop running quietly every second.\n3. Exam Habit: State the clear definition first, name the conditions needed, then give one concrete real-life example.\n\nQuick Check: In one simple sentence, what goes in and what comes out during ${q}?`;
-    return {
-      answer,
-      spokenSummary: `Let us explore ${q} together like we are in our science room. Focus on three clear parts. First, what goes in at the start. Second, what energy or change happens inside. Third, one concrete everyday example you can see in real life. Can you tell me in one simple sentence what changes during ${q}?`,
-    };
+  if (lesson.directAnswer.includes('Start any explanation') || lesson.directAnswer.includes('State the exact meaning simply')) {
+    const wikiSummary = await lookupQuickConceptSummary(cleanTerm);
+    if (wikiSummary) {
+      lesson = buildCuratedVirtualLesson({
+        question: q,
+        subject: params.subject,
+        gradeLevel: params.gradeLevel,
+        wikiExtract: wikiSummary,
+      });
+    }
   }
-
-  if (/essay|paragraph|grammar|comprehension|letter|writing|noun|verb|sentence/i.test(qLower)) {
-    const answer = `Here is how confident writers build strong sentences and paragraphs:\n\n1. Keep One Clear Thought Per Sentence: Say who does what before adding extra detail.\n2. Paragraph Builder: State your Point, back it with one concrete Example, then Explain why it matters.\n3. Always Read Aloud: Hearing your own sentence catches missing full stops or repeated words right away.\n\nTry This Now: Write one clear opening sentence for "${q}" and I will review it with you!`;
-    return {
-      answer,
-      spokenSummary:
-        'Great writing starts with one clear idea per sentence. First, state who is doing what clearly. Next, build every paragraph with a main point, a concrete example, and a short explanation. Finally, read your sentence aloud to catch missing punctuation. Write one opening sentence now and let us polish it together.',
-    };
-  }
-
-  const answer = [
-    `Let us break "${q}" down calmly together (${params.gradeLevel} · ${params.subject}):`,
-    ``,
-    `1. Start From What You Know: Every big topic connects directly to an everyday idea you already understand.`,
-    `2. Picture a Staircase: You never jump from step 1 to step 4 — write one clean line of reasoning at a time.`,
-    `3. Verify Your Final Step: Ask yourself, "Does my final answer make practical sense?"`,
-    ``,
-    isExam
-      ? `Exam Habit: Cross out impossible multiple-choice options early and double-check units before submitting.`
-      : `Quick Check: What is the very first step you would take to solve or explain "${q}"?`,
-  ].join('\n');
 
   return {
-    answer,
-    spokenSummary: `Let us break down ${q} in ${params.subject} together. First, connect it to something familiar you already know. Second, work one small clear step at a time without rushing. Third, check whether your answer makes everyday sense. What would your very first step be?`,
+    answer: lesson.directAnswer,
+    spokenSummary: lesson.directSpoken,
+    lesson,
   };
+}
+
+async function buildStructuredVirtualLesson(params: {
+  question: string;
+  subject: string;
+  gradeLevel: string;
+  learnerTrack: string;
+  learningStyle: LearningStyleId;
+}): Promise<EdinaVirtualLesson> {
+  const cleanTerm = extractCleanConceptTerm(params.question);
+  const styleDesc =
+    params.learningStyle === 'theorist'
+      ? 'Theorist (wants the why, clear rules, and underlying concept first before examples)'
+      : params.learningStyle === 'builder'
+      ? 'Builder (wants hands-on building blocks, fast concrete examples, and practical application)'
+      : 'Practitioner (wants crisp repeatable patterns, drills, and test-ready habits)';
+
+  const audienceNote =
+    params.learnerTrack === 'adult_literacy'
+      ? 'Learner is an adult building foundational reading/literacy skills. Keep tone deeply respectful, dignity-first, clear, short sentences, with spoken phonics or everyday examples.'
+      : params.learnerTrack === 'exam_pod'
+      ? 'Learner is preparing for high-stakes exams (WAEC/JAMB/IGCSE/TOEFL). Include crisp definitions, common traps, and exam-ready practice.'
+      : `Learner level: ${params.gradeLevel}. Keep analogies vivid, age-appropriate, concrete, and crystal clear.`;
+
+  const aiAttempt = await generateDirectTextWithFallback({
+    systemPrompt: `You are Tutor Edina, a warm, brilliant classroom teacher with 100+ years of teaching mastery. Teach the EXACT concept requested ("${cleanTerm}" from question "${params.question}") cleanly and fluently as a structured 7-step virtual classroom session. NEVER substitute unrelated generic writing advice. Return ONLY valid JSON (no markdown fence) matching this exact shape:
+{
+  "topic": "Short Lesson Title",
+  "introCards": ["Sentence/card 1 greeting & naming the topic", "Sentence/card 2 matching ${styleDesc}", "Sentence/card 3 core real-life definition of ${cleanTerm}", "Sentence/card 4 what we will practise today"],
+  "slides": [
+    { "title": "1. Core Concept", "corePoint": "Clear definition", "bullets": ["Point 1", "Point 2", "Point 3"], "workedExample": "Concrete example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" },
+    { "title": "2. Types / Rules & Contrast", "corePoint": "Key rule", "bullets": ["Rule A", "Rule B"], "workedExample": "Worked example", "spokenScript": "Fluent natural teacher voice script (2-3 sentences)" }
+  ],
+  "visualBreakdown": [
+    { "category": "Key Building Blocks", "items": [{ "label": "Part 1", "detail": "Short meaning", "example": "Clear example" }, { "label": "Part 2", "detail": "Short meaning", "example": "Clear example" }] }
+  ],
+  "shortRead": {
+    "title": "Short Concept Reading",
+    "passage": ["Paragraph 1 (2 sentences)", "Paragraph 2 (2 sentences)"],
+    "checkQuestion": "Clear multiple choice question specifically testing ${cleanTerm}",
+    "options": ["Correct option", "Plausible distractor A", "Plausible distractor B"],
+    "correctIndex": 0,
+    "explanation": "Warm explanation of why option 0 is right"
+  },
+  "practicalLab": {
+    "title": "Hands-On Practice",
+    "instruction": "Clear short task asking the student to apply ${cleanTerm}",
+    "hint": "Helpful hint",
+    "starterPrompt": "Write your answer below:",
+    "sampleAnswer": "Strong sample student answer",
+    "expectedKeywords": []
+  },
+  "roundUp": {
+    "takeaways": ["Takeaway 1", "Takeaway 2", "Takeaway 3"],
+    "closingSpoken": "Warm encouraging spoken wrap-up (2 sentences)"
+  }
+}`,
+    userPrompt: `Teach this topic in Virtual Classroom: "${params.question}"\nSubject: ${params.subject}\nLearning Style: ${styleDesc}\n${audienceNote}`,
+    temperature: 0.35,
+  }).catch(() => ({ success: false as const, text: '' }));
+
+  let fallback = buildCuratedVirtualLesson({
+    question: params.question,
+    subject: params.subject,
+    gradeLevel: params.gradeLevel,
+    style: params.learningStyle,
+  });
+
+  if (
+    aiAttempt.success &&
+    aiAttempt.text &&
+    typeof aiAttempt.text === 'string'
+  ) {
+    try {
+      const parsed = extractJsonPayload(aiAttempt.text) as Partial<EdinaVirtualLesson>;
+      if (
+        parsed &&
+        typeof parsed.topic === 'string' &&
+        Array.isArray(parsed.introCards) &&
+        parsed.introCards.length >= 2 &&
+        Array.isArray(parsed.slides) &&
+        parsed.slides.length >= 1
+      ) {
+        return {
+          ...fallback,
+          ...parsed,
+          cleanConcept: cleanTerm,
+          subject: params.subject,
+          gradeLevel: params.gradeLevel,
+          spokenWelcome: parsed.introCards.join(' '),
+          visualBreakdown:
+            Array.isArray(parsed.visualBreakdown) && parsed.visualBreakdown.length > 0
+              ? parsed.visualBreakdown
+              : fallback.visualBreakdown,
+          shortRead:
+            parsed.shortRead && Array.isArray(parsed.shortRead.options) && parsed.shortRead.options.length >= 2
+              ? parsed.shortRead
+              : fallback.shortRead,
+          practicalLab:
+            parsed.practicalLab && parsed.practicalLab.instruction
+              ? parsed.practicalLab
+              : fallback.practicalLab,
+          roundUp:
+            parsed.roundUp && Array.isArray(parsed.roundUp.takeaways) && parsed.roundUp.takeaways.length > 0
+              ? parsed.roundUp
+              : fallback.roundUp,
+          directAnswer: `${parsed.topic}\n\n${parsed.slides[0]?.corePoint || parsed.introCards.join(' ')}`,
+          directSpoken: parsed.introCards.join(' '),
+        };
+      }
+    } catch {
+      // Fall cleanly through to curated / Wikipedia-backed lesson
+    }
+  }
+
+  if (fallback.directAnswer.includes('Start any explanation')) {
+    const wikiSummary = await lookupQuickConceptSummary(cleanTerm);
+    if (wikiSummary) {
+      fallback = buildCuratedVirtualLesson({
+        question: params.question,
+        subject: params.subject,
+        gradeLevel: params.gradeLevel,
+        style: params.learningStyle,
+        wikiExtract: wikiSummary,
+      });
+    }
+  }
+
+  return fallback;
 }
 
 function buildLessonNoteFallback(params: {
@@ -223,11 +338,12 @@ export async function POST(req: NextRequest) {
   }
 
   const body = (await req.json().catch(() => ({}))) as {
-    action?: 'teach' | 'lesson_note' | 'phonics';
+    action?: 'teach' | 'lesson_note' | 'phonics' | 'virtual_classroom';
     question?: string;
     subject?: string;
     gradeLevel?: string;
     learnerTrack?: string;
+    learningStyle?: LearningStyleId;
     className?: string;
     topic?: string;
     duration?: string;
@@ -238,6 +354,10 @@ export async function POST(req: NextRequest) {
   const gradeLevel =
     (body.gradeLevel || viewer.currentUser.learnerProfile?.gradeLevelName || 'Grade 5').trim();
   const learnerTrack = (body.learnerTrack || 'k12_ward').trim();
+  const learningStyle: LearningStyleId =
+    body.learningStyle === 'theorist' || body.learningStyle === 'practitioner'
+      ? body.learningStyle
+      : 'builder';
 
   // 1. Structured Phonics Breakdown
   if (action === 'phonics') {
@@ -248,7 +368,20 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // 2. Tutor Lesson Note Authoring
+  // 2. Virtual Classroom Full 7-Step Concept Session
+  if (action === 'virtual_classroom') {
+    const question = (body.topic || body.question || 'What is a Noun?').trim();
+    const lesson = await buildStructuredVirtualLesson({
+      question,
+      subject,
+      gradeLevel,
+      learnerTrack,
+      learningStyle,
+    });
+    return NextResponse.json({ lesson });
+  }
+
+  // 3. Tutor Lesson Note Authoring
   if (action === 'lesson_note') {
     const topic = (body.topic || body.question || '').trim();
     const className = (body.className || gradeLevel).trim();
@@ -258,47 +391,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please enter a lesson topic first.' }, { status: 400 });
     }
 
-    const openAiKey = process.env.OPENAI_API_KEY;
-    if (openAiKey) {
+    const aiNoteAttempt = await generateDirectTextWithFallback({
+      systemPrompt:
+        'You are Tutor Edina, a master educator with over 100 years of classroom experience across all subjects and ages. Write clear, practical, warm, jargon-free lesson plans. Return strict JSON ONLY with keys: topic, duration, objective, priorKnowledge, keyVocabulary, resources, differentiation, formativeAssessment, homework, safeguarding, reflection.',
+      userPrompt: `Class: ${className}\nSubject: ${subject}\nTopic: ${topic}\nDuration: ${duration}\nCreate a complete ready-to-teach lesson plan with real examples and pupil support tips.`,
+      temperature: 0.4,
+    }).catch(() => ({ success: false as const, text: '' }));
+
+    if (aiNoteAttempt.success && aiNoteAttempt.text) {
       try {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${openAiKey}`,
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            response_format: { type: 'json_object' },
-            temperature: 0.4,
-            messages: [
-              {
-                role: 'system',
-                content:
-                  'You are Tutor Edina, a master educator with over 100 years of classroom experience across all subjects and ages. Write clear, practical, warm, jargon-free lesson plans. Return strict JSON with keys: topic, duration, objective, priorKnowledge, keyVocabulary, resources, differentiation, formativeAssessment, homework, safeguarding, reflection.',
-              },
-              {
-                role: 'user',
-                content: `Class: ${className}\nSubject: ${subject}\nTopic: ${topic}\nDuration: ${duration}\nCreate a complete ready-to-teach lesson plan with real examples and pupil support tips.`,
-              },
-            ],
-          }),
+        const parsed = extractJsonPayload(aiNoteAttempt.text) as Partial<LessonNoteDraft>;
+        const fallback = buildLessonNoteFallback({ className, topic, subject, duration });
+        return NextResponse.json({
+          lessonNote: { ...fallback, ...parsed },
         });
-        if (res.ok) {
-          const json = (await res.json()) as {
-            choices?: Array<{ message?: { content?: string } }>;
-          };
-          const content = json.choices?.[0]?.message?.content;
-          if (content) {
-            const parsed = JSON.parse(content) as Partial<LessonNoteDraft>;
-            const fallback = buildLessonNoteFallback({ className, topic, subject, duration });
-            return NextResponse.json({
-              lessonNote: { ...fallback, ...parsed },
-            });
-          }
-        }
       } catch {
-        // Continue cleanly to structured local generator
+        // Continue to fallback generator below
       }
     }
 
@@ -307,7 +415,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // 3. Teaching Any Concept on Any Subject (Python FastAPI -> OpenAI Master Prompt -> Rich Engine)
+  // 4. Teaching Any Concept on Any Subject (Python FastAPI -> OpenRouter/OpenAI/Gemini -> Curated & Wiki Concept Engine)
   const question = (body.question || '').trim();
   if (!question) {
     return NextResponse.json({ error: 'Please ask a question or topic.' }, { status: 400 });
@@ -336,59 +444,30 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const openAiKey = process.env.OPENAI_API_KEY;
-  if (openAiKey) {
-    try {
-      const audienceNote =
-        learnerTrack === 'adult_literacy'
-          ? 'Teaching an adult learning foundational reading & writing: be warm, dignified, never childish. Break words down step-by-step from 2-letter sounds to 3-letter words to full syllables.'
-          : learnerTrack === 'adult_continuing'
-          ? 'Teaching an adult learner: clear, respectful, real-world reading & communication examples.'
-          : learnerTrack === 'exam_pod'
-          ? 'Coaching a student for WAEC/JAMB/IGCSE/SAT/TOEFL: highlight examiner traps, high-speed strategy, and a realistic practice check.'
-          : `Teaching a ${gradeLevel} student: warm, crystal-clear everyday analogies, worked steps, and one friendly question at the end.`;
+  const audienceNote =
+    learnerTrack === 'adult_literacy'
+      ? 'Teaching an adult learning foundational reading & writing: be warm, dignified, never childish. Break words down step-by-step from 2-letter sounds to 3-letter words to full syllables.'
+      : learnerTrack === 'adult_continuing'
+      ? 'Teaching an adult learner: clear, respectful, real-world reading & communication examples.'
+      : learnerTrack === 'exam_pod'
+      ? 'Coaching a student for WAEC/JAMB/IGCSE/SAT/TOEFL: highlight examiner traps, high-speed strategy, and a realistic practice check.'
+      : `Teaching a ${gradeLevel} student: warm, crystal-clear everyday analogies, worked steps, and one friendly question at the end.`;
 
-      const aiRes = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${openAiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          temperature: 0.45,
-          messages: [
-            {
-              role: 'system',
-              content: `You are Tutor Edina, an extraordinarily wise, warm, patient master teacher with over 100 years of classroom experience across Mathematics, English, Phonics, Sciences, and Global Exams. Teach aloud as a fluent, natural human educator speaking live in class — warm tone, crisp logical transitions, clear everyday analogies, zero robotic jargon, never mention AI, prompts, models, or APIs. ${audienceNote} Format clearly for reading AND natural listening, ending with 1 encouraging check question.`,
-            },
-            {
-              role: 'user',
-              content: `Subject: ${subject}\nQuestion/Topic: ${question}`,
-            },
-          ],
-        }),
-      });
-      if (aiRes.ok) {
-        const json = (await aiRes.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const answer = json.choices?.[0]?.message?.content?.trim();
-        if (answer) {
-          // Keep complete fluent sentences without cutting off mid-word
-          const cleanSpoken = answer
-            .replace(/[*#_`]/g, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-          return NextResponse.json({ answer, spokenSummary: cleanSpoken });
-        }
-      }
-    } catch {
-      // Seamless continuation to built-in teacher engine
-    }
+  const directAiAttempt = await generateDirectTextWithFallback({
+    systemPrompt: `You are Tutor Edina, an extraordinarily wise, warm, patient master teacher with over 100 years of classroom experience across Mathematics, English, Phonics, Sciences, and Global Exams. Answer the EXACT concept or question asked clearly, accurately, and thoroughly with real definitions and concrete examples (NEVER give generic writing-craft advice when asked to define or explain a specific term like noun, verb, photosynthesis, etc.). Speak aloud as a fluent human teacher — warm tone, crisp transitions, zero robotic jargon, never mention AI, prompts, models, or APIs. ${audienceNote} End with 1 encouraging quick check question.`,
+    userPrompt: `Subject: ${subject}\nQuestion/Topic: ${question}`,
+    temperature: 0.4,
+  }).catch(() => ({ success: false as const, text: '' }));
+
+  if (directAiAttempt.success && directAiAttempt.text) {
+    const cleanSpoken = directAiAttempt.text
+      .replace(/[*#_`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return NextResponse.json({ answer: directAiAttempt.text, spokenSummary: cleanSpoken });
   }
 
   return NextResponse.json(
-    buildMasterEducatorReply({ question, subject, gradeLevel, learnerTrack })
+    await buildMasterEducatorReply({ question, subject, gradeLevel, learnerTrack })
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { BookOpen, MessageCircle, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ArrowRight, BookOpen, MessageCircle, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
 import { TUTOR_EDINA_AVATAR } from '@/lib/avatars';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
 import type { LearnerBand } from '@/components/dashboards/BandContext';
@@ -28,6 +29,8 @@ export default function TutorEdinaFloatingCompanion({
   viewerName,
   gradeLabel,
 }: TutorEdinaFloatingCompanionProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState('General Studies');
   const [question, setQuestion] = useState('');
@@ -39,66 +42,83 @@ export default function TutorEdinaFloatingCompanion({
   const quickPrompts = useMemo(() => {
     if (learnerTrack === 'adult_literacy' || learnerTrack === 'adult_continuing') {
       return [
-        { label: 'Sound out "market"', q: 'Break down the word market', subj: 'Reading & Phonics' },
-        { label: '2 & 3 letter words', q: 'Show me how 2 letter sounds form 3 letter words like cat and sun', subj: 'Phonics' },
-        { label: 'Write a polite message', q: 'Help me write a clear polite work or shop message', subj: 'Writing' },
+        { label: 'Explain the term Noun', q: 'Explain the term noun', subj: 'English & Reading' },
+        { label: 'Sound out "market"', q: 'Break down the word market', subj: 'Phonics & Word Formation' },
+        { label: '2 & 3 letter words', q: 'Show me how 2 letter sounds form 3 letter words like cat and sun', subj: 'Phonics & Word Formation' },
       ];
     }
     if (learnerTrack === 'exam_pod') {
       return [
-        { label: 'WAEC & JAMB Traps', q: 'Fractions and percentages exam traps', subj: 'Mathematics' },
-        { label: 'Essay Structure', q: 'How to structure a top-mark WAEC or IGCSE essay', subj: 'English' },
-        { label: 'Osmosis & Cells', q: 'Explain Osmosis clearly for Biology exam', subj: 'Biology' },
+        { label: 'Explain the term Noun', q: 'Explain the term noun', subj: 'English & Reading' },
+        { label: 'Fractions & Percentages', q: 'Fractions and percentages exam strategy', subj: 'Mathematics' },
+        { label: 'Osmosis & Cells', q: 'Explain Osmosis clearly', subj: 'Sciences' },
       ];
     }
     if (role === 'tutor') {
       return [
         { label: 'Teach Fractions Visually', q: 'Best classroom analogy to teach fractions cleanly', subj: 'Mathematics' },
-        { label: 'Phonics Blending Steps', q: 'How to guide learners from 2 letter sounds to 3 letter words', subj: 'Literacy' },
-        { label: 'Common Science Misconceptions', q: 'What mistakes do pupils make in photosynthesis?', subj: 'Science' },
+        { label: 'Phonics Blending Steps', q: 'How to guide learners from 2 letter sounds to 3 letter words', subj: 'Phonics & Word Formation' },
+        { label: 'Explain Noun Types', q: 'Explain the term noun cleanly', subj: 'English & Reading' },
       ];
     }
     if (role === 'parent') {
       return [
-        { label: 'Support Homework Calmly', q: 'How can I guide my child during reading and math homework?', subj: 'Parent Guide' },
-        { label: 'Build Reading Fluency', q: 'Daily 10 minute habits to improve reading fluency', subj: 'English' },
+        { label: 'Support Homework Calmly', q: 'How can I guide my child during reading and math homework?', subj: 'General Studies' },
+        { label: 'Explain the term Noun', q: 'Explain the term noun', subj: 'English & Reading' },
       ];
     }
     if (band === '1-3') {
       return [
-        { label: '🍕 Explain Fractions', q: 'Explain fractions using pizza slices', subj: 'Mathematics' },
-        { label: '🌿 How Plants Eat', q: 'Explain photosynthesis simply for Grade 2', subj: 'Science' },
-        { label: '📖 Sound Out Words', q: 'Break down the word family using phonics', subj: 'Reading' },
+        { label: '📘 What is a Noun?', q: 'Explain the term noun', subj: 'English & Reading' },
+        { label: '🍕 Explain Fractions', q: 'Explain fractions using equal slices', subj: 'Mathematics' },
+        { label: '🌿 Photosynthesis', q: 'Explain photosynthesis', subj: 'Sciences' },
       ];
     }
     return [
-      { label: 'Fractions & Ratios', q: 'Explain fractions and ratios step by step', subj: 'Mathematics' },
-      { label: 'Strong Paragraphs', q: 'How to write a clear topic sentence and paragraph', subj: 'English' },
-      { label: 'Osmosis & Cells', q: 'Explain osmosis clearly with everyday examples', subj: 'Science' },
+      { label: 'Explain the term Noun', q: 'Explain the term noun', subj: 'English & Reading' },
+      { label: 'Fractions & Ratios', q: 'Explain fractions step by step', subj: 'Mathematics' },
+      { label: 'Osmosis & Cells', q: 'Explain osmosis clearly', subj: 'Sciences' },
     ];
   }, [band, learnerTrack, role]);
 
   const welcomeMessage = useMemo(() => {
     if (learnerTrack === 'adult_literacy' || learnerTrack === 'adult_continuing') {
-      return `Hello ${firstName}! I am Tutor Edina. Tap any button below or type any word you want to read, spell, or break down from 2-letter and 3-letter sounds.`;
+      return `Hello ${firstName}! Ask me any word, spelling, or topic below and we will step straight into your Virtual Classroom together.`;
     }
     if (role === 'tutor') {
-      return `Hello ${firstName}! I am Tutor Edina. Ask for teaching analogies, remediation tips, worked examples, or use "Draft with Tutor Edina" inside Lesson Notes.`;
+      return `Hello ${firstName}! I am Tutor Edina. Ask for teaching analogies, concept breakdowns, or worked classroom examples.`;
     }
     if (role === 'parent') {
       return `Hello ${firstName}! I am Tutor Edina. Ask how to support your child's reading, math concepts, or study routine at home.`;
     }
-    return `Hello ${firstName}! I am Tutor Edina. Ask me to explain any topic across Math, English, Science, or Reading step by step!`;
+    return `Hello ${firstName}! Ask me any concept (for example: "Explain the term noun") or pick a topic below — I will take you straight into the Virtual Classroom to teach you live!`;
   }, [firstName, learnerTrack, role]);
 
   const [messages, setMessages] = useState<CompanionMessage[]>([
     { id: 'edina-welcome', sender: 'edina', text: welcomeMessage, spoken: welcomeMessage },
   ]);
 
+  const routeStudentToVirtualClassroom = (topicText: string, subjText: string) => {
+    stopGuidanceAudio();
+    setSpeakingId(null);
+    setOpen(false);
+    const params = new URLSearchParams({
+      topic: topicText.trim() || 'Explain the term noun',
+      subject: subjText || 'General Studies',
+    });
+    router.push(`/dash/student/virtual-class?${params.toString()}`);
+  };
+
   const askEdina = async (customText?: string, customSubject?: string) => {
     const promptText = (customText ?? question).trim();
     const activeSubject = customSubject ?? subject;
     if (!promptText || loading) return;
+
+    if (role === 'student') {
+      if (!customText) setQuestion('');
+      routeStudentToVirtualClassroom(promptText, activeSubject);
+      return;
+    }
 
     if (!customText) setQuestion('');
     setMessages((prev) => [
@@ -133,18 +153,14 @@ export default function TutorEdinaFloatingCompanion({
         ...prev.slice(-14),
         { id: msgId, sender: 'edina', text: answer, spoken },
       ]);
-
-      if (learnerTrack === 'adult_literacy') {
-        setSpeakingId(msgId);
-        speakGuidanceText(spoken, {
-          rate: 0.9,
-          onDone: () => setSpeakingId((curr) => (curr === msgId ? null : curr)),
-        });
-      }
     } finally {
       setLoading(false);
     }
   };
+
+  if (pathname?.startsWith('/dash/student/virtual-class')) {
+    return null;
+  }
 
   return (
     <>
@@ -163,10 +179,10 @@ export default function TutorEdinaFloatingCompanion({
           />
           <span className="text-left">
             <span className="block text-[11px] font-black text-dark leading-tight">
-              Ask Tutor Edina
+              {role === 'student' ? 'Learn with Tutor Edina' : 'Ask Tutor Edina'}
             </span>
             <span className="block text-[9px] font-bold text-emerald-700 leading-tight">
-              ● Live Teaching Guide
+              ● {role === 'student' ? 'Enter Virtual Class' : 'Live Teaching Guide'}
             </span>
           </span>
           <MessageCircle className="w-4 h-4 text-blue-700 ml-0.5" />
@@ -292,6 +308,23 @@ export default function TutorEdinaFloatingCompanion({
             ))}
           </div>
 
+          {role === 'student' && (
+            <div className="px-3 pt-2 bg-white border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() =>
+                  routeStudentToVirtualClassroom(
+                    question.trim() || 'Explain the term noun',
+                    subject
+                  )
+                }
+                className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-[11px] py-2 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                Enter Tutor Edina&apos;s Virtual Classroom <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Input Bar */}
           <form
             onSubmit={(e) => {
@@ -303,7 +336,11 @@ export default function TutorEdinaFloatingCompanion({
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask any topic or type a word to break down..."
+              placeholder={
+                role === 'student'
+                  ? 'Ask any concept to learn live with Edina...'
+                  : 'Ask any topic or type a word to break down...'
+              }
               className="flex-1 rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
             />
             <button
@@ -311,7 +348,7 @@ export default function TutorEdinaFloatingCompanion({
               disabled={loading || !question.trim()}
               className="px-3.5 py-2 rounded-xl border-2 border-dark bg-yellow hover:bg-yellow/90 text-dark font-black text-xs flex items-center gap-1 disabled:opacity-50 cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5" /> Ask
+              <Send className="w-3.5 h-3.5" /> {role === 'student' ? 'Go' : 'Ask'}
             </button>
           </form>
         </section>

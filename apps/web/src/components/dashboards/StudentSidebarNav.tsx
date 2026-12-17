@@ -109,6 +109,7 @@ const KNOWN_STUDENT_ROUTES = new Set([
   '/dash/student/tracker',
   '/dash/student/tutor',
   '/dash/student/tutor-chat',
+  '/dash/student/virtual-class',
   '/dash/student/spelling-bee',
   '/dash/student/videos',
   '/dash/profile',
@@ -120,6 +121,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Explorer Core',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
+        { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/homework', icon: ClipboardList, label: 'Homework' },
         { href: '/dash/student/correction-pod', icon: Users, label: 'Correction Pod' },
@@ -150,6 +152,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Learn & Classes',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
+        { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Assignments' },
@@ -183,6 +186,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Academic & Exams',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
+        { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Assignments' },
@@ -266,6 +270,7 @@ const TRACK_NAV_OVERRIDES: Record<string, NavSection[]> = {
       title: 'Reading & Writing',
       items: [
         { href: '/dash/student', icon: Layout, label: 'My Workspace', exact: true },
+        { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/literacy', icon: Volume2, label: 'Phonics & Letters' },
         { href: '/dash/student/library', icon: Library, label: 'Reading Practice' },
         { href: '/dash/student/assignments', icon: NotebookPen, label: 'Writing & Uploads' },
@@ -295,6 +300,7 @@ const TRACK_NAV_OVERRIDES: Record<string, NavSection[]> = {
       title: 'Exam Prep Core',
       items: [
         { href: '/dash/student', icon: Target, label: 'Exam Command Center', exact: true },
+        { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/exam-prep', icon: GraduationCap, label: 'Timed CBT Mocks' },
         { href: '/dash/student/past-questions', icon: ScrollText, label: 'Past Questions' },
         { href: '/dash/student/assignments', icon: ClipboardList, label: 'Mock Submissions' },

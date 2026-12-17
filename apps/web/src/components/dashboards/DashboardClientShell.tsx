@@ -158,6 +158,7 @@ export default function DashboardClientShell({
     const byRole: Record<'student' | 'parent' | 'tutor' | 'admin', Array<{ label: string; href: string }>> = {
       student: [
         { label: 'Overview Home', href: '/dash/student' },
+        { label: 'Edina Virtual Classroom', href: '/dash/student/virtual-class' },
         { label: 'Live Classroom', href: '/dash/student/live' },
         { label: 'Flashcards', href: '/dash/student/flashcards' },
         { label: 'Word Atlas (LexiCore)', href: '/dash/student/vocabulary' },
