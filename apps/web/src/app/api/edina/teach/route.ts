@@ -3,6 +3,7 @@ import { getAppViewer } from '@/lib/app-context';
 import { extractJsonPayload, generateDirectTextWithFallback } from '@/lib/ai/orchestrator';
 import {
   buildCuratedVirtualLesson,
+  enrichLessonWithStudioModules,
   extractCleanConceptTerm,
   lookupQuickConceptSummary,
   type EdinaVirtualLesson,
@@ -257,7 +258,7 @@ async function buildStructuredVirtualLesson(params: {
         Array.isArray(parsed.slides) &&
         parsed.slides.length >= 1
       ) {
-        return {
+        return enrichLessonWithStudioModules({
           ...fallback,
           ...parsed,
           cleanConcept: cleanTerm,
@@ -282,7 +283,7 @@ async function buildStructuredVirtualLesson(params: {
               : fallback.roundUp,
           directAnswer: `${parsed.topic}\n\n${parsed.slides[0]?.corePoint || parsed.introCards.join(' ')}`,
           directSpoken: parsed.introCards.join(' '),
-        };
+        });
       }
     } catch {
       // Fall cleanly through to curated / Wikipedia-backed lesson

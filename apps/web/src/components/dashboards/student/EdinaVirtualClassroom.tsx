@@ -1,24 +1,23 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   Brain,
+  Captions,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
-  FlaskConical,
   Flame,
   Hammer,
   Hand,
   HelpCircle,
-  Layers,
+  ImageIcon,
   LogOut,
   Maximize2,
   MessageCircle,
@@ -26,14 +25,19 @@ import {
   MicOff,
   Minimize2,
   NotebookPen,
+  Pause,
   Play,
+  Podcast,
+  RotateCcw,
   Send,
+  SkipBack,
+  SkipForward,
   Smile,
   Sparkles,
-  Square,
   Target,
   Trophy,
   Users,
+  Video,
   Volume2,
   VolumeX,
   X,
@@ -47,19 +51,26 @@ import {
   buildCuratedVirtualLesson,
   type EdinaVirtualLesson,
   type LearningStyleId,
+  type SlideQuizQuestion,
 } from '@/lib/edina/virtualLessonEngine';
+import {
+  generateConceptIllustrationSvg,
+  svgToDataUrl,
+} from '@/lib/edina/conceptImageGenerator';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
 import { useSpeechInput } from '@/lib/voice/useSpeechInput';
+import { ClassroomQuizModal } from '@/components/dashboards/student/ClassroomQuizModal';
 
 type ScreenGate = 'style_pick' | 'style_confirm' | 'session_plan' | 'classroom';
 
 type ClassroomStopId =
   | 'welcome'
   | 'walkthrough'
-  | 'visual'
+  | 'video'
   | 'reading'
   | 'practical'
-  | 'roundup'
+  | 'podcast'
+  | 'final_quiz'
   | 'qa';
 
 type ClassroomStopSpec = {
@@ -71,57 +82,72 @@ type ClassroomStopSpec = {
   alwaysOn?: boolean;
 };
 
+type ClassroomVideoItem = {
+  videoId: string;
+  title: string;
+  channel: string;
+  durationLabel: string;
+};
+
 const ALL_STOPS: ClassroomStopSpec[] = [
   {
     id: 'welcome',
     code: '01 Intro',
-    title: 'Welcome',
+    title: 'Introduction',
     minutes: 2,
-    summary: 'Tutor Edina greets you and explains what today’s concept means.',
+    summary: 'Tutor Edina greets you and speaks the opening hook aloud automatically.',
     alwaysOn: true,
   },
   {
     id: 'walkthrough',
     code: '02 Slides',
-    title: 'The Walkthrough',
+    title: 'Whiteboard Slides',
     minutes: 5,
-    summary: 'Step-by-step whiteboard slides with crystal-clear worked examples.',
+    summary: 'Auto-playing illustrated whiteboard slides + 5-question comprehension quiz.',
   },
   {
-    id: 'visual',
-    code: '03 Visuals',
-    title: 'Watch It Happen',
-    minutes: 4,
-    summary: 'Break the concept into visual building blocks you can tap to hear.',
+    id: 'video',
+    code: '03 Video',
+    title: 'Video Lesson',
+    minutes: 5,
+    summary: 'Related YouTube lesson selected directly for today’s topic + check.',
   },
   {
     id: 'reading',
     code: '04 Read',
-    title: 'A Short Read',
-    minutes: 3,
-    summary: 'Focused reading summary followed by an instant mastery check.',
+    title: 'Reading Notebook',
+    minutes: 6,
+    summary: 'Lined study notebook with custom timer & auto-generated reading questions.',
   },
   {
     id: 'practical',
     code: '05 Practical',
-    title: 'The Lab',
+    title: 'The Practical',
     minutes: 5,
-    summary: 'Apply the concept yourself and let Tutor Edina review your answer.',
+    summary: 'Hands-on practice task with voice mic reply and Tutor Edina review.',
   },
   {
-    id: 'roundup',
-    code: '06 Round-Up',
-    title: 'The Round-Up',
-    minutes: 2,
-    summary: 'Closing spoken summary locking in the big takeaways.',
+    id: 'podcast',
+    code: '06 Podcast',
+    title: 'Edina & Eddy Podcast',
+    minutes: 4,
+    summary: 'Studio conversation between Tutor Edina and Eddy unpacking the concept.',
+    alwaysOn: true,
+  },
+  {
+    id: 'final_quiz',
+    code: '07 Mastery Quiz',
+    title: '10-Question Final Quiz',
+    minutes: 6,
+    summary: '10 auto-graded capstone questions to claim up to +250 SP!',
     alwaysOn: true,
   },
   {
     id: 'qa',
-    code: '07 Q&A',
+    code: '08 Ask Anything',
     title: 'Ask Anything',
     minutes: 3,
-    summary: 'Ask Tutor Edina any follow-up question right inside the classroom.',
+    summary: 'Ask Tutor Edina follow-up questions by typing or speaking.',
     alwaysOn: true,
   },
 ];
@@ -180,6 +206,8 @@ const LEARNING_STYLES: Array<{
   },
 ];
 
+const EDDY_AVATAR_SRC = '/images/avatars/avatar-mentor-tech.jpg';
+
 function RatingBars({ value, barColor }: { value: number; barColor: string }) {
   return (
     <div className="flex gap-1.5">
@@ -225,10 +253,11 @@ export default function EdinaVirtualClassroom({
   const [pickedOptional, setPickedOptional] = useState<Record<ClassroomStopId, boolean>>({
     welcome: true,
     walkthrough: true,
-    visual: true,
+    video: true,
     reading: true,
     practical: true,
-    roundup: true,
+    podcast: true,
+    final_quiz: true,
     qa: true,
   });
   const [showPickHint, setShowPickHint] = useState(true);
@@ -245,22 +274,65 @@ export default function EdinaVirtualClassroom({
 
   const [activeStop, setActiveStop] = useState<ClassroomStopId>('welcome');
   const [completedStops, setCompletedStops] = useState<Record<string, boolean>>({});
+
+  // Auto-playing Intro & Whiteboard Slides state
   const [introCardIdx, setIntroCardIdx] = useState(0);
   const [slideIdx, setSlideIdx] = useState(0);
-  const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(null);
-  const [quizClaimed, setQuizClaimed] = useState(false);
+  const [whiteboardComplete, setWhiteboardComplete] = useState(false);
+  const [autoPlayOn, setAutoPlayOn] = useState(true);
+  const [playbackSpeed, setPlaybackSpeed] = useState<1 | 1.25 | 1.5>(1);
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [liveCaption, setLiveCaption] = useState('');
+  const [slideImageUrl, setSlideImageUrl] = useState<string>(() =>
+    svgToDataUrl(
+      generateConceptIllustrationSvg({
+        topic: cleanInitialTopic,
+        concept: cleanInitialTopic,
+      })
+    )
+  );
+  const autoAdvanceTokenRef = useRef(0);
 
+  // Quiz modal state (shared across Slide Quiz, Video Check, Reading Quiz, and 10-Q Final Quiz)
+  const [quizModalConfig, setQuizModalConfig] = useState<{
+    open: boolean;
+    title: string;
+    subtitle: string;
+    questions: SlideQuizQuestion[];
+    continueLabel: string;
+    spPerCorrect: number;
+    nextStop: ClassroomStopId | null;
+    markStop: ClassroomStopId;
+  } | null>(null);
+
+  // Video Lesson state
+  const [videos, setVideos] = useState<ClassroomVideoItem[]>([]);
+  const [videosLoading, setVideosLoading] = useState(false);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+
+  // Reading Notebook & Timer state
+  const [readingTimerModalOpen, setReadingTimerModalOpen] = useState(true);
+  const [readingSecondsLeft, setReadingSecondsLeft] = useState(300);
+  const [readingTimerRunning, setReadingTimerRunning] = useState(false);
+  const [customReadMinutes, setCustomReadMinutes] = useState('');
+
+  // Practical Lab state
   const [practicalText, setPracticalText] = useState('');
   const [practicalFeedback, setPracticalFeedback] = useState<string | null>(null);
 
+  // Podcast Studio (Tutor Edina + Eddy) state
+  const [podcastPlaying, setPodcastPlaying] = useState(false);
+  const [podcastTurnIdx, setPodcastTurnIdx] = useState(0);
+  const podcastTokenRef = useRef(0);
+
+  // Ask Anything Q&A state
   const [followUpInput, setFollowUpInput] = useState('');
   const [followUpBusy, setFollowUpBusy] = useState(false);
   const [qaHistory, setQaHistory] = useState<Array<{ id: string; role: 'edina' | 'student'; text: string }>>([]);
 
+  // Shared Studio Chrome state
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
-  const [activeBoardKey, setActiveBoardKey] = useState<string | null>(null);
-  const boardRunIdRef = useRef(0);
   const [handRaised, setHandRaised] = useState(false);
   const [reactionBurst, setReactionBurst] = useState<string | null>(null);
   const [reactMenuOpen, setReactMenuOpen] = useState(false);
@@ -271,9 +343,16 @@ export default function EdinaVirtualClassroom({
   const [topicModalOpen, setTopicModalOpen] = useState(false);
 
   const [sp, setSp] = useState(initialSp);
+  const [xp, setXp] = useState(50);
   const [streak] = useState(initialStreak);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const spokenOnceRef = useRef(false);
+
+  const qaSpeech = useSpeechInput((transcript) => {
+    setFollowUpInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
+  const practicalSpeech = useSpeechInput((transcript) => {
+    setPracticalText((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
 
   const studentAvatar = studentAvatarSrc || getDefaultAvatar('student', studentName).src;
   const classmates = useMemo(
@@ -286,10 +365,10 @@ export default function EdinaVirtualClassroom({
     [pickedOptional]
   );
 
-  const optionalCount = ['walkthrough', 'visual', 'reading', 'practical'].filter(
+  const optionalCount = ['walkthrough', 'video', 'reading', 'practical'].filter(
     (id) => pickedOptional[id as ClassroomStopId]
   ).length;
-  const maxSessionSp = 150 + optionalCount * 75;
+  const maxSessionSp = 300 + optionalCount * 75;
   const totalMinutes = enabledStops.reduce((sum, s) => sum + s.minutes, 0);
 
   const activeStyleObj = useMemo(
@@ -304,6 +383,7 @@ export default function EdinaVirtualClassroom({
     return 'Good evening';
   }, []);
 
+  // Elapsed clock
   useEffect(() => {
     if (gate !== 'classroom') return;
     const timer = setInterval(() => {
@@ -312,8 +392,25 @@ export default function EdinaVirtualClassroom({
     return () => clearInterval(timer);
   }, [gate]);
 
+  // Reading countdown timer
+  useEffect(() => {
+    if (gate !== 'classroom' || activeStop !== 'reading' || !readingTimerRunning) return;
+    const timer = setInterval(() => {
+      setReadingSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setReadingTimerRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [gate, activeStop, readingTimerRunning]);
+
   useEffect(() => {
     return () => {
+      autoAdvanceTokenRef.current += 1;
+      podcastTokenRef.current += 1;
       stopGuidanceAudio();
     };
   }, []);
@@ -324,61 +421,81 @@ export default function EdinaVirtualClassroom({
     return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   };
 
-  const awardSp = async (delta: number) => {
-    setSp((curr) => curr + delta);
+  const awardSp = async (deltaSp: number, deltaXp = 40) => {
+    if (deltaSp > 0) setSp((curr) => curr + deltaSp);
+    if (deltaXp > 0) setXp((curr) => curr + deltaXp);
+    if (deltaSp <= 0) return;
     try {
       await fetch('/api/student/pods', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deltaSp: delta }),
+        body: JSON.stringify({ deltaSp }),
       });
     } catch {
-      // Non-blocking SP update
+      // Non-blocking SP sync
     }
   };
 
-  const qaSpeech = useSpeechInput((transcript) => {
-    setFollowUpInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-  });
-  const practicalSpeech = useSpeechInput((transcript) => {
-    setPracticalText((prev) => (prev ? `${prev} ${transcript}` : transcript));
-  });
+  // Generate slide illustration whenever slideIdx or lesson changes
+  const refreshSlideIllustration = useCallback(
+    async (targetLesson: EdinaVirtualLesson, idx: number) => {
+      const slide = targetLesson.slides[idx] || targetLesson.slides[0];
+      const instantLocal = svgToDataUrl(
+        generateConceptIllustrationSvg({
+          topic: targetLesson.topic,
+          concept: targetLesson.cleanConcept,
+          slideTitle: slide?.title,
+          corePoint: slide?.corePoint,
+          examples: [slide?.workedExample || '', ...(slide?.bullets || []).slice(0, 2)],
+        })
+      );
+      setSlideImageUrl(instantLocal);
 
-  const speakClassroomLine = (text: string) => {
-    boardRunIdRef.current += 1;
-    setActiveBoardKey(null);
-    if (voiceMuted || !text.trim()) return;
-    setIsSpeaking(true);
-    speakGuidanceText(text, {
-      rate: 0.94,
-      onDone: () => setIsSpeaking(false),
-    });
-  };
-
-  const teachSequenceOnBoard = (steps: Array<{ key: string; text: string }>) => {
-    if (voiceMuted || steps.length === 0) return;
-    const runId = ++boardRunIdRef.current;
-    const playIndex = (idx: number) => {
-      if (boardRunIdRef.current !== runId) return;
-      if (idx >= steps.length) {
-        setActiveBoardKey(null);
-        setIsSpeaking(false);
-        return;
+      try {
+        const res = await fetch('/api/edina/illustrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: targetLesson.topic,
+            concept: targetLesson.cleanConcept,
+            slideTitle: slide?.title,
+            corePoint: slide?.corePoint,
+            examples: [slide?.workedExample || '', ...(slide?.bullets || []).slice(0, 2)],
+          }),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { imageUrl?: string };
+          if (json.imageUrl) setSlideImageUrl(json.imageUrl);
+        }
+      } catch {
+        // Already hydrated immediately above
       }
-      const item = steps[idx];
-      setActiveBoardKey(item.key);
-      setIsSpeaking(true);
-      speakGuidanceText(item.text, {
-        rate: 0.92,
-        onDone: () => {
-          if (boardRunIdRef.current === runId) {
-            playIndex(idx + 1);
-          }
-        },
+    },
+    []
+  );
+
+  // Fetch matching YouTube concept videos
+  const fetchTopicVideos = useCallback(async (topicStr: string, subjStr: string) => {
+    setVideosLoading(true);
+    try {
+      const res = await fetch('/api/edina/videos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: topicStr, subject: subjStr }),
       });
-    };
-    playIndex(0);
-  };
+      if (res.ok) {
+        const json = (await res.json()) as { videos?: ClassroomVideoItem[] };
+        if (Array.isArray(json.videos)) {
+          setVideos(json.videos);
+          setActiveVideoIdx(0);
+        }
+      }
+    } catch {
+      // Keep clean empty state fallback link
+    } finally {
+      setVideosLoading(false);
+    }
+  }, []);
 
   const loadVirtualLesson = async (
     topicStr: string,
@@ -386,15 +503,16 @@ export default function EdinaVirtualClassroom({
     styleId: LearningStyleId
   ) => {
     setLessonLoading(true);
-    // Instant local concept preview so student never waits on blank state
-    setLesson(
-      buildCuratedVirtualLesson({
-        question: topicStr,
-        subject: subjectStr,
-        gradeLevel,
-        style: styleId,
-      })
-    );
+    const localBuilt = buildCuratedVirtualLesson({
+      question: topicStr,
+      subject: subjectStr,
+      gradeLevel,
+      style: styleId,
+    });
+    setLesson(localBuilt);
+    void refreshSlideIllustration(localBuilt, 0);
+    void fetchTopicVideos(localBuilt.cleanConcept || topicStr, subjectStr);
+
     try {
       const res = await fetch('/api/edina/teach', {
         method: 'POST',
@@ -413,6 +531,7 @@ export default function EdinaVirtualClassroom({
         const json = (await res.json()) as { lesson?: EdinaVirtualLesson };
         if (json.lesson) {
           setLesson(json.lesson);
+          void refreshSlideIllustration(json.lesson, 0);
           setNotesDraft(
             (prev) =>
               prev ||
@@ -421,10 +540,134 @@ export default function EdinaVirtualClassroom({
         }
       }
     } catch {
-      // Local concept engine already hydrated above
+      // Local concept lesson already loaded
     } finally {
       setLessonLoading(false);
     }
+  };
+
+  // Continuous auto-playing voice engine for Intro Cards & Whiteboard Slides
+  const playIntroCardAt = useCallback(
+    (idx: number, targetLesson: EdinaVirtualLesson, autoContinue: boolean, speed: number) => {
+      const token = ++autoAdvanceTokenRef.current;
+      if (idx >= targetLesson.introCards.length) {
+        // Auto-advance straight from Intro into Whiteboard Slides!
+        setCompletedStops((p) => ({ ...p, welcome: true }));
+        setActiveStop('walkthrough');
+        setSlideIdx(0);
+        setWhiteboardComplete(false);
+        return;
+      }
+
+      const line = targetLesson.introCards[idx] || '';
+      setIntroCardIdx(idx);
+      setLiveCaption(line);
+
+      if (voiceMuted || !autoContinue) {
+        setIsSpeaking(false);
+        return;
+      }
+
+      setIsSpeaking(true);
+      speakGuidanceText(line, {
+        rate: speed,
+        voiceRole: 'edina',
+        onDone: () => {
+          if (autoAdvanceTokenRef.current !== token) return;
+          setIsSpeaking(false);
+          playIntroCardAt(idx + 1, targetLesson, true, speed);
+        },
+      });
+    },
+    [voiceMuted]
+  );
+
+  const playSlideAt = useCallback(
+    (idx: number, targetLesson: EdinaVirtualLesson, autoContinue: boolean, speed: number) => {
+      const token = ++autoAdvanceTokenRef.current;
+      if (idx >= targetLesson.slides.length) {
+        setIsSpeaking(false);
+        setWhiteboardComplete(true);
+        setCompletedStops((p) => ({ ...p, walkthrough: true }));
+        setLiveCaption(`Whiteboard complete! Take the quick comprehension quiz to unlock your Video Lesson.`);
+        return;
+      }
+
+      const slide = targetLesson.slides[idx];
+      setWhiteboardComplete(false);
+      setSlideIdx(idx);
+      setLiveCaption(slide.spokenScript || slide.corePoint);
+      void refreshSlideIllustration(targetLesson, idx);
+
+      if (voiceMuted || !autoContinue) {
+        setIsSpeaking(false);
+        return;
+      }
+
+      setIsSpeaking(true);
+      speakGuidanceText(slide.spokenScript || `${slide.title}. ${slide.corePoint}`, {
+        rate: speed,
+        voiceRole: 'edina',
+        onDone: () => {
+          if (autoAdvanceTokenRef.current !== token) return;
+          setIsSpeaking(false);
+          playSlideAt(idx + 1, targetLesson, true, speed);
+        },
+      });
+    },
+    [refreshSlideIllustration, voiceMuted]
+  );
+
+  // Trigger slide auto-play whenever entering walkthrough cleanly
+  useEffect(() => {
+    if (gate !== 'classroom' || activeStop !== 'walkthrough' || whiteboardComplete) return;
+    if (autoPlayOn) {
+      playSlideAt(slideIdx, lesson, true, playbackSpeed);
+    }
+    // Only trigger on stop switch / autoplay toggle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate, activeStop]);
+
+  // Two-person Podcast Studio playback (Tutor Edina + Eddy alternating voices!)
+  const playPodcastFromTurn = useCallback(
+    (idx: number, targetLesson: EdinaVirtualLesson, speed: number) => {
+      const token = ++podcastTokenRef.current;
+      const turns = targetLesson.podcastTurns || [];
+      if (idx >= turns.length) {
+        setPodcastPlaying(false);
+        setIsSpeaking(false);
+        setCompletedStops((p) => ({ ...p, podcast: true }));
+        return;
+      }
+      const turn = turns[idx];
+      setPodcastPlaying(true);
+      setPodcastTurnIdx(idx);
+      setLiveCaption(`${turn.name}: ${turn.text}`);
+
+      if (voiceMuted) {
+        setIsSpeaking(false);
+        return;
+      }
+
+      setIsSpeaking(true);
+      speakGuidanceText(turn.text, {
+        rate: speed,
+        voiceRole: turn.speaker,
+        onDone: () => {
+          if (podcastTokenRef.current !== token) return;
+          playPodcastFromTurn(idx + 1, targetLesson, speed);
+        },
+      });
+    },
+    [voiceMuted]
+  );
+
+  const stopAllAudio = () => {
+    autoAdvanceTokenRef.current += 1;
+    podcastTokenRef.current += 1;
+    stopGuidanceAudio();
+    setIsSpeaking(false);
+    setPodcastPlaying(false);
   };
 
   const enterClassroom = () => {
@@ -432,47 +675,84 @@ export default function EdinaVirtualClassroom({
     setActiveStop('welcome');
     setIntroCardIdx(0);
     setSlideIdx(0);
-    setSelectedQuizOption(null);
-    setQuizClaimed(false);
+    setWhiteboardComplete(false);
     setCompletedStops({});
-    spokenOnceRef.current = false;
+    setAutoPlayOn(true);
     setTimeout(() => {
-      if (!spokenOnceRef.current && !voiceMuted) {
-        spokenOnceRef.current = true;
-        speakClassroomLine(lesson.spokenWelcome);
-      }
-    }, 250);
+      playIntroCardAt(0, lesson, true, playbackSpeed);
+    }, 120);
   };
 
   const jumpToStop = (stopId: ClassroomStopId) => {
+    stopAllAudio();
     setCompletedStops((prev) => ({ ...prev, [activeStop]: true }));
     setActiveStop(stopId);
-    stopGuidanceAudio();
-    setIsSpeaking(false);
 
     if (stopId === 'welcome') {
-      speakClassroomLine(lesson.introCards[introCardIdx] || lesson.spokenWelcome);
+      playIntroCardAt(0, lesson, autoPlayOn, playbackSpeed);
     } else if (stopId === 'walkthrough') {
-      const slide = lesson.slides[slideIdx] || lesson.slides[0];
-      if (slide) speakClassroomLine(slide.spokenScript);
-    } else if (stopId === 'roundup') {
-      speakClassroomLine(lesson.roundUp.closingSpoken);
+      setWhiteboardComplete(false);
+      setSlideIdx(0);
+      playSlideAt(0, lesson, autoPlayOn, playbackSpeed);
     } else if (stopId === 'reading') {
-      speakClassroomLine(lesson.shortRead.passage.join(' '));
+      setReadingTimerModalOpen(true);
+      setReadingTimerRunning(false);
+    } else if (stopId === 'podcast') {
+      playPodcastFromTurn(0, lesson, playbackSpeed);
+    } else if (stopId === 'final_quiz') {
+      setQuizModalConfig({
+        open: true,
+        title: 'Final Mastery Quiz',
+        subtitle: `${lesson.topic} · 10-QUESTION ASSESSMENT`,
+        questions: lesson.finalQuizQuestions,
+        continueLabel: 'COMPLETE LESSON & CLAIM SP →',
+        spPerCorrect: 25,
+        nextStop: 'qa',
+        markStop: 'final_quiz',
+      });
     }
   };
 
-  const goToNextStop = () => {
-    const idx = enabledStops.findIndex((s) => s.id === activeStop);
-    if (idx >= 0 && idx < enabledStops.length - 1) {
-      jumpToStop(enabledStops[idx + 1].id);
-    } else {
-      setCompletedStops((prev) => ({ ...prev, [activeStop]: true }));
-      void awardSp(50);
-      speakClassroomLine(
-        `Fantastic job ${studentName.split(' ')[0]}! You completed the full virtual lesson on ${lesson.topic} and earned bonus skill points.`
-      );
-    }
+  const openSlideQuizModal = () => {
+    stopAllAudio();
+    setQuizModalConfig({
+      open: true,
+      title: 'Slide Quiz',
+      subtitle: 'WHITEBOARD COMPREHENSION CHECK',
+      questions: lesson.slideQuizQuestions,
+      continueLabel: 'CONTINUE TO VIDEO →',
+      spPerCorrect: 25,
+      nextStop: pickedOptional.video ? 'video' : 'reading',
+      markStop: 'walkthrough',
+    });
+  };
+
+  const openReadingQuizModal = () => {
+    stopAllAudio();
+    setReadingTimerRunning(false);
+    setQuizModalConfig({
+      open: true,
+      title: 'Reading Check Quiz',
+      subtitle: `${lesson.topic} · NOTEBOOK CHECK`,
+      questions: lesson.notebook.readingQuizQuestions,
+      continueLabel: pickedOptional.practical ? 'CONTINUE TO PRACTICAL →' : 'CONTINUE TO PODCAST →',
+      spPerCorrect: 25,
+      nextStop: pickedOptional.practical ? 'practical' : 'podcast',
+      markStop: 'reading',
+    });
+  };
+
+  const handleImLost = () => {
+    stopAllAudio();
+    setAutoPlayOn(false);
+    const simpleMsg = `No worry, ${studentName.split(' ')[0]}! Think of ${lesson.cleanConcept} in one plain sentence: ${lesson.slides[slideIdx]?.corePoint || lesson.introCards[2]}. Look at this easy example: ${lesson.slides[slideIdx]?.workedExample || lesson.practicalLab.sampleAnswer}`;
+    setLiveCaption(simpleMsg);
+    setIsSpeaking(true);
+    speakGuidanceText(simpleMsg, {
+      rate: 0.94,
+      voiceRole: 'edina',
+      onDone: () => setIsSpeaking(false),
+    });
   };
 
   const submitFollowUp = async (e?: React.FormEvent) => {
@@ -500,9 +780,15 @@ export default function EdinaVirtualClassroom({
       };
       const ans =
         json.answer ||
-        `Here is the simple answer for "${q}": focus directly on how ${lesson.cleanConcept} works in real sentences or examples.`;
+        `Here is the simple answer for "${q}": focus directly on how ${lesson.cleanConcept} works in real examples.`;
       setQaHistory((prev) => [...prev, { id: `${Date.now()}-e`, role: 'edina', text: ans }]);
-      speakClassroomLine(json.spokenSummary || ans);
+      if (!voiceMuted) {
+        setIsSpeaking(true);
+        speakGuidanceText(json.spokenSummary || ans, {
+          rate: playbackSpeed,
+          onDone: () => setIsSpeaking(false),
+        });
+      }
     } finally {
       setFollowUpBusy(false);
     }
@@ -511,8 +797,7 @@ export default function EdinaVirtualClassroom({
   const handleSwitchTopic = async (newTopic: string, newSubj = activeSubject) => {
     const trimmed = newTopic.trim();
     if (!trimmed) return;
-    stopGuidanceAudio();
-    setIsSpeaking(false);
+    stopAllAudio();
     setTopicModalOpen(false);
     setActiveTopicQuery(trimmed);
     setActiveSubject(newSubj);
@@ -520,8 +805,7 @@ export default function EdinaVirtualClassroom({
     setQaHistory([]);
     setPracticalFeedback(null);
     setPracticalText('');
-    setSelectedQuizOption(null);
-    setQuizClaimed(false);
+    setWhiteboardComplete(false);
     await loadVirtualLesson(trimmed, newSubj, selectedStyle);
     setActiveStop('welcome');
     setIntroCardIdx(0);
@@ -529,7 +813,7 @@ export default function EdinaVirtualClassroom({
   };
 
   // =========================================================================
-  // SCREEN 1 (Screenshot 2): Learning Style Gate
+  // SCREEN 1: Learning Style Gate
   // =========================================================================
   if (gate === 'style_pick') {
     return (
@@ -559,7 +843,6 @@ export default function EdinaVirtualClassroom({
             </p>
           </div>
 
-          {/* Topic quick edit before entering */}
           <div className="mx-auto max-w-xl flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] p-2">
             <input
               value={topicInput}
@@ -586,7 +869,7 @@ export default function EdinaVirtualClassroom({
             </button>
             {showWhyClass && (
               <p className="mt-3 mx-auto max-w-xl rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-slate-300 leading-relaxed">
-                Instead of reading plain wall-of-text replies, Tutor Edina brings your concept onto a live whiteboard, speaks each step aloud clearly, tests your understanding, and answers follow-up questions in real time.
+                Tutor Edina teaches automatically on an illustrated whiteboard, plays a curated YouTube video lesson, opens a timed reading notebook, hosts a two-person Podcast studio with Eddy, and ends with a 10-question quiz awarding Skill Points!
               </p>
             )}
           </div>
@@ -643,13 +926,12 @@ export default function EdinaVirtualClassroom({
   }
 
   // =========================================================================
-  // SCREEN 2 (Screenshot 3): Confirm Learning Style with Tutor Edina
+  // SCREEN 2: Style Confirmation
   // =========================================================================
   if (gate === 'style_confirm') {
     return (
       <div className="min-h-[82vh] rounded-[28px] border-[3px] border-dark bg-[#090C12] text-white p-6 sm:p-10 flex flex-col items-center justify-center shadow-[8px_8px_0px_#060E1C]">
         <div className="w-full max-w-3xl space-y-6">
-          {/* Top 3 Segmented Selector */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {LEARNING_STYLES.map((style) => {
               const Icon = style.icon;
@@ -681,7 +963,6 @@ export default function EdinaVirtualClassroom({
             })}
           </div>
 
-          {/* Highlighted Edina Spotlight Card */}
           <div className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#1C170D] via-[#121620] to-[#0D111A] p-7 sm:p-9 space-y-5">
             <div className="flex items-center gap-3">
               <img
@@ -717,7 +998,6 @@ export default function EdinaVirtualClassroom({
             </div>
           </div>
 
-          {/* This is me CTA */}
           <button
             type="button"
             onClick={() => setGate('session_plan')}
@@ -731,18 +1011,16 @@ export default function EdinaVirtualClassroom({
   }
 
   // =========================================================================
-  // SCREEN 3 (Screenshots 4 & 5): Setting Up Your Session / Lesson Flow Checklist
+  // SCREEN 3: 8-Stop Session Planner
   // =========================================================================
   if (gate === 'session_plan') {
     return (
       <div className="min-h-[82vh] rounded-[28px] border-[3px] border-dark bg-[#EEF2F7] text-dark p-5 sm:p-10 flex flex-col items-center justify-center shadow-[8px_8px_0px_#060E1C]">
         <div className="w-full max-w-4xl space-y-5">
           <div className="bg-white rounded-[26px] border-[3px] border-dark shadow-[8px_8px_0px_#060E1C] overflow-hidden">
-            {/* Subtle rainbow top accent matching clean Webbo3 polish */}
             <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-yellow to-emerald-500" />
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6 sm:p-8 relative">
-              {/* Left Greeting Column */}
               <div className="md:col-span-5 flex flex-col justify-between gap-6 border-b md:border-b-0 md:border-r border-slate-200 pb-6 md:pb-0 md:pr-6">
                 <div className="space-y-4">
                   <img
@@ -758,7 +1036,7 @@ export default function EdinaVirtualClassroom({
                       {greetingTime}. <span className="text-blue-700 block">Let&apos;s get into it.</span>
                     </h2>
                     <p className="text-sm font-medium text-slate-600 mt-3 leading-relaxed">
-                      Tap a part to leave it out or put it back. Welcome, the Round-Up and Ask Anything are always on. The more you pick, the more SP you earn.
+                      Includes auto-playing whiteboard illustrations, YouTube lesson, timed reading notebook, Tutor Edina &amp; Eddy Podcast Studio, and the 10-question Mastery Quiz!
                     </p>
                   </div>
                 </div>
@@ -774,22 +1052,21 @@ export default function EdinaVirtualClassroom({
                 </div>
               </div>
 
-              {/* Right 7 Lesson Stops Checklist */}
-              <div className="md:col-span-7 space-y-3 relative">
+              <div className="md:col-span-7 space-y-2.5 relative">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-500">
                   <span className="uppercase tracking-wider font-black">
-                    TODAY&apos;S SEVEN STOPS
+                    TODAY&apos;S FULL JOURNEY ({enabledStops.length} STEPS)
                   </span>
-                  <span>About {totalMinutes} min together</span>
+                  <span>About {totalMinutes} min</span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                   {ALL_STOPS.map((stop) => {
                     const checked = stop.alwaysOn || !!pickedOptional[stop.id];
                     return (
                       <div
                         key={stop.id}
-                        className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 transition-all ${
+                        className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition-all ${
                           checked ? 'border-slate-200 bg-white' : 'border-slate-100 bg-slate-50 opacity-65'
                         }`}
                       >
@@ -831,61 +1108,28 @@ export default function EdinaVirtualClassroom({
                   })}
                 </div>
 
-                {/* Floating Webbo3-style Helper Tooltip */}
                 {showPickHint && (
-                  <div className="rounded-2xl bg-[#0F172A] text-white p-4 shadow-xl space-y-3 border border-slate-700">
-                    <div className="flex items-start gap-3">
-                      <img
-                        src={TUTOR_EDINA_AVATAR.src}
-                        alt="Tutor Edina"
-                        className="w-8 h-8 rounded-full object-cover object-top shrink-0"
-                      />
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-wider text-sky-400">
-                          TUTOR EDINA
-                        </p>
-                        <p className="text-sm font-extrabold">How do you want to learn today?</p>
-                        <p className="text-xs text-slate-300 mt-1">
-                          Keep all 7 stops for maximum Skill Points, or tap any blue checkmark to focus only on what you need.
-                        </p>
+                  <div className="rounded-2xl bg-[#0F172A] text-white p-3.5 shadow-xl space-y-2 border border-slate-700">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold">Pick all steps for maximum Skill Points (+{maxSessionSp} SP)!</p>
+                      <div className="flex gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setShowPickHint(false)}
+                          className="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-extrabold text-white cursor-pointer"
+                        >
+                          Pick all
+                        </button>
                       </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPickedOptional({
-                            welcome: true,
-                            walkthrough: true,
-                            visual: true,
-                            reading: true,
-                            practical: true,
-                            roundup: true,
-                            qa: true,
-                          });
-                          setShowPickHint(false);
-                        }}
-                        className="rounded-full bg-blue-600 hover:bg-blue-700 px-4 py-1.5 text-xs font-extrabold text-white cursor-pointer"
-                      >
-                        Pick all
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowPickHint(false)}
-                        className="rounded-full bg-white text-dark hover:bg-slate-100 px-4 py-1.5 text-xs font-extrabold cursor-pointer"
-                      >
-                        Let me choose
-                      </button>
                     </div>
                   </div>
                 )}
 
-                {/* Up to SP box */}
-                <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-3 flex items-center justify-between">
+                <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-black text-blue-700">Up to {maxSessionSp} SP</p>
+                    <p className="text-sm font-black text-blue-700">Up to +{maxSessionSp} SP</p>
                     <p className="text-xs text-slate-600 font-semibold">
-                      {optionalCount} of 4 optional parts picked, plus bonus SP as you finish.
+                      Auto-graded quizzes + practical + 10-question final check.
                     </p>
                   </div>
                   <Sparkles className="w-5 h-5 text-blue-600 shrink-0" />
@@ -893,11 +1137,10 @@ export default function EdinaVirtualClassroom({
               </div>
             </div>
 
-            {/* Ready Bar Footer */}
             <div className="px-6 sm:px-8 py-3 bg-slate-50 border-t border-slate-200 flex items-center gap-3">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="text-xs font-extrabold text-dark">
-                {lessonLoading ? 'Preparing lesson materials...' : "Everything's ready for you"}
+                {lessonLoading ? 'Preparing illustrations, videos & quiz...' : "Everything's ready for you"}
               </span>
               <div className="flex-1 h-1.5 rounded-full bg-emerald-500" />
             </div>
@@ -925,12 +1168,14 @@ export default function EdinaVirtualClassroom({
   }
 
   // =========================================================================
-  // SCREEN 4 (Screenshot 1): LIVE VIRTUAL CLASSROOM STUDIO
+  // SCREEN 4: LIVE VIRTUAL CLASSROOM STUDIO
   // =========================================================================
   const activeStopSpec = enabledStops.find((s) => s.id === activeStop) || enabledStops[0];
   const currentIntroText =
     lesson.introCards[introCardIdx] || lesson.introCards[0] || lesson.spokenWelcome;
   const currentSlide = lesson.slides[slideIdx] || lesson.slides[0];
+  const currentVideo = videos[activeVideoIdx] || videos[0] || null;
+  const activePodcastTurn = lesson.podcastTurns[podcastTurnIdx] || lesson.podcastTurns[0];
 
   return (
     <div
@@ -958,7 +1203,7 @@ export default function EdinaVirtualClassroom({
           <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs font-mono font-bold text-white">
             {formatClock(elapsedSeconds)}
           </span>
-          <span className="rounded-lg bg-blue-600/30 border border-sky-400/50 px-2.5 py-1 text-[11px] font-black uppercase text-sky-300">
+          <span className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-[11px] font-black uppercase text-emerald-300">
             {activeStopSpec?.code || '01 Intro'}
           </span>
           <button
@@ -973,7 +1218,7 @@ export default function EdinaVirtualClassroom({
             LIVE
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-xs font-bold text-slate-200">
-            <Users className="w-3.5 h-3.5 text-emerald-400" /> {classmates.length + 1} in class
+            <Users className="w-3.5 h-3.5 text-emerald-400" /> {classmates.length + 2} in class
           </span>
         </div>
       </header>
@@ -981,7 +1226,7 @@ export default function EdinaVirtualClassroom({
       {howItWorksOpen && (
         <div className="px-4 py-2.5 bg-blue-950/70 border-b border-sky-400/30 flex items-center justify-between text-xs text-sky-100">
           <span>
-            Move through the steps at the bottom or right panel: Tutor Edina explains the concept aloud, shows whiteboard slides &amp; visual breakdowns, checks comprehension, and answers your follow-up questions live.
+            Tutor Edina plays each card &amp; whiteboard illustration automatically. Complete the Slide Quiz, Video Lesson, Timed Reading Notebook, Practical Lab, Edina &amp; Eddy Studio Podcast, and finish with the 10-Question Final Quiz for maximum Skill Points!
           </span>
           <button
             type="button"
@@ -993,9 +1238,8 @@ export default function EdinaVirtualClassroom({
         </div>
       )}
 
-      {/* HOST & CLASSMATES STRIP (Screenshot 1 Top Row) */}
+      {/* HOST & CLASSMATES STRIP */}
       <div className="px-4 py-2.5 bg-[#0A111E] border-b border-white/10 flex items-center gap-2.5 overflow-x-auto">
-        {/* Tutor Edina Host Card */}
         <div
           className={`shrink-0 flex items-center gap-2.5 rounded-2xl border-2 px-3 py-2 bg-[#111D33] transition-all ${
             isSpeaking ? 'border-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.35)]' : 'border-white/15'
@@ -1009,12 +1253,24 @@ export default function EdinaVirtualClassroom({
           <div>
             <p className="text-xs font-black text-white">Edina · Host</p>
             <p className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
-              <Mic className="w-3 h-3" /> {isSpeaking ? 'Speaking now' : 'Ready'}
+              <Mic className="w-3 h-3" /> {isSpeaking ? 'Speaking' : 'Ready'}
             </p>
           </div>
         </div>
 
-        {/* You Card */}
+        {/* Eddy Co-Host / Classmate Tile */}
+        <div className="shrink-0 flex items-center gap-2 rounded-2xl border border-indigo-400/40 bg-[#121B2E] px-2.5 py-2">
+          <img
+            src={EDDY_AVATAR_SRC}
+            alt="Eddy"
+            className="w-9 h-9 rounded-xl object-cover object-top border border-indigo-400"
+          />
+          <div>
+            <p className="text-[11px] font-black text-white">Eddy</p>
+            <p className="text-[9px] font-bold text-indigo-300">Studio Co-Host</p>
+          </div>
+        </div>
+
         <div className="shrink-0 flex items-center gap-2.5 rounded-2xl border border-sky-400/40 bg-[#121B2E] px-3 py-2">
           <img
             src={studentAvatar}
@@ -1027,7 +1283,6 @@ export default function EdinaVirtualClassroom({
           </div>
         </div>
 
-        {/* Top of the class Award */}
         <div className="shrink-0 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 flex items-center gap-2 text-amber-300">
           <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
           <div className="text-[10px] font-black leading-tight">
@@ -1036,8 +1291,7 @@ export default function EdinaVirtualClassroom({
           </div>
         </div>
 
-        {/* Sample / Pod Classmates */}
-        {classmates.map((mate, idx) => (
+        {classmates.slice(0, 3).map((mate, idx) => (
           <div
             key={mate.id}
             className="shrink-0 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-2.5 py-2"
@@ -1057,673 +1311,848 @@ export default function EdinaVirtualClassroom({
 
       {/* MAIN WORKSPACE SPLIT */}
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-4 p-4 min-h-0">
-        {/* LEFT + CENTER MAIN CLASSROOM STAGE */}
-        <div className="xl:col-span-9 flex flex-col gap-3 min-w-0">
-          <div className="flex-1 rounded-3xl border-[3px] border-sky-400/60 bg-gradient-to-br from-[#F8FAFF] via-[#ECF5FF] to-[#E6F4F1] text-dark overflow-hidden flex flex-col justify-between p-4 sm:p-6 relative">
-            {reactionBurst && (
-              <div className="absolute top-4 right-6 z-20 rounded-full bg-dark text-white px-3 py-1 text-base font-black animate-bounce shadow-lg">
-                {reactionBurst}
-              </div>
-            )}
+        {/* CENTER STAGE (9 cols) */}
+        <div className="xl:col-span-9 flex flex-col gap-3 min-w-0 relative">
+          {reactionBurst && (
+            <div className="absolute top-4 right-6 z-20 rounded-full bg-dark border border-white/30 text-white px-3 py-1 text-base font-black animate-bounce shadow-lg">
+              {reactionBurst}
+            </div>
+          )}
 
-            {/* Split Content Area + Right Edina ON AIR Box */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start flex-1">
-              {/* LEFT BOARD CONTENT FOR ACTIVE STOP */}
-              <div className="lg:col-span-7 space-y-4">
-                {activeStop === 'welcome' && (
-                  <>
-                    <div>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-blue-700">
-                        <Sparkles className="w-3.5 h-3.5" /> Edvoura Live Teaching
+          {/* 01 · INTRODUCTION (Auto-Playing + Seamless transition to Slides) */}
+          {activeStop === 'welcome' && (
+            <div className="flex-1 rounded-3xl border-[3px] border-sky-400/60 bg-gradient-to-br from-[#F8FAFF] via-[#ECF5FF] to-[#E6F4F1] text-dark p-5 sm:p-7 flex flex-col justify-between gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center flex-1">
+                <div className="lg:col-span-7 space-y-4">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-blue-700">
+                    <Sparkles className="w-3.5 h-3.5" /> Auto-Playing Live Intro
+                  </span>
+                  <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-dark leading-tight">
+                    Your Teacher is <span className="text-blue-600">Speaking Now.</span>
+                  </h2>
+                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-3">
+                    <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-700">
+                      <span>● EDINA · SPEAKING</span>
+                      <span className="text-slate-400">
+                        {introCardIdx + 1} / {lesson.introCards.length}
                       </span>
-                      <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-dark mt-1 leading-tight">
-                        Tutor Edina is <span className="text-blue-600">Teaching Now.</span>
-                      </h2>
                     </div>
-
-                    <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                      <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-700">
-                        <span>● EDINA · SPEAKING</span>
-                        <span className="text-slate-400">
-                          {introCardIdx + 1} / {lesson.introCards.length}
-                        </span>
-                      </div>
-
-                      <p className="text-sm sm:text-base font-bold text-dark leading-relaxed">
-                        {currentIntroText}
-                      </p>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            disabled={introCardIdx === 0}
-                            onClick={() => {
-                              const nextIdx = Math.max(0, introCardIdx - 1);
-                              setIntroCardIdx(nextIdx);
-                              speakClassroomLine(lesson.introCards[nextIdx] || '');
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-dark disabled:opacity-40 cursor-pointer"
-                          >
-                            <ChevronLeft className="w-3.5 h-3.5" /> Prev
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (introCardIdx < lesson.introCards.length - 1) {
-                                const nextIdx = introCardIdx + 1;
-                                setIntroCardIdx(nextIdx);
-                                speakClassroomLine(lesson.introCards[nextIdx] || '');
-                              } else {
-                                goToNextStop();
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-black text-white cursor-pointer"
-                          >
-                            {introCardIdx < lesson.introCards.length - 1 ? (
-                              <>
-                                Next Point <ChevronRight className="w-3.5 h-3.5" />
-                              </>
-                            ) : (
-                              <>
-                                Open Whiteboard Slides <ArrowRight className="w-3.5 h-3.5" />
-                              </>
-                            )}
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => speakClassroomLine(currentIntroText)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 px-3 py-1.5 text-xs font-black text-emerald-900 cursor-pointer"
-                        >
-                          <Volume2 className="w-3.5 h-3.5" /> Replay Voice
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {activeStop === 'walkthrough' && currentSlide && (
-                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                        WHITEBOARD SLIDE {slideIdx + 1} OF {lesson.slides.length}
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            teachSequenceOnBoard([
-                              { key: `slide-core-${slideIdx}`, text: currentSlide.corePoint },
-                              ...currentSlide.bullets.map((b, i) => ({
-                                key: `slide-bullet-${slideIdx}-${i}`,
-                                text: `Step ${i + 1}: ${b}`,
-                              })),
-                              { key: `slide-ex-${slideIdx}`, text: currentSlide.workedExample },
-                            ])
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-amber-100 hover:bg-yellow px-2.5 py-1 text-[11px] font-black text-dark cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" /> Teach Step-by-Step on Board
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => speakClassroomLine(currentSlide.spokenScript)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-900 cursor-pointer"
-                        >
-                          <Volume2 className="w-3.5 h-3.5" /> Hear Slide
-                        </button>
-                      </div>
-                    </div>
-
-                    <h3 className="text-xl sm:text-2xl font-black text-dark">
-                      {currentSlide.title}
-                    </h3>
-                    <p
-                      className={`rounded-xl border px-4 py-3 text-sm font-extrabold text-dark transition-all ${
-                        activeBoardKey === `slide-core-${slideIdx}`
-                          ? 'bg-yellow/35 border-blue-600 ring-2 ring-blue-500/40 scale-[1.01]'
-                          : 'bg-amber-50 border-amber-300'
-                      }`}
-                    >
-                      {currentSlide.corePoint}
+                    <p className="text-sm sm:text-base font-bold text-dark leading-relaxed">
+                      {currentIntroText}
                     </p>
+                  </div>
+                </div>
 
-                    <ul className="space-y-2">
-                      {currentSlide.bullets.map((b, i) => {
-                        const isLit = activeBoardKey === `slide-bullet-${slideIdx}-${i}`;
-                        return (
-                          <li
-                            key={i}
-                            className={`flex items-start gap-2.5 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold transition-all ${
-                              isLit
-                                ? 'bg-blue-50 text-blue-950 ring-2 ring-blue-500 shadow-sm'
-                                : 'text-slate-700'
-                            }`}
-                          >
-                            <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 mt-0.5 ${
-                                isLit ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-800'
-                              }`}
-                            >
-                              {i + 1}
-                            </span>
-                            <span>{b}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    <div
-                      className={`rounded-xl border px-4 py-3 transition-all ${
-                        activeBoardKey === `slide-ex-${slideIdx}`
-                          ? 'bg-emerald-100 border-emerald-600 ring-2 ring-emerald-500/40'
-                          : 'bg-emerald-50 border-emerald-200'
-                      }`}
-                    >
-                      <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
-                        WORKED EXAMPLE
-                      </p>
-                      <p className="text-xs sm:text-sm font-bold text-dark mt-1">
-                        {currentSlide.workedExample}
+                <div className="lg:col-span-5">
+                  <div className="rounded-3xl bg-gradient-to-b from-[#0A53B3] to-[#083882] text-white p-4 sm:p-5 border-2 border-blue-400/50 shadow-xl space-y-3.5">
+                    <div className="relative rounded-2xl overflow-hidden bg-[#061838] border border-white/20 aspect-[16/10]">
+                      <img
+                        src={TUTOR_EDINA_AVATAR.src}
+                        alt="Tutor Edina"
+                        className="w-full h-full object-cover object-top"
+                      />
+                      <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-black">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> ON AIR
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <h3 className="text-base font-black">Edina — Virtual Teacher</h3>
+                      <p className="text-[10px] font-extrabold uppercase tracking-widest text-sky-200">
+                        AUTO-PLAYS INTO WHITEBOARD SLIDES
                       </p>
                     </div>
-
-                    <div className="flex justify-between pt-2">
-                      <button
-                        type="button"
-                        disabled={slideIdx === 0}
-                        onClick={() => {
-                          const next = Math.max(0, slideIdx - 1);
-                          setSlideIdx(next);
-                          speakClassroomLine(lesson.slides[next]?.spokenScript || '');
-                        }}
-                        className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold disabled:opacity-40 cursor-pointer"
-                      >
-                        Previous Slide
-                      </button>
+                    <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
-                          if (slideIdx < lesson.slides.length - 1) {
-                            const next = slideIdx + 1;
-                            setSlideIdx(next);
-                            speakClassroomLine(lesson.slides[next]?.spokenScript || '');
+                          if (isSpeaking || autoPlayOn) {
+                            stopAllAudio();
+                            setAutoPlayOn(false);
                           } else {
-                            goToNextStop();
+                            setAutoPlayOn(true);
+                            playIntroCardAt(introCardIdx, lesson, true, playbackSpeed);
                           }
                         }}
-                        className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-1.5 text-xs font-black text-white cursor-pointer"
+                        className="rounded-full bg-white text-dark px-4 py-1.5 text-xs font-black flex items-center gap-1.5 cursor-pointer"
                       >
-                        {slideIdx < lesson.slides.length - 1 ? 'Next Slide →' : 'Continue →'}
+                        {isSpeaking ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                        {isSpeaking ? 'Pause' : 'Auto-Play'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => jumpToStop('walkthrough')}
+                        className="rounded-full bg-white/15 hover:bg-white/25 px-4 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+                      >
+                        Skip intro →
                       </button>
                     </div>
                   </div>
-                )}
+                </div>
+              </div>
+            </div>
+          )}
 
-                {activeStop === 'visual' && (
-                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                        CONCEPT VISUAL BREAKDOWN — TAP ANY TILE TO HEAR
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const tileSteps = lesson.visualBreakdown.flatMap((group) =>
-                            group.items.map((item) => ({
-                              key: `tile-${group.category}-${item.label}`,
-                              text: `${item.label}. ${item.detail}. For example, ${item.example}.`,
-                            }))
-                          );
-                          teachSequenceOnBoard(tileSteps);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-amber-100 hover:bg-yellow px-2.5 py-1 text-[11px] font-black text-dark cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" /> Walk Through All Tiles
-                      </button>
-                    </div>
-                    <div className="space-y-4">
-                      {lesson.visualBreakdown.map((group) => (
-                        <div key={group.category} className="space-y-2">
-                          <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-                            {group.category}
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {group.items.map((item) => {
-                              const tileKey = `tile-${group.category}-${item.label}`;
-                              const isLit = activeBoardKey === tileKey;
-                              return (
-                                <button
-                                  key={item.label}
-                                  type="button"
-                                  onClick={() => {
-                                    boardRunIdRef.current += 1;
-                                    setActiveBoardKey(tileKey);
-                                    setIsSpeaking(true);
-                                    speakGuidanceText(
-                                      `${item.label}. ${item.detail}. For example: ${item.example}`,
-                                      {
-                                        rate: 0.94,
-                                        onDone: () => {
-                                          setActiveBoardKey((curr) => (curr === tileKey ? null : curr));
-                                          setIsSpeaking(false);
-                                        },
-                                      }
-                                    );
-                                  }}
-                                  className={`rounded-2xl border-2 p-3.5 text-left transition-all cursor-pointer ${
-                                    isLit
-                                      ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-500/40 scale-[1.02] shadow-md'
-                                      : 'border-dark/15 hover:border-blue-600 bg-slate-50 hover:bg-blue-50/60'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-sm font-black text-dark">{item.label}</span>
-                                    <Volume2 className={`w-3.5 h-3.5 ${isLit ? 'text-blue-700 animate-pulse' : 'text-blue-600'}`} />
-                                  </div>
-                                  <p className="text-[11px] font-bold text-blue-700 mt-0.5">
-                                    {item.detail}
-                                  </p>
-                                  <p className="text-xs font-semibold text-slate-700 mt-1">
-                                    e.g. {item.example}
-                                  </p>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+          {/* 02 · WHITEBOARD SLIDES (Webbo3 Screenshots 2, 3, 4 Aesthetic + Dynamic Illustrations + Auto-Play) */}
+          {activeStop === 'walkthrough' && (
+            <div className="flex-1 rounded-3xl border-[2.5px] border-emerald-500/70 bg-[#070B12] text-white p-4 sm:p-5 flex flex-col justify-between gap-4">
+              {/* Top Horizontal Numbered Slide Pills */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {lesson.slides.map((s, idx) => {
+                  const isCurr = !whiteboardComplete && slideIdx === idx;
+                  const isDone = whiteboardComplete || idx < slideIdx;
+                  return (
                     <button
+                      key={idx}
                       type="button"
-                      onClick={goToNextStop}
-                      className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white cursor-pointer"
+                      onClick={() => {
+                        setWhiteboardComplete(false);
+                        playSlideAt(idx, lesson, autoPlayOn, playbackSpeed);
+                      }}
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                        isCurr
+                          ? 'bg-blue-600 border-sky-400 text-white shadow'
+                          : isDone
+                          ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
+                          : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
+                      }`}
                     >
-                      Continue to Short Reading →
-                    </button>
-                  </div>
-                )}
-
-                {activeStop === 'reading' && (
-                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                        A SHORT READ &amp; QUICK CHECK
+                      <span className="w-4 h-4 rounded-full bg-black/40 text-[10px] font-black flex items-center justify-center">
+                        {isDone && !isCurr ? '✓' : idx + 1}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => speakClassroomLine(lesson.shortRead.passage.join(' '))}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-900 cursor-pointer"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" /> Read Aloud
-                      </button>
-                    </div>
-                    <h3 className="text-lg sm:text-xl font-black text-dark">
-                      {lesson.shortRead.title}
-                    </h3>
-                    <div className="space-y-2.5 text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-                      {lesson.shortRead.passage.map((para, idx) => (
-                        <p key={idx}>{para}</p>
-                      ))}
-                    </div>
+                      <span className="truncate max-w-[160px]">{s.title.replace(/^\d+\.\s*/, '')}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                    <div className="rounded-2xl border-2 border-blue-200 bg-blue-50/70 p-4 space-y-2.5">
-                      <p className="text-xs font-black text-dark">
-                        Quick Comprehension Check (+75 SP): {lesson.shortRead.checkQuestion}
+              {/* Center Visual Illustration Stage OR Whiteboard Complete Screen (Screenshot #4) */}
+              <div className="flex-1 flex items-center justify-center min-h-[260px]">
+                {whiteboardComplete ? (
+                  <div className="text-center space-y-5 max-w-md py-6">
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+                      <Award className="w-8 h-8" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <h2 className="text-2xl sm:text-3xl font-black text-white">
+                        Whiteboard Complete!
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-400 font-semibold">
+                        Would you like to replay the slides or take the auto-graded Slide Quiz?
                       </p>
-                      <div className="space-y-2">
-                        {lesson.shortRead.options.map((opt, idx) => {
-                          const picked = selectedQuizOption === idx;
-                          const isCorrect = idx === lesson.shortRead.correctIndex;
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => {
-                                setSelectedQuizOption(idx);
-                                if (isCorrect) {
-                                  speakClassroomLine(`Correct! ${lesson.shortRead.explanation}`);
-                                  if (!quizClaimed) {
-                                    setQuizClaimed(true);
-                                    void awardSp(75);
-                                  }
-                                } else {
-                                  speakClassroomLine(
-                                    'Not quite that one — look carefully at what each word does and try again!'
-                                  );
-                                }
-                              }}
-                              className={`w-full text-left rounded-xl border-2 px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
-                                picked
-                                  ? isCorrect
-                                    ? 'border-emerald-500 bg-emerald-100 text-emerald-950'
-                                    : 'border-rose-400 bg-rose-100 text-rose-950'
-                                  : 'border-slate-200 bg-white hover:border-blue-400 text-dark'
-                              }`}
-                            >
-                              {opt}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {selectedQuizOption !== null && (
-                        <p className="text-xs font-bold text-slate-700 pt-1">
-                          {selectedQuizOption === lesson.shortRead.correctIndex
-                            ? `✅ ${lesson.shortRead.explanation}`
-                            : 'Try another option above!'}
-                        </p>
-                      )}
                     </div>
-                  </div>
-                )}
-
-                {activeStop === 'practical' && (
-                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                      HANDS-ON PRACTICAL LAB (+75 SP)
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-black text-dark">
-                      {lesson.practicalLab.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm font-bold text-slate-700">
-                      {lesson.practicalLab.instruction}
-                    </p>
-                    <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-950">
-                      💡 Hint: {lesson.practicalLab.hint}
-                    </p>
-                    <textarea
-                      rows={3}
-                      value={practicalText}
-                      onChange={(e) => setPracticalText(e.target.value)}
-                      placeholder={lesson.practicalLab.starterPrompt}
-                      className="w-full rounded-xl border-2 border-dark/20 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-dark outline-none focus:border-blue-600"
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      {practicalSpeech.supported && (
-                        <button
-                          type="button"
-                          onClick={practicalSpeech.toggleListening}
-                          className={`inline-flex items-center gap-1.5 rounded-xl border-2 border-dark px-3.5 py-2 text-xs font-black cursor-pointer ${
-                            practicalSpeech.isListening
-                              ? 'bg-rose-500 text-white animate-pulse'
-                              : 'bg-white hover:bg-amber-50 text-dark'
-                          }`}
-                        >
-                          {practicalSpeech.isListening ? (
-                            <>
-                              <MicOff className="w-3.5 h-3.5" /> Listening...
-                            </>
-                          ) : (
-                            <>
-                              <Mic className="w-3.5 h-3.5" /> Speak Answer
-                            </>
-                          )}
-                        </button>
-                      )}
+                    <div className="flex flex-wrap items-center justify-center gap-3">
                       <button
                         type="button"
                         onClick={() => {
-                          const txt = practicalText.trim();
-                          if (txt.length < 4) {
-                            setPracticalFeedback('Write a short answer above first so Tutor Edina can check it!');
-                            return;
-                          }
-                          const msg = `Well done! Great effort applying ${lesson.cleanConcept}. Compare with Tutor Edina’s model answer: "${lesson.practicalLab.sampleAnswer}"`;
-                          setPracticalFeedback(msg);
-                          speakClassroomLine(msg);
-                          void awardSp(75);
+                          setWhiteboardComplete(false);
+                          setAutoPlayOn(true);
+                          playSlideAt(0, lesson, true, playbackSpeed);
                         }}
-                        className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-black text-white cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 px-4 py-2.5 text-xs font-extrabold text-white cursor-pointer"
                       >
-                        Check My Answer (+75 SP)
+                        <RotateCcw className="w-3.5 h-3.5" /> Replay Slides
                       </button>
                       <button
                         type="button"
-                        onClick={goToNextStop}
-                        className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-dark cursor-pointer"
+                        onClick={openSlideQuizModal}
+                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-black text-white cursor-pointer shadow-lg"
                       >
-                        Next Step →
+                        <NotebookPen className="w-3.5 h-3.5" /> Take Quiz
                       </button>
                     </div>
-                    {practicalFeedback && (
-                      <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-3 text-xs font-bold text-emerald-950">
-                        {practicalFeedback}
+                  </div>
+                ) : (
+                  <div className="w-full max-w-2xl space-y-3">
+                    <div className="rounded-2xl overflow-hidden border-2 border-white/20 bg-white shadow-2xl">
+                      <img
+                        src={slideImageUrl}
+                        alt={currentSlide?.title || lesson.topic}
+                        className="w-full h-auto max-h-[290px] object-contain mx-auto bg-white"
+                      />
+                    </div>
+                    {currentSlide && (
+                      <div className="grid sm:grid-cols-2 gap-2 text-xs">
+                        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-slate-200">
+                          <span className="font-black text-amber-300 uppercase text-[10px] block">
+                            Key Rule
+                          </span>
+                          {currentSlide.corePoint}
+                        </div>
+                        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-slate-200">
+                          <span className="font-black text-emerald-300 uppercase text-[10px] block">
+                            Worked Example
+                          </span>
+                          {currentSlide.workedExample}
+                        </div>
                       </div>
                     )}
                   </div>
                 )}
-
-                {activeStop === 'roundup' && (
-                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                        CLOSING ROUND-UP
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => speakClassroomLine(lesson.roundUp.closingSpoken)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-900 cursor-pointer"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" /> Play Recap
-                      </button>
-                    </div>
-                    <h3 className="text-xl font-black text-dark">
-                      What You Mastered Today in {lesson.topic}
-                    </h3>
-                    <ul className="space-y-2.5">
-                      {lesson.roundUp.takeaways.map((t, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-sm font-bold text-slate-700">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{t}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <button
-                      type="button"
-                      onClick={() => jumpToStop('qa')}
-                      className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white cursor-pointer"
-                    >
-                      Open Ask Anything Q&amp;A →
-                    </button>
-                  </div>
-                )}
-
-                {activeStop === 'qa' && (
-                  <div className="rounded-2xl border-2 border-dark/15 bg-white p-5 shadow-sm space-y-4">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                      ASK TUTOR EDINA ANYTHING LIVE
-                    </span>
-                    <div className="max-h-52 overflow-y-auto space-y-2.5 pr-1">
-                      {qaHistory.length === 0 ? (
-                        <p className="text-xs font-semibold text-slate-600">
-                          No question is too small! Ask a follow-up about <strong>{lesson.cleanConcept}</strong> or test yourself with a fresh example below.
-                        </p>
-                      ) : (
-                        qaHistory.map((item) => (
-                          <div
-                            key={item.id}
-                            className={`rounded-xl p-3 text-xs leading-relaxed whitespace-pre-line ${
-                              item.role === 'edina'
-                                ? 'bg-slate-100 text-dark font-semibold'
-                                : 'bg-[#0A1628] text-white font-bold ml-6'
-                            }`}
-                          >
-                            {item.text}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    <form onSubmit={submitFollowUp} className="flex flex-wrap gap-2">
-                      <input
-                        value={followUpInput}
-                        onChange={(e) => setFollowUpInput(e.target.value)}
-                        placeholder={`Ask Tutor Edina about ${lesson.cleanConcept}...`}
-                        className="flex-1 min-w-[180px] rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
-                      />
-                      {qaSpeech.supported && (
-                        <button
-                          type="button"
-                          onClick={qaSpeech.toggleListening}
-                          aria-label="Ask Tutor Edina by voice"
-                          className={`rounded-xl border-2 border-dark px-3 py-2 text-xs font-black flex items-center gap-1 cursor-pointer ${
-                            qaSpeech.isListening
-                              ? 'bg-rose-500 text-white animate-pulse'
-                              : 'bg-white hover:bg-amber-50 text-dark'
-                          }`}
-                        >
-                          {qaSpeech.isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                          {qaSpeech.isListening ? 'Listening' : 'Speak'}
-                        </button>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={followUpBusy || !followUpInput.trim()}
-                        className="rounded-xl bg-yellow border-2 border-dark px-3.5 py-2 text-xs font-black text-dark flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Send className="w-3.5 h-3.5" /> {followUpBusy ? '...' : 'Ask'}
-                      </button>
-                    </form>
-                  </div>
-                )}
               </div>
 
-              {/* RIGHT: TUTOR EDINA ON AIR VIDEO CARD (Screenshot 1) */}
-              <div className="lg:col-span-5 flex flex-col gap-3">
-                <div className="rounded-3xl bg-gradient-to-b from-[#0A53B3] to-[#083882] text-white p-4 sm:p-5 border-2 border-blue-400/50 shadow-xl space-y-4">
-                  <div className="relative rounded-2xl overflow-hidden bg-[#061838] border border-white/20 aspect-[16/10] flex items-center justify-center">
-                    <img
-                      src={TUTOR_EDINA_AVATAR.src}
-                      alt="Tutor Edina on air"
-                      className="w-full h-full object-cover object-top opacity-95"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#061838]/85 via-transparent to-[#061838]/55" />
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-black tracking-wider">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      ON AIR
-                    </div>
-                    <div className="absolute top-2.5 right-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-mono font-bold text-slate-200">
-                      {formatClock(elapsedSeconds)}
-                    </div>
-                  </div>
-
-                  <div className="text-center space-y-1">
-                    <h3 className="text-base font-black text-white">Edina — Virtual Teacher</h3>
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200">
-                      TEACHES · EXPLAINS · GUIDES
-                    </p>
-                  </div>
-
-                  {/* Animated Voice Waveform Bars */}
-                  <div className="flex items-center justify-center gap-1.5 h-6">
-                    {[12, 20, 14, 24, 16, 10].map((h, i) => (
-                      <span
-                        key={i}
-                        style={{ height: isSpeaking ? `${h}px` : '6px' }}
-                        className={`w-1 rounded-full transition-all duration-300 ${
-                          isSpeaking ? 'bg-amber-300 animate-pulse' : 'bg-white/30'
-                        }`}
+              {/* Bottom Live Captions + Media Controls Bar (matches Webbo3 Screenshot #2 & #3) */}
+              <div className="space-y-3">
+                {captionsOn && (
+                  <div className="rounded-2xl border border-white/15 bg-[#101622] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <img
+                        src={TUTOR_EDINA_AVATAR.src}
+                        alt="Tutor Edina"
+                        className="w-8 h-8 rounded-full object-cover object-top shrink-0"
                       />
-                    ))}
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                          EDINA
+                        </p>
+                        <p className="text-xs sm:text-sm font-medium text-slate-100 leading-snug">
+                          {liveCaption || currentSlide?.spokenScript || lesson.spokenWelcome}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleImLost}
+                        className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-xs font-black text-dark cursor-pointer"
+                      >
+                        I&apos;m lost
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => jumpToStop('qa')}
+                        className="rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-xs font-black text-white cursor-pointer"
+                      >
+                        Ask Edina
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextSpeed = playbackSpeed === 1 ? 1.25 : playbackSpeed === 1.25 ? 1.5 : 1;
+                          setPlaybackSpeed(nextSpeed);
+                          if (autoPlayOn && !whiteboardComplete) {
+                            playSlideAt(slideIdx, lesson, true, nextSpeed);
+                          }
+                        }}
+                        className="rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-1.5 text-xs font-black text-white cursor-pointer"
+                      >
+                        {playbackSpeed}x
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCaptionsOn((v) => !v)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-black cursor-pointer ${
+                          captionsOn ? 'bg-blue-600/30 border-sky-400 text-sky-300' : 'bg-white/10 border-white/15 text-slate-300'
+                        }`}
+                      >
+                        CC
+                      </button>
+                    </div>
                   </div>
+                )}
 
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (isSpeaking) {
-                          stopGuidanceAudio();
-                          setIsSpeaking(false);
-                        } else {
-                          const targetText =
-                            activeStop === 'walkthrough'
-                              ? currentSlide?.spokenScript || lesson.spokenWelcome
-                              : activeStop === 'roundup'
-                              ? lesson.roundUp.closingSpoken
-                              : currentIntroText;
-                          speakClassroomLine(targetText);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white text-dark hover:bg-amber-100 px-3.5 py-1.5 text-xs font-black cursor-pointer"
-                    >
-                      {isSpeaking ? (
-                        <>
-                          <Square className="w-3 h-3" /> Stop Voice
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-3 h-3 fill-current" /> Listen
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextMuted = !voiceMuted;
-                        setVoiceMuted(nextMuted);
-                        if (nextMuted) {
-                          stopGuidanceAudio();
-                          setIsSpeaking(false);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
-                    >
-                      {voiceMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={goToNextStop}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
-                    >
-                      Skip step <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                {/* Centered Play/Pause & Prev/Next Bar */}
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prev = Math.max(0, slideIdx - 1);
+                      playSlideAt(prev, lesson, autoPlayOn, playbackSpeed);
+                    }}
+                    aria-label="Previous slide"
+                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <SkipBack className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isSpeaking || autoPlayOn) {
+                        stopAllAudio();
+                        setAutoPlayOn(false);
+                      } else {
+                        setAutoPlayOn(true);
+                        playSlideAt(slideIdx, lesson, true, playbackSpeed);
+                      }
+                    }}
+                    aria-label="Play or pause slide narration"
+                    className="w-12 h-12 rounded-full bg-white hover:bg-amber-200 text-dark flex items-center justify-center shadow-lg cursor-pointer"
+                  >
+                    {isSpeaking ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSlideAt(slideIdx + 1, lesson, autoPlayOn, playbackSpeed);
+                    }}
+                    aria-label="Next slide"
+                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <SkipForward className="w-4 h-4" />
+                  </button>
                 </div>
+              </div>
+            </div>
+          )}
 
-                {/* Ask New Concept Trigger */}
+          {/* 03 · VIDEO LESSON (Dynamic YouTube Finder + Player, matches Batch 2 Screenshot #3) */}
+          {activeStop === 'video' && (
+            <div className="flex-1 rounded-3xl border-[2.5px] border-white/15 bg-[#070B12] text-white p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-rose-400">
+                    ● VIDEO LESSON · {lesson.topic}
+                  </span>
+                  <h2 className="text-base sm:text-lg font-black text-white">
+                    {currentVideo?.title || `${lesson.cleanConcept} Video Lesson`}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void fetchTopicVideos(lesson.cleanConcept, activeSubject)}
+                    className="rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
+                  >
+                    Refresh Videos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompletedStops((p) => ({ ...p, video: true }));
+                      void awardSp(40);
+                      jumpToStop('reading');
+                    }}
+                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-1.5 text-xs font-black text-white cursor-pointer"
+                  >
+                    SKIP VIDEO →
+                  </button>
+                </div>
+              </div>
+
+              {videosLoading ? (
+                <div className="flex-1 min-h-[260px] rounded-2xl border border-white/10 bg-white/5 flex items-center justify-center text-sm font-bold text-slate-300">
+                  Finding educational YouTube lessons on {lesson.cleanConcept}...
+                </div>
+              ) : currentVideo ? (
+                <div className="rounded-2xl overflow-hidden border border-white/15 bg-black aspect-video max-h-[370px] w-full mx-auto">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(currentVideo.videoId)}?rel=0`}
+                    title={currentVideo.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="w-full h-full"
+                  />
+                </div>
+              ) : (
+                <div className="flex-1 min-h-[240px] rounded-2xl border border-dashed border-white/20 bg-white/5 flex flex-col items-center justify-center p-6 text-center space-y-3">
+                  <Video className="w-10 h-10 text-rose-400" />
+                  <p className="text-sm font-bold text-white">
+                    Open related YouTube lessons directly for &ldquo;{lesson.cleanConcept}&rdquo;:
+                  </p>
+                  <a
+                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${lesson.cleanConcept} educational lesson for students`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs font-black text-white"
+                  >
+                    Watch on YouTube →
+                  </a>
+                </div>
+              )}
+
+              {videos.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {videos.map((v, idx) => (
+                    <button
+                      key={v.videoId}
+                      type="button"
+                      onClick={() => setActiveVideoIdx(idx)}
+                      className={`shrink-0 max-w-[230px] rounded-xl border p-2.5 text-left text-xs transition-all cursor-pointer ${
+                        idx === activeVideoIdx
+                          ? 'border-sky-400 bg-blue-600/25 text-white'
+                          : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      <p className="font-bold truncate">{v.title}</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5 truncate">
+                        {v.channel} · {v.durationLabel}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setTopicModalOpen(true)}
-                  className="rounded-2xl border-2 border-dark/20 bg-white hover:bg-amber-50 px-4 py-2.5 text-xs font-black text-dark flex items-center justify-between cursor-pointer shadow-sm"
+                  onClick={() => {
+                    setCompletedStops((p) => ({ ...p, video: true }));
+                    void awardSp(50);
+                    jumpToStop('reading');
+                  }}
+                  className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-black text-white cursor-pointer"
                 >
-                  <span className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-blue-700" /> Ask Edina a New Topic
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-slate-500" />
+                  Finish Video &amp; Open Reading Notebook (+50 SP) →
                 </button>
               </div>
             </div>
+          )}
 
-            {/* BOTTOM STEP TABS INSIDE STAGE (Screenshot 1 Stage Pills) */}
-            <div className="mt-4 pt-3 border-t border-dark/10 flex flex-wrap gap-1.5">
-              {enabledStops.map((stop) => {
-                const isCurrent = stop.id === activeStop;
-                const isDone = !!completedStops[stop.id];
-                return (
+          {/* 04 · LINED-PAPER READING NOTEBOOK + STUDY TIMER + READING QUIZ (Batch 2 Screenshots #5-#10) */}
+          {activeStop === 'reading' && (
+            <div className="flex-1 rounded-3xl border-[2.5px] border-emerald-500/70 bg-[#0A101B] text-white p-4 sm:p-5 flex flex-col gap-3 relative overflow-hidden">
+              {/* Top Notebook Timer Bar */}
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => openReadingQuizModal()}
+                  className="rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
+                >
+                  Skip Reading
+                </button>
+                <div className="flex items-center gap-3">
                   <button
-                    key={stop.id}
                     type="button"
-                    onClick={() => jumpToStop(stop.id)}
-                    className={`rounded-xl px-3 py-1.5 text-[11px] font-black transition-all cursor-pointer ${
-                      isCurrent
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : isDone
-                        ? 'bg-emerald-100 text-emerald-900'
-                        : 'bg-white/80 hover:bg-white text-slate-700 border border-slate-200'
+                    onClick={() => {
+                      const fullRead = [
+                        ...lesson.notebook.learningObjectives,
+                        lesson.notebook.calloutText,
+                        ...lesson.notebook.pages.flatMap((p) => p.body),
+                      ].join(' ');
+                      speakGuidanceText(fullRead, { rate: playbackSpeed });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 text-xs font-bold text-emerald-300 cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" /> Read Aloud
+                  </button>
+                  <span className="font-mono text-lg sm:text-xl font-black text-emerald-400">
+                    {formatClock(readingSecondsLeft)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Timer Setup Modal matching Batch 2 Screenshot #5 */}
+              {readingTimerModalOpen ? (
+                <div className="flex-1 flex items-center justify-center py-6">
+                  <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#151A26] p-6 text-center space-y-5 shadow-2xl">
+                    <div>
+                      <h3 className="text-xl font-black text-white">How long do you want to read?</h3>
+                      <p className="text-xs text-slate-400 font-semibold mt-1">
+                        Timer runs gently while you read your study notebook.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {[5, 10, 15, 20].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => {
+                            setReadingSecondsLeft(mins * 60);
+                            setReadingTimerModalOpen(false);
+                            setReadingTimerRunning(true);
+                          }}
+                          className="rounded-xl border border-white/15 bg-white/[0.04] hover:bg-blue-600/30 hover:border-sky-400 py-3 text-sm font-black text-white cursor-pointer"
+                        >
+                          {mins} mins
+                        </button>
+                      ))}
+                    </div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const parsed = Math.max(1, Number.parseInt(customReadMinutes, 10) || 5);
+                        setReadingSecondsLeft(parsed * 60);
+                        setReadingTimerModalOpen(false);
+                        setReadingTimerRunning(true);
+                      }}
+                      className="flex gap-2"
+                    >
+                      <input
+                        value={customReadMinutes}
+                        onChange={(e) => setCustomReadMinutes(e.target.value)}
+                        type="number"
+                        min={1}
+                        max={60}
+                        placeholder="Custom minutes"
+                        className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white cursor-pointer"
+                      >
+                        Start
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              ) : (
+                /* Lined Cream Notebook Paper matching Batch 2 Screenshots #6-#10 */
+                <div
+                  className="flex-1 max-h-[430px] overflow-y-auto rounded-2xl border border-amber-200 bg-[#FFFDF7] text-slate-900 p-6 sm:pl-14 sm:pr-8 relative shadow-inner space-y-6"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(transparent, transparent 27px, #E2E8F0 28px)',
+                  }}
+                >
+                  {/* Vertical Pink Notebook Margin Line */}
+                  <div className="hidden sm:block absolute top-0 bottom-0 left-9 w-[2px] bg-rose-300/80" />
+
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold italic text-blue-700">
+                      Topic: {activeSubject} · {gradeLevel}
+                    </p>
+                    <h2 className="text-2xl sm:text-3xl font-black text-blue-950 tracking-tight">
+                      {lesson.topic}
+                    </h2>
+                  </div>
+
+                  {/* Yellow "Today I will learn to" checklist */}
+                  <div className="rounded-xl border border-amber-300 bg-white/95 p-4 shadow-sm space-y-2">
+                    <span className="inline-block bg-yellow/75 px-2 py-0.5 text-sm font-black italic text-dark">
+                      Today I will learn to:
+                    </span>
+                    <ul className="space-y-1.5 text-sm font-semibold text-slate-800">
+                      {lesson.notebook.learningObjectives.map((obj, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="w-4 h-4 mt-0.5 rounded border border-slate-400 shrink-0" />
+                          <span>{obj}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Sticky Callout Box */}
+                  <div className="rounded-xl border border-sky-200 bg-sky-50/90 p-4 space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-blue-700">
+                      {lesson.notebook.calloutHeading}
+                    </p>
+                    <p className="text-sm font-bold text-slate-800 leading-relaxed">
+                      {lesson.notebook.calloutText}
+                    </p>
+                  </div>
+
+                  {/* Multi-page Study Paragraphs + Example Note Boxes */}
+                  {lesson.notebook.pages.map((pg, idx) => (
+                    <div key={idx} className="space-y-3 border-t border-dashed border-slate-300 pt-4">
+                      <h3 className="text-lg font-black italic text-blue-800">{pg.heading}</h3>
+                      {pg.body.map((para, pIdx) => (
+                        <p key={pIdx} className="text-sm sm:text-base font-medium leading-7 text-slate-800">
+                          {para}
+                        </p>
+                      ))}
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/85 p-3.5 space-y-1">
+                        <p className="text-xs font-black italic text-rose-800">{pg.exampleTitle}</p>
+                        <p className="text-sm font-semibold text-slate-800">{pg.exampleBody}</p>
+                      </div>
+                      <p className="text-right text-xs italic text-slate-400">page {idx + 1}</p>
+                    </div>
+                  ))}
+
+                  <div className="pt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={openReadingQuizModal}
+                      className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-black text-white shadow cursor-pointer"
+                    >
+                      Take Auto-Generated Reading Quiz →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 05 · THE PRACTICAL LAB */}
+          {activeStop === 'practical' && (
+            <div className="flex-1 rounded-3xl border-[2.5px] border-dark bg-white text-dark p-6 flex flex-col justify-between gap-4">
+              <div className="space-y-4">
+                <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
+                  HANDS-ON PRACTICAL LAB (+75 SP)
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-dark">
+                  {lesson.practicalLab.title}
+                </h2>
+                <p className="text-sm font-bold text-slate-700">
+                  {lesson.practicalLab.instruction}
+                </p>
+                <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-950">
+                  💡 Hint: {lesson.practicalLab.hint}
+                </p>
+                <textarea
+                  rows={4}
+                  value={practicalText}
+                  onChange={(e) => setPracticalText(e.target.value)}
+                  placeholder={lesson.practicalLab.starterPrompt}
+                  className="w-full rounded-xl border-2 border-dark/25 px-4 py-3 text-sm font-bold text-dark outline-none focus:border-blue-600"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {practicalSpeech.supported && (
+                    <button
+                      type="button"
+                      onClick={practicalSpeech.toggleListening}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border-2 border-dark px-3.5 py-2 text-xs font-black cursor-pointer ${
+                        practicalSpeech.isListening
+                          ? 'bg-rose-500 text-white animate-pulse'
+                          : 'bg-white hover:bg-amber-50 text-dark'
+                      }`}
+                    >
+                      {practicalSpeech.isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                      {practicalSpeech.isListening ? 'Listening...' : 'Speak Answer'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const txt = practicalText.trim();
+                      if (txt.length < 4) {
+                        setPracticalFeedback('Write or speak a short answer above first!');
+                        return;
+                      }
+                      const msg = `Well done! Great effort applying ${lesson.cleanConcept}. Model answer: "${lesson.practicalLab.sampleAnswer}"`;
+                      setPracticalFeedback(msg);
+                      speakGuidanceText(msg, { rate: playbackSpeed });
+                      setCompletedStops((p) => ({ ...p, practical: true }));
+                      void awardSp(75, 60);
+                    }}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-black text-white cursor-pointer"
+                  >
+                    Check My Answer (+75 SP)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => jumpToStop('podcast')}
+                    className="rounded-xl border-2 border-dark bg-yellow px-4 py-2 text-xs font-black text-dark cursor-pointer"
+                  >
+                    Enter Edina &amp; Eddy Podcast Studio →
+                  </button>
+                </div>
+                {practicalFeedback && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-3.5 text-xs font-bold text-emerald-950">
+                    {practicalFeedback}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 06 · TWO-PERSON AUDIO PODCAST STUDIO (TUTOR EDINA + EDDY) */}
+          {activeStop === 'podcast' && (
+            <div className="flex-1 rounded-3xl border-[2.5px] border-purple-500/60 bg-gradient-to-br from-[#0F1020] via-[#13182E] to-[#0B0F1A] text-white p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-purple-300">
+                    <Podcast className="w-4 h-4" /> EDVOURA AUDIO STUDIO · 2-HOST PODCAST
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                    Tutor Edina &amp; Eddy Unpack {lesson.cleanConcept}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (podcastPlaying) {
+                        stopAllAudio();
+                      } else {
+                        playPodcastFromTurn(podcastTurnIdx, lesson, playbackSpeed);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 px-4 py-2 text-xs font-black text-white cursor-pointer"
+                  >
+                    {podcastPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                    {podcastPlaying ? 'Pause Studio' : 'Play Podcast'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => jumpToStop('final_quiz')}
+                    className="rounded-xl bg-yellow text-dark px-4 py-2 text-xs font-black cursor-pointer"
+                  >
+                    Take 10-Question Final Quiz →
+                  </button>
+                </div>
+              </div>
+
+              {/* Dual Studio Host Stage */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  {
+                    role: 'edina' as const,
+                    name: 'Tutor Edina',
+                    subtitle: 'Master Educator · Host',
+                    img: TUTOR_EDINA_AVATAR.src,
+                    ring: 'border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.28)]',
+                  },
+                  {
+                    role: 'eddy' as const,
+                    name: 'Eddy',
+                    subtitle: 'Edvoura Co-Host · Curious Learner',
+                    img: EDDY_AVATAR_SRC,
+                    ring: 'border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.28)]',
+                  },
+                ].map((host) => {
+                  const speakingNow = podcastPlaying && activePodcastTurn?.speaker === host.role;
+                  return (
+                    <div
+                      key={host.role}
+                      className={`rounded-2xl border-2 p-4 bg-white/[0.04] flex items-center gap-4 transition-all ${
+                        speakingNow ? host.ring : 'border-white/10 opacity-80'
+                      }`}
+                    >
+                      <img
+                        src={host.img}
+                        alt={host.name}
+                        className="w-16 h-16 rounded-2xl object-cover object-top border border-white/25 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-black text-white">{host.name}</p>
+                        <p className="text-[11px] font-semibold text-slate-400">{host.subtitle}</p>
+                        <div className="mt-2 flex items-center gap-1 h-4">
+                          {[8, 15, 11, 16, 9].map((h, i) => (
+                            <span
+                              key={i}
+                              style={{ height: speakingNow ? `${h}px` : '4px' }}
+                              className={`w-1 rounded-full transition-all ${
+                                speakingNow ? 'bg-emerald-400 animate-pulse' : 'bg-white/20'
+                              }`}
+                            />
+                          ))}
+                          <span className="ml-2 text-[10px] font-black text-emerald-400">
+                            {speakingNow ? 'ON MIC' : 'LISTENING'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Interactive Dialogue Transcript */}
+              <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+                {lesson.podcastTurns.map((turn, idx) => {
+                  const isCurr = idx === podcastTurnIdx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => playPodcastFromTurn(idx, lesson, playbackSpeed)}
+                      className={`w-full text-left rounded-xl border px-4 py-2.5 text-xs transition-all cursor-pointer ${
+                        isCurr
+                          ? 'border-purple-400 bg-purple-600/20 text-white'
+                          : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
+                      }`}
+                    >
+                      <span
+                        className={`font-black uppercase text-[10px] mr-2 ${
+                          turn.speaker === 'edina' ? 'text-amber-400' : 'text-sky-400'
+                        }`}
+                      >
+                        {turn.name}:
+                      </span>
+                      <span className="leading-relaxed">{turn.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 07 · FINAL 10-QUESTION QUIZ LAUNCH STAGE */}
+          {activeStop === 'final_quiz' && (
+            <div className="flex-1 rounded-3xl border-[2.5px] border-amber-400/70 bg-[#121622] text-white p-8 flex flex-col items-center justify-center text-center space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-amber-400/20 border border-amber-400 flex items-center justify-center text-amber-300">
+                <Trophy className="w-8 h-8" />
+              </div>
+              <div className="max-w-md space-y-2">
+                <h2 className="text-2xl sm:text-3xl font-black text-white">
+                  Final 10-Question Mastery Quiz
+                </h2>
+                <p className="text-sm text-slate-300 font-medium">
+                  Answer 10 auto-graded questions covering everything you explored in slides, video, notebook, and studio podcast to earn up to <strong>+250 SP</strong>!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => jumpToStop('final_quiz')}
+                className="rounded-xl bg-blue-600 hover:bg-blue-700 px-6 py-3.5 text-sm font-black text-white cursor-pointer shadow-xl"
+              >
+                Start 10-Question Quiz →
+              </button>
+            </div>
+          )}
+
+          {/* 08 · ASK ANYTHING Q&A */}
+          {activeStop === 'qa' && (
+            <div className="flex-1 rounded-3xl border-2 border-dark/15 bg-white text-dark p-6 flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
+                    ASK TUTOR EDINA ANYTHING LIVE
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTopicModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-amber-100 hover:bg-yellow px-3 py-1 text-xs font-black text-dark cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" /> Switch Concept Topic
+                  </button>
+                </div>
+                <div className="max-h-72 overflow-y-auto space-y-2.5 pr-1">
+                  {qaHistory.length === 0 ? (
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                      No question is too small! Ask a follow-up about <strong>{lesson.cleanConcept}</strong> or tap Speak below.
+                    </p>
+                  ) : (
+                    qaHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl p-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
+                          item.role === 'edina'
+                            ? 'bg-slate-100 text-dark font-semibold'
+                            : 'bg-[#0A1628] text-white font-bold ml-8'
+                        }`}
+                      >
+                        {item.text}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <form onSubmit={submitFollowUp} className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+                <input
+                  value={followUpInput}
+                  onChange={(e) => setFollowUpInput(e.target.value)}
+                  placeholder={`Ask Tutor Edina about ${lesson.cleanConcept}...`}
+                  className="flex-1 min-w-[180px] rounded-xl border-2 border-dark px-3.5 py-2.5 text-xs sm:text-sm font-bold text-dark outline-none focus:border-blue-600"
+                />
+                {qaSpeech.supported && (
+                  <button
+                    type="button"
+                    onClick={qaSpeech.toggleListening}
+                    aria-label="Ask Tutor Edina by voice"
+                    className={`rounded-xl border-2 border-dark px-3.5 py-2 text-xs font-black flex items-center gap-1 cursor-pointer ${
+                      qaSpeech.isListening
+                        ? 'bg-rose-500 text-white animate-pulse'
+                        : 'bg-white hover:bg-amber-50 text-dark'
                     }`}
                   >
-                    {stop.code}
+                    {qaSpeech.isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    {qaSpeech.isListening ? 'Listening' : 'Speak'}
                   </button>
-                );
-              })}
+                )}
+                <button
+                  type="submit"
+                  disabled={followUpBusy || !followUpInput.trim()}
+                  className="rounded-xl bg-yellow border-2 border-dark px-4 py-2 text-xs font-black text-dark flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" /> {followUpBusy ? '...' : 'Ask'}
+                </button>
+              </form>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* RIGHT SIDEBAR: SESSION & LESSON FLOW (Screenshot 1 Right Rail) */}
+        {/* RIGHT SIDEBAR: SESSION & 8-STEP LESSON FLOW */}
         <aside className="xl:col-span-3 flex flex-col gap-3">
           <div className="rounded-2xl border border-white/10 bg-[#121B2E] p-4 space-y-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
@@ -1731,8 +2160,15 @@ export default function EdinaVirtualClassroom({
             </p>
             <h3 className="text-sm font-black text-white">{lesson.topic}</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Follow along with Tutor Edina through every classroom step and ask questions anytime.
+              Follow along with Tutor Edina &amp; Eddy through every classroom step.
             </p>
+            <button
+              type="button"
+              onClick={() => setTopicModalOpen(true)}
+              className="mt-1 w-full rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 py-2 text-xs font-bold text-white cursor-pointer"
+            >
+              Change Concept Topic
+            </button>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-[#121B2E] p-4 space-y-2 flex-1">
@@ -1747,7 +2183,7 @@ export default function EdinaVirtualClassroom({
                   key={stop.id}
                   type="button"
                   onClick={() => jumpToStop(stop.id)}
-                  className={`w-full text-left rounded-xl px-3 py-2.5 text-xs font-extrabold flex items-center justify-between transition-all cursor-pointer border ${
+                  className={`w-full text-left rounded-xl px-3 py-2 text-xs font-extrabold flex items-center justify-between transition-all cursor-pointer border ${
                     isCurrent
                       ? 'bg-blue-600 border-sky-400 text-white'
                       : isDone
@@ -1755,8 +2191,8 @@ export default function EdinaVirtualClassroom({
                       : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10'
                   }`}
                 >
-                  <span>{stop.code} · {stop.title}</span>
-                  {isDone && !isCurrent && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                  <span className="truncate">{stop.code} · {stop.title}</span>
+                  {isDone && !isCurrent && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
                 </button>
               );
             })}
@@ -1764,7 +2200,7 @@ export default function EdinaVirtualClassroom({
         </aside>
       </div>
 
-      {/* SLIDE-OVER NOTES DRAWER */}
+      {/* PERSONAL NOTES DRAWER */}
       {notesOpen && (
         <div className="px-4 py-3 bg-[#121B2E] border-t border-white/15 flex flex-col sm:flex-row gap-3 items-start">
           <div className="flex-1 w-full">
@@ -1789,11 +2225,11 @@ export default function EdinaVirtualClassroom({
         </div>
       )}
 
-      {/* BOTTOM CONTROL DOCK (Screenshot 1 Bottom Dock) */}
+      {/* BOTTOM CONTROL DOCK */}
       <footer className="px-4 py-3 bg-[#0D1627] border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-black">
           <span className="rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 text-amber-300">
-            ⚡ 50 XP
+            ⚡ {xp} XP
           </span>
           <span className="rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 text-sky-300 flex items-center gap-1.5">
             {sp.toLocaleString()} SP · <Flame className="w-3.5 h-3.5 text-orange-400" /> {streak}d
@@ -1804,14 +2240,22 @@ export default function EdinaVirtualClassroom({
           <button
             type="button"
             onClick={() => {
+              const nextMuted = !voiceMuted;
+              setVoiceMuted(nextMuted);
+              if (nextMuted) stopAllAudio();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
+          >
+            {voiceMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-400" />}
+            {voiceMuted ? 'Muted' : 'Audio On'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               const next = !handRaised;
               setHandRaised(next);
-              if (next) {
-                jumpToStop('qa');
-                speakClassroomLine(
-                  `I see your raised hand, ${studentName.split(' ')[0]}! Go ahead and type your question below.`
-                );
-              }
+              if (next) jumpToStop('qa');
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border cursor-pointer ${
               handRaised
@@ -1864,14 +2308,6 @@ export default function EdinaVirtualClassroom({
 
           <button
             type="button"
-            onClick={() => jumpToStop('qa')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
-          >
-            <MessageCircle className="w-3.5 h-3.5" /> Ask Edina
-          </button>
-
-          <button
-            type="button"
             onClick={() => setFullscreen((v) => !v)}
             className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
           >
@@ -1881,7 +2317,7 @@ export default function EdinaVirtualClassroom({
           <button
             type="button"
             onClick={() => {
-              stopGuidanceAudio();
+              stopAllAudio();
               router.push('/dash/student');
             }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 text-xs font-black text-white cursor-pointer"
@@ -1891,9 +2327,30 @@ export default function EdinaVirtualClassroom({
         </div>
       </footer>
 
-      {/* SWITCH TOPIC MODAL INSIDE CLASSROOM */}
+      {/* AUTO-GRADED QUIZ & CIRCULAR % RESULT MODAL (Slides Quiz, Reading Quiz, Final 10-Q Quiz) */}
+      {quizModalConfig && (
+        <ClassroomQuizModal
+          open={quizModalConfig.open}
+          quizTitle={quizModalConfig.title}
+          quizSubtitle={quizModalConfig.subtitle}
+          questions={quizModalConfig.questions}
+          continueLabel={quizModalConfig.continueLabel}
+          spPerCorrect={quizModalConfig.spPerCorrect}
+          onComplete={(_correctCount, _totalCount, spEarned) => {
+            const mark = quizModalConfig.markStop;
+            const next = quizModalConfig.nextStop;
+            setQuizModalConfig(null);
+            setCompletedStops((p) => ({ ...p, [mark]: true }));
+            void awardSp(spEarned, 100);
+            if (next) jumpToStop(next);
+          }}
+          onClose={() => setQuizModalConfig(null)}
+        />
+      )}
+
+      {/* SWITCH CONCEPT MODAL */}
       {topicModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border-[3px] border-dark bg-white text-dark p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-black">Teach a New Concept</h3>
@@ -1906,7 +2363,7 @@ export default function EdinaVirtualClassroom({
               </button>
             </div>
             <p className="text-xs font-semibold text-slate-600">
-              Type any topic or question and Tutor Edina will open a fresh virtual whiteboard lesson right away.
+              Ask any topic — Tutor Edina loads illustrated slides, a matching YouTube video, a reading notebook, a podcast with Eddy, and a 10-question mastery quiz!
             </p>
             <input
               value={topicInput}

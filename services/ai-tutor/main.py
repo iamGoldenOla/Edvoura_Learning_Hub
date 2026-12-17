@@ -154,6 +154,97 @@ def edina_teach(req: EdinaTeachRequest):
     }
 
 
+import html as html_lib
+import json as json_lib
+import urllib.parse
+import urllib.request
+
+
+class IllustrateRequest(BaseModel):
+    topic: str = "Core Concept"
+    concept: str = "Core Concept"
+    slide_title: str = ""
+    core_point: str = ""
+    examples: list[str] = []
+
+
+class YoutubeSearchRequest(BaseModel):
+    topic: str = "Nouns"
+    subject: str = "General Studies"
+
+
+@app.post("/edina/illustrate")
+def edina_illustrate(req: IllustrateRequest):
+    title = html_lib.escape((req.slide_title or req.topic)[:48])
+    core = html_lib.escape((req.core_point or req.concept)[:96])
+    ex1 = html_lib.escape((req.examples[0] if len(req.examples) > 0 else f"Example of {req.concept}")[:56])
+    ex2 = html_lib.escape((req.examples[1] if len(req.examples) > 1 else f"Key takeaway for {req.topic}")[:56])
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" rx="24" fill="#F8FAFC"/>
+  <rect x="28" y="24" width="704" height="352" rx="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="3"/>
+  <text x="56" y="64" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#1D4ED8">{title}</text>
+  <rect x="56" y="96" width="648" height="84" rx="14" fill="#FEF08A" stroke="#0F172A" stroke-width="2"/>
+  <text x="76" y="142" font-family="Arial, sans-serif" font-size="15" font-weight="800" fill="#0F172A">{core}</text>
+  <rect x="56" y="204" width="312" height="140" rx="14" fill="#DBEAFE" stroke="#0F172A" stroke-width="2"/>
+  <text x="76" y="240" font-family="Arial, sans-serif" font-size="12" font-weight="900" fill="#1E40AF">WORKED EXAMPLE</text>
+  <text x="76" y="276" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">{ex1}</text>
+  <rect x="392" y="204" width="312" height="140" rx="14" fill="#DCFCE7" stroke="#0F172A" stroke-width="2"/>
+  <text x="412" y="240" font-family="Arial, sans-serif" font-size="12" font-weight="900" fill="#166534">CLASS TAKEAWAY</text>
+  <text x="412" y="276" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">{ex2}</text>
+</svg>'''
+    return {"svg": svg, "source": "python-svg"}
+
+
+@app.post("/edina/youtube-search")
+def edina_youtube_search(req: YoutubeSearchRequest):
+    q = urllib.parse.quote_plus(f"{req.topic} {req.subject} educational lesson")
+    url = f"https://www.youtube.com/results?search_query={q}"
+    videos = []
+    try:
+        request_obj = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0"},
+        )
+        with urllib.request.urlopen(request_obj, timeout=3.5) as resp:
+            raw_html = resp.read().decode("utf-8", errors="ignore")
+        marker = "var ytInitialData = "
+        idx = raw_html.find(marker)
+        if idx >= 0:
+            end_idx = raw_html.find(";</script>", idx)
+            payload = json_lib.loads(raw_html[idx + len(marker) : end_idx])
+            sections = (
+                payload.get("contents", {})
+                .get("twoColumnSearchResultsRenderer", {})
+                .get("primaryContents", {})
+                .get("sectionListRenderer", {})
+                .get("contents", [])
+            )
+            for sec in sections:
+                for item in sec.get("itemSectionRenderer", {}).get("contents", []):
+                    vr = item.get("videoRenderer")
+                    if not vr or not vr.get("videoId"):
+                        continue
+                    runs = vr.get("title", {}).get("runs", [])
+                    v_title = "".join(r.get("text", "") for r in runs).strip()
+                    if not v_title:
+                        continue
+                    channel_runs = vr.get("ownerText", {}).get("runs", [])
+                    channel = channel_runs[0].get("text", "YouTube Lesson") if channel_runs else "YouTube Lesson"
+                    duration = vr.get("lengthText", {}).get("simpleText", "Lesson")
+                    videos.append({
+                        "videoId": vr["videoId"],
+                        "title": v_title,
+                        "channel": channel,
+                        "durationLabel": duration,
+                    })
+                    if len(videos) >= 4:
+                        return {"videos": videos}
+    except Exception:
+        pass
+    return {"videos": videos}
+
+
 @app.get("/tts")
 def tts_script(text: str = "Welcome to your Edvoura lesson."):
     return {

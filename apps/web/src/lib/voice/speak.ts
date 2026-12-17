@@ -1,6 +1,7 @@
 let activeAudio: HTMLAudioElement | null = null;
 let activeObjectUrl: string | null = null;
 let playbackToken = 0;
+let instantBrowserSpeechOnly = false;
 
 /**
  * Converts formatted lesson text into clean, natural classroom speech
@@ -10,7 +11,6 @@ let playbackToken = 0;
 export function formatTextForNaturalSpeech(rawText: string): string {
   return rawText
     .replace(/[*#_~`]+/g, ' ')
-    // Currency & common math/curriculum notations
     .replace(/₦\s*([\d,]+)/g, (_, n: string) => `${n.replace(/,/g, '')} naira`)
     .replace(/\b1\/2\b/g, 'one half')
     .replace(/\b1\/4\b/g, 'one quarter')
@@ -20,32 +20,24 @@ export function formatTextForNaturalSpeech(rawText: string): string {
     .replace(/\s*\+\s*/g, ' plus ')
     .replace(/\s*−\s*/g, ' minus ')
     .replace(/\s*×\s*/g, ' times ')
-    // Phonics notation e.g. "M (mmm)" -> "M, sounds like mmm,"
     .replace(/\b([A-Za-z])\s*\(([A-Za-z]+)\)/g, '$1, sounds like $2,')
-    // Arrows, bullets & numbered list markers -> spoken transitions
     .replace(/[•·▸✦→➔]+/g, ', ')
     .replace(/(^|\n)\s*1\.\s+/g, '$1First, ')
     .replace(/(^|\n)\s*2\.\s+/g, '$1Second, ')
     .replace(/(^|\n)\s*3\.\s+/g, '$1Third, ')
     .replace(/(^|\n)\s*4\.\s+/g, '$1Finally, ')
-    // Acronyms & Edvoura terms
     .replace(/\b3D\b/g, '3 D')
     .replace(/\bVR\b/g, 'virtual reality')
     .replace(/\bMathMotion\b/gi, 'Math Motion')
     .replace(/\bLexiCore\b/gi, 'Lexi Core')
     .replace(/\bWAEC\b/g, 'W A E C')
     .replace(/\bIGCSE\b/g, 'I G C S E')
-    // Collapse whitespace & tidy punctuation pauses
     .replace(/\s*,\s*,+/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-/**
- * Splits normalized speech into short, single-breath phrases (<= maxLen)
- * so every clause plays fluently without Web Speech timeout or TTS warping.
- */
-function splitIntoSpeechChunks(rawText: string, maxLen = 125): string[] {
+function splitIntoSpeechChunks(rawText: string, maxLen = 190): string[] {
   const normalized = formatTextForNaturalSpeech(rawText);
   if (!normalized) return [];
 
@@ -94,7 +86,7 @@ function splitIntoSpeechChunks(rawText: string, maxLen = 125): string[] {
   return chunks;
 }
 
-const PREFERRED_VOICE_PATTERNS = [
+const FEMALE_VOICE_PATTERNS = [
   /Aria Online/i,
   /Libby Online/i,
   /Sonia Online/i,
@@ -107,13 +99,31 @@ const PREFERRED_VOICE_PATTERNS = [
   /Microsoft Zira/i,
 ];
 
-function pickClearFemaleEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+const MALE_VOICE_PATTERNS = [
+  /Ryan Online/i,
+  /Guy Online/i,
+  /Christopher Online/i,
+  /Google UK English Male/i,
+  /Daniel/i,
+  /Microsoft David/i,
+  /Microsoft George/i,
+  /Alex/i,
+];
+
+function pickVoiceForSpeaker(
+  voices: SpeechSynthesisVoice[],
+  speaker: 'edina' | 'eddy'
+): SpeechSynthesisVoice | null {
   const english = voices.filter((v) => /^en(-|_|$)/i.test(v.lang));
   if (english.length === 0) return null;
 
-  for (const pattern of PREFERRED_VOICE_PATTERNS) {
+  const patterns = speaker === 'eddy' ? MALE_VOICE_PATTERNS : FEMALE_VOICE_PATTERNS;
+  for (const pattern of patterns) {
     const match = english.find((v) => pattern.test(v.name));
     if (match) return match;
+  }
+  if (speaker === 'eddy') {
+    return english.find((v) => /\bmale\b/i.test(v.name)) || english[english.length - 1] || english[0];
   }
   return english.find((v) => /female/i.test(v.name)) || english[0];
 }
@@ -122,6 +132,7 @@ function speakChunksWithBrowserSpeech(
   chunks: string[],
   token: number,
   rate: number,
+  voiceRole: 'edina' | 'eddy',
   onDone?: () => void
 ): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -130,7 +141,7 @@ function speakChunksWithBrowserSpeech(
   }
 
   const synth = window.speechSynthesis;
-  const voice = pickClearFemaleEnglishVoice(synth.getVoices());
+  const voice = pickVoiceForSpeaker(synth.getVoices(), voiceRole);
 
   const speakAt = (idx: number) => {
     if (token !== playbackToken) return;
@@ -142,16 +153,16 @@ function speakChunksWithBrowserSpeech(
     const utterance = new SpeechSynthesisUtterance(chunks[idx]);
     utterance.lang = voice?.lang || 'en-GB';
     if (voice) utterance.voice = voice;
-    utterance.rate = Math.min(1.0, Math.max(0.84, rate));
-    utterance.pitch = 1.02;
+    utterance.rate = Math.min(1.55, Math.max(0.84, rate));
+    utterance.pitch = voiceRole === 'eddy' ? 0.94 : 1.03;
 
     utterance.onend = () => {
       if (token !== playbackToken) return;
-      window.setTimeout(() => speakAt(idx + 1), 90);
+      speakAt(idx + 1);
     };
     utterance.onerror = () => {
       if (token !== playbackToken) return;
-      window.setTimeout(() => speakAt(idx + 1), 60);
+      speakAt(idx + 1);
     };
 
     try {
@@ -161,7 +172,6 @@ function speakChunksWithBrowserSpeech(
     }
   };
 
-  // Allow 35ms settle after cancel() so Chromium never clips opening syllables
   window.setTimeout(() => {
     if (token !== playbackToken) return;
     if (synth.getVoices().length === 0) {
@@ -172,11 +182,11 @@ function speakChunksWithBrowserSpeech(
         speakAt(0);
       };
       synth.onvoiceschanged = startOnce;
-      window.setTimeout(startOnce, 180);
+      window.setTimeout(startOnce, 90);
     } else {
       speakAt(0);
     }
-  }, 35);
+  }, 15);
 }
 
 /**
@@ -211,47 +221,74 @@ export function stopGuidanceAudio(): void {
   }
 }
 
-async function fetchTtsBlobUrl(chunk: string): Promise<string | null> {
+async function fetchTtsBlobUrl(
+  chunk: string,
+  voiceRole: 'edina' | 'eddy'
+): Promise<string | null> {
+  if (instantBrowserSpeechOnly) return null;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 1600);
   try {
-    const res = await fetch(`/api/tts?text=${encodeURIComponent(chunk)}&lang=en-gb`);
-    if (!res.ok) return null;
+    const res = await fetch(
+      `/api/tts?text=${encodeURIComponent(chunk)}&lang=en-gb&voice=${voiceRole}&prefer=openai`,
+      { signal: controller.signal }
+    );
+    if (res.status === 204 || !res.ok) {
+      instantBrowserSpeechOnly = true;
+      return null;
+    }
     const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('audio')) return null;
+    if (!contentType.includes('audio')) {
+      instantBrowserSpeechOnly = true;
+      return null;
+    }
     const blob = await res.blob();
     if (blob.size < 200) return null;
     return URL.createObjectURL(blob);
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
 /**
- * Speaks voice guidance sentence-by-sentence via verified /api/tts MP3 blobs
- * (pre-fetching the next chunk for seamless transitions), with automatic fallback
- * to natural-voiced Web Speech API if offline or blocked.
+ * Speaks voice guidance immediately using low-latency studio MP3 blobs (when OpenAI TTS is live)
+ * or instantaneous natural browser voices with zero multi-second inter-sentence gaps.
  */
 export function speakGuidanceText(
   text: string,
-  options?: { rate?: number; onDone?: () => void }
+  options?: { rate?: number; voiceRole?: 'edina' | 'eddy'; onDone?: () => void }
 ): void {
   if (typeof window === 'undefined' || !text.trim()) return;
   stopGuidanceAudio();
 
   const token = playbackToken;
-  const rate = options?.rate ?? 0.94;
-  const chunks = splitIntoSpeechChunks(text, 125);
+  const rate = options?.rate ?? 1.0;
+  const voiceRole = options?.voiceRole ?? 'edina';
+  const chunks = splitIntoSpeechChunks(text, 190);
   if (chunks.length === 0) {
     options?.onDone?.();
+    return;
+  }
+
+  if (instantBrowserSpeechOnly) {
+    speakChunksWithBrowserSpeech(chunks, token, rate, voiceRole, options?.onDone);
     return;
   }
 
   const blobPromises = new Map<number, Promise<string | null>>();
   const getChunkBlob = (idx: number) => {
     if (!blobPromises.has(idx)) {
-      blobPromises.set(idx, fetchTtsBlobUrl(chunks[idx]));
+      blobPromises.set(idx, fetchTtsBlobUrl(chunks[idx], voiceRole));
     }
     return blobPromises.get(idx)!;
   };
+
+  // Pre-fetch upcoming chunks immediately in parallel
+  chunks.slice(0, 3).forEach((_, i) => {
+    void getChunkBlob(i);
+  });
 
   const playServerChunk = async (idx: number) => {
     if (token !== playbackToken) return;
@@ -261,9 +298,8 @@ export function speakGuidanceText(
       return;
     }
 
-    // Prefetch upcoming sentence while current chunk loads/plays
-    if (idx + 1 < chunks.length) {
-      void getChunkBlob(idx + 1);
+    if (idx + 2 < chunks.length) {
+      void getChunkBlob(idx + 2);
     }
 
     const blobUrl = await getChunkBlob(idx);
@@ -273,12 +309,12 @@ export function speakGuidanceText(
     }
 
     if (!blobUrl) {
-      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, options?.onDone);
+      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, voiceRole, options?.onDone);
       return;
     }
 
     const audio = new Audio(blobUrl);
-    audio.playbackRate = Math.min(1.02, Math.max(0.88, rate));
+    audio.playbackRate = Math.min(1.5, Math.max(0.85, rate));
     activeAudio = audio;
     activeObjectUrl = blobUrl;
 
@@ -294,14 +330,14 @@ export function speakGuidanceText(
     audio.onended = () => {
       cleanupCurrent();
       if (token !== playbackToken) return;
-      window.setTimeout(() => void playServerChunk(idx + 1), 85);
+      void playServerChunk(idx + 1);
     };
 
     audio.onerror = () => {
       cleanupCurrent();
       if (token !== playbackToken) return;
       activeAudio = null;
-      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, options?.onDone);
+      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, voiceRole, options?.onDone);
     };
 
     try {
@@ -310,7 +346,7 @@ export function speakGuidanceText(
       cleanupCurrent();
       if (token !== playbackToken) return;
       activeAudio = null;
-      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, options?.onDone);
+      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, voiceRole, options?.onDone);
     }
   };
 

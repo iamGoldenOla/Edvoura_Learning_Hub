@@ -17,6 +17,32 @@ export type LessonSlide = {
   spokenScript: string;
 };
 
+export type SlideQuizQuestion = {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+};
+
+export type PodcastTurn = {
+  speaker: 'edina' | 'eddy';
+  name: string;
+  text: string;
+};
+
+export type NotebookLesson = {
+  learningObjectives: string[];
+  calloutHeading: string;
+  calloutText: string;
+  pages: Array<{
+    heading: string;
+    body: string[];
+    exampleTitle: string;
+    exampleBody: string;
+  }>;
+  readingQuizQuestions: SlideQuizQuestion[];
+};
+
 export type EdinaVirtualLesson = {
   topic: string;
   cleanConcept: string;
@@ -25,6 +51,7 @@ export type EdinaVirtualLesson = {
   introCards: string[];
   spokenWelcome: string;
   slides: LessonSlide[];
+  slideQuizQuestions: SlideQuizQuestion[];
   visualBreakdown: LessonVisualTile[];
   shortRead: {
     title: string;
@@ -34,6 +61,9 @@ export type EdinaVirtualLesson = {
     correctIndex: number;
     explanation: string;
   };
+  notebook: NotebookLesson;
+  podcastTurns: PodcastTurn[];
+  finalQuizQuestions: SlideQuizQuestion[];
   practicalLab: {
     title: string;
     instruction: string;
@@ -648,7 +678,7 @@ function buildGenericConceptLesson(params: {
     `3. Test yourself: Explain ${titled} in one clean sentence to a friend.`,
   ].join('\n');
 
-  return {
+  const baseLesson: Omit<EdinaVirtualLesson, 'slideQuizQuestions' | 'notebook' | 'podcastTurns' | 'finalQuizQuestions'> = {
     topic: titled,
     cleanConcept,
     subject: params.subject,
@@ -706,6 +736,350 @@ function buildGenericConceptLesson(params: {
     directAnswer,
     directSpoken: `Let us understand ${titled} clearly. ${coreDef} Remember to pair the meaning with one everyday example so it sticks right away.`,
   };
+
+  return enrichLessonWithStudioModules(baseLesson);
+}
+
+export function enrichLessonWithStudioModules(
+  base: Omit<EdinaVirtualLesson, 'slideQuizQuestions' | 'notebook' | 'podcastTurns' | 'finalQuizQuestions'> &
+    Partial<Pick<EdinaVirtualLesson, 'slideQuizQuestions' | 'notebook' | 'podcastTurns' | 'finalQuizQuestions'>>
+): EdinaVirtualLesson {
+  const isNoun = /\bnouns?\b/i.test(base.topic) || /\bnouns?\b/i.test(base.cleanConcept);
+  const isFraction = /\bfractions?\b/i.test(base.topic) || /\bfractions?\b/i.test(base.cleanConcept);
+  const isPhoto = /\bphotosynthesis\b/i.test(base.topic) || /\bphotosynthesis\b/i.test(base.cleanConcept);
+
+  const slideQuizQuestions: SlideQuizQuestion[] =
+    base.slideQuizQuestions && base.slideQuizQuestions.length >= 3
+      ? base.slideQuizQuestions
+      : isNoun
+      ? [
+          {
+            question: 'What is a noun?',
+            options: [
+              'An action word showing movement only',
+              'A naming word for a person, place, animal, thing, or idea',
+              'A punctuation mark placed at the end of a sentence',
+              'A joining word like "because" or "and"',
+            ],
+            correctIndex: 1,
+            explanation: 'Correct! A noun names a person, place, animal, thing, or abstract idea.',
+          },
+          {
+            question: 'Which list contains ONLY Proper Nouns (specific names needing capitals)?',
+            options: [
+              'city, girl, river, school',
+              'Victoria, Lagos, Nigeria, December',
+              'happy, quickly, tall, yellow',
+              'run, jump, eat, write',
+            ],
+            correctIndex: 1,
+            explanation: 'Spot on! Victoria, Lagos, Nigeria, and December are exact proper nouns and always begin with capital letters.',
+          },
+          {
+            question: 'Identify ALL nouns in: "Chidinma placed a red notebook on the desk."',
+            options: [
+              'placed, red',
+              'Chidinma, notebook, desk',
+              'on, the, red',
+              'placed, on, desk',
+            ],
+            correctIndex: 1,
+            explanation: 'Yes! Chidinma (person), notebook (thing), and desk (thing) are the three nouns in that sentence.',
+          },
+          {
+            question: 'Which word is an Abstract Noun (an idea or quality you cannot physically touch)?',
+            options: ['chalkboard', 'basket', 'honesty', 'bicycle'],
+            correctIndex: 2,
+            explanation: 'Brilliant! Honesty names an important idea/quality rather than a physical object.',
+          },
+          {
+            question: 'Which word is a Collective Noun naming a group acting together?',
+            options: ['team', 'spoon', 'blue', 'yesterday'],
+            correctIndex: 0,
+            explanation: 'Well done! "Team" is a collective noun naming a whole group of players as one unit.',
+          },
+        ]
+      : isFraction
+      ? [
+          {
+            question: 'In the fraction 3/8, what does the denominator (8) tell us?',
+            options: [
+              'How many slices are missing',
+              'Total equal slices making one whole loaf',
+              'Only the shaded slices eaten',
+              'Multiply 3 by 8 first',
+            ],
+            correctIndex: 1,
+            explanation: 'Right! The denominator on the bottom shows the total equal slices in one whole.',
+          },
+          {
+            question: 'Which fraction equals 1/2?',
+            options: ['1/3', '3/8', '4/8', '2/5'],
+            correctIndex: 2,
+            explanation: 'Exactly! 4 out of 8 equal slices is half of the whole (4/8 = 1/2).',
+          },
+          {
+            question: 'What is 2/7 + 3/7?',
+            options: ['5/14', '5/7', '6/7', '1/7'],
+            correctIndex: 1,
+            explanation: 'Correct! Never add denominators — match them and add the tops: 2 + 3 = 5 over 7.',
+          },
+          {
+            question: 'What is 1/2 + 1/4?',
+            options: ['2/6', '3/4', '2/4', '1/6'],
+            correctIndex: 1,
+            explanation: 'Convert 1/2 to 2/4 first, then 2/4 + 1/4 = 3/4!',
+          },
+        ]
+      : isPhoto
+      ? [
+          {
+            question: 'Which green pigment inside plant leaves captures sunlight for photosynthesis?',
+            options: ['Haemoglobin', 'Chlorophyll', 'Starch', 'Glucose'],
+            correctIndex: 1,
+            explanation: 'Correct! Chlorophyll gives leaves their green colour and traps sunlight energy.',
+          },
+          {
+            question: 'Which gas enters leaf stomata as a raw ingredient for photosynthesis?',
+            options: ['Carbon dioxide', 'Oxygen', 'Helium', 'Neon'],
+            correctIndex: 0,
+            explanation: 'Yes! Leaves take in carbon dioxide from the air and water from the soil.',
+          },
+          {
+            question: 'What two useful products come out of photosynthesis?',
+            options: [
+              'Salt and nitrogen',
+              'Glucose (sugar) and oxygen',
+              'Carbon dioxide and mud',
+              'Ash and smoke',
+            ],
+            correctIndex: 1,
+            explanation: 'Great job! Plants produce glucose food for growth and release oxygen into the air.',
+          },
+        ]
+      : [
+          {
+            question: `What is the best one-line summary of ${base.topic}?`,
+            options: [
+              base.slides[0]?.corePoint || `${base.cleanConcept} helps explain real ideas cleanly.`,
+              'Always skip the definition and guess randomly.',
+              'None of the examples connect to real life.',
+            ],
+            correctIndex: 0,
+            explanation: `Yes! ${base.slides[0]?.corePoint || base.topic}`,
+          },
+          {
+            question: base.shortRead.checkQuestion,
+            options: base.shortRead.options,
+            correctIndex: base.shortRead.correctIndex,
+            explanation: base.shortRead.explanation,
+          },
+          {
+            question: `Which habit helps you master ${base.cleanConcept} fastest?`,
+            options: [
+              `Connect ${base.cleanConcept} to one real example and explain it in your own words`,
+              'Memorize a sentence without checking what it means',
+              'Ignore practice questions completely',
+            ],
+            correctIndex: 0,
+            explanation: 'Paired definition + real example + quick practice makes every concept stick!',
+          },
+        ];
+
+  const defaultNotebook: NotebookLesson = base.notebook ?? {
+    learningObjectives: [
+      `Define ${base.cleanConcept} clearly in plain everyday words`,
+      `Distinguish key rules and patterns inside ${base.topic}`,
+      `Spot real-world examples of ${base.cleanConcept} accurately`,
+      `Apply ${base.cleanConcept} in short practice tasks and quizzes`,
+    ],
+    calloutHeading: `WHAT THIS CONCEPT MEANS IN DAILY LIFE`,
+    calloutText:
+      base.slides[0]?.workedExample ||
+      base.introCards[3] ||
+      `Seeing ${base.cleanConcept} in everyday speech, reading, and class tasks turns rules into clear understanding.`,
+    pages: [
+      {
+        heading: base.topic,
+        body: [
+          base.slides[0]?.corePoint || base.shortRead.passage[0] || '',
+          ...(base.shortRead.passage || []),
+        ].filter(Boolean),
+        exampleTitle: `Worked Example · ${base.topic}`,
+        exampleBody:
+          base.slides[1]?.workedExample ||
+          base.slides[0]?.workedExample ||
+          base.practicalLab.sampleAnswer,
+      },
+      {
+        heading: `Key Patterns to Remember (${base.slides.length} Takeaways)`,
+        body: base.roundUp.takeaways,
+        exampleTitle: `Try Before Finishing`,
+        exampleBody: `${base.practicalLab.instruction} Sample: ${base.practicalLab.sampleAnswer}`,
+      },
+    ],
+    readingQuizQuestions: [
+      {
+        question: base.shortRead.checkQuestion,
+        options: base.shortRead.options,
+        correctIndex: base.shortRead.correctIndex,
+        explanation: base.shortRead.explanation,
+      },
+      ...slideQuizQuestions.slice(0, 2),
+    ],
+  };
+
+  const defaultPodcast: PodcastTurn[] = base.podcastTurns ?? [
+    {
+      speaker: 'edina',
+      name: 'Tutor Edina',
+      text: `Welcome to the Edvoura Audio Studio! Today I am here with Eddy to unpack ${base.topic} in plain, memorable language.`,
+    },
+    {
+      speaker: 'eddy',
+      name: 'Eddy',
+      text: `Glad to be in the studio, Edina! Students often hear about ${base.cleanConcept} in class, so let us start simply — how do you picture it in real life?`,
+    },
+    {
+      speaker: 'edina',
+      name: 'Tutor Edina',
+      text: `${base.slides[0]?.corePoint || base.introCards[2] || ''}`,
+    },
+    {
+      speaker: 'eddy',
+      name: 'Eddy',
+      text: `Oh, that makes a huge difference! What is a quick real-world example students should keep in their pocket for exams?`,
+    },
+    {
+      speaker: 'edina',
+      name: 'Tutor Edina',
+      text: `${base.slides[0]?.workedExample || base.slides[1]?.workedExample || ''} And remember this habit: ${base.roundUp.takeaways[0] || ''}`,
+    },
+    {
+      speaker: 'eddy',
+      name: 'Eddy',
+      text: `Clean, simple, and easy to remember! Thanks Tutor Edina — now try the practical challenge or test yourself on the 10-question final quiz.`,
+    },
+  ];
+
+  // Build 10 capstone mastery questions combining concept recognition, real-life examples, reading, and transfer
+  const nounCapstone: SlideQuizQuestion[] = isNoun
+    ? [
+        ...slideQuizQuestions,
+        {
+          question: 'Which sentence uses a Proper Noun correctly with a capital letter?',
+          options: [
+            'My cousin travelled to abuja on monday.',
+            'My cousin travelled to Abuja on Monday.',
+            'my Cousin travelled to Abuja on monday.',
+            'My cousin travelled to ABuja on MonDay.',
+          ],
+          correctIndex: 1,
+          explanation: '"Abuja" (city) and "Monday" (day) are proper nouns and must begin with capital letters.',
+        },
+        {
+          question: 'Which noun below names a PLACE?',
+          options: ['library', 'smiling', 'clever', 'running'],
+          correctIndex: 0,
+          explanation: '"Library" is a noun naming a place where books are read.',
+        },
+        {
+          question: 'Identify the Collective Noun in: "A pride of lions rested near the river."',
+          options: ['rested', 'near', 'pride', 'river'],
+          correctIndex: 2,
+          explanation: '"Pride" is the collective noun naming a group of lions.',
+        },
+        {
+          question: 'Which pair shows a Common Noun matched with a Proper Noun?',
+          options: [
+            'boy → happy',
+            'country → Nigeria',
+            'quickly → run',
+            'blue → yellow',
+          ],
+          correctIndex: 1,
+          explanation: '"country" is general (common noun) and "Nigeria" is its specific capitalized name (proper noun).',
+        },
+        {
+          question: 'Why are nouns essential in every clear story or sentence?',
+          options: [
+            'They tell who or what the sentence is about',
+            'They only add punctuation at the end',
+            'They replace all verbs in a paragraph',
+            'They are only used in mathematics',
+          ],
+          correctIndex: 0,
+          explanation: 'Nouns name the people, places, things, animals, and ideas so readers can picture your message clearly.',
+        },
+      ]
+    : [];
+
+  const finalQuizPool: SlideQuizQuestion[] = base.finalQuizQuestions && base.finalQuizQuestions.length >= 10
+    ? base.finalQuizQuestions.slice(0, 10)
+    : nounCapstone.length >= 10
+    ? nounCapstone.slice(0, 10)
+    : [
+        ...slideQuizQuestions,
+        ...defaultNotebook.readingQuizQuestions,
+        {
+          question: `True or False: Linking ${base.cleanConcept} to a real-life example makes it easier to recall in tests.`,
+          options: [
+            'True — real examples anchor understanding',
+            'False — only memorize without understanding',
+            'False — examples confuse learners',
+          ],
+          correctIndex: 0,
+          explanation: 'True! Pairing clear definitions with concrete examples builds lasting mastery.',
+        },
+        {
+          question: `In Tutor Edina and Eddy's studio discussion on ${base.topic}, what was the golden habit?`,
+          options: [
+            `Understand the core rule first, then verify with one concrete example`,
+            'Skip the reading and guess blindly',
+            'Never check your final answer',
+          ],
+          correctIndex: 0,
+          explanation: 'Start with the core rule and test it with one clear everyday example.',
+        },
+        {
+          question: `Which takeaway from ${base.topic} should you review before an exam?`,
+          options: [
+            base.roundUp.takeaways[0] || `Review the core rule of ${base.cleanConcept}`,
+            'Leave blank lines whenever unsure',
+            'Mix unrelated subjects together',
+          ],
+          correctIndex: 0,
+          explanation: base.roundUp.takeaways[0] || `Reviewing ${base.cleanConcept} regularly keeps it sharp!`,
+        },
+        {
+          question: `What can you do if a question on ${base.cleanConcept} looks tricky?`,
+          options: [
+            'Break it into clear small steps and test one simple example',
+            'Close your notebook immediately without checking',
+            'Pick an answer before reading the prompt',
+          ],
+          correctIndex: 0,
+          explanation: 'Calm step-by-step checking turns tricky problems into clear wins!',
+        },
+        {
+          question: `Final Reflection: After completing slides, video, reading, and podcast on ${base.topic}, you are ready to:`,
+          options: [
+            `Explain ${base.cleanConcept} clearly and apply it to new exercises`,
+            'Ignore all worked examples',
+            'Skip practice completely',
+          ],
+          correctIndex: 0,
+          explanation: `Well done! Explaining ${base.cleanConcept} in your own words proves genuine mastery.`,
+        },
+      ].slice(0, 10);
+
+  return {
+    ...base,
+    slideQuizQuestions,
+    notebook: defaultNotebook,
+    podcastTurns: defaultPodcast,
+    finalQuizQuestions: finalQuizPool,
+  };
 }
 
 export function buildCuratedVirtualLesson(params: {
@@ -741,7 +1115,7 @@ export function buildCuratedVirtualLesson(params: {
         `Example: ${spec.slides[0].workedExample}`,
       ].join('\n');
 
-      return {
+      return enrichLessonWithStudioModules({
         topic: spec.topicTitle,
         cleanConcept,
         subject: spec.subject,
@@ -758,7 +1132,7 @@ export function buildCuratedVirtualLesson(params: {
         },
         directAnswer,
         directSpoken: `${spec.definition} ${spec.everydayHook} ${spec.slides[0].workedExample}`,
-      };
+      });
     }
   }
 

@@ -3,22 +3,24 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * Server-side TTS proxy.
  *
- * Uses OpenAI `tts-1` (voice `nova`) when OPENAI_API_KEY is configured for
- * studio-quality clarity, and falls back to sentence-sized Google Translate TTS
- * chunks (<= 200 chars) so speech never warps or cuts mid-sentence.
+ * Uses OpenAI `tts-1` (`nova` for Tutor Edina, `onyx` for Eddy) when
+ * OPENAI_API_KEY is configured for ultra-fast studio voice clarity.
+ * If `?prefer=openai` is requested without an OpenAI key, returns 204 so the
+ * browser can speak immediately via Web Speech API with zero network lag.
  */
 export async function GET(request: NextRequest) {
   const rawText = (request.nextUrl.searchParams.get('text') ?? '').trim();
   const lang = request.nextUrl.searchParams.get('lang') ?? 'en-gb';
+  const voiceRole = request.nextUrl.searchParams.get('voice') ?? 'edina';
+  const preferOpenAi = request.nextUrl.searchParams.get('prefer') === 'openai';
 
   if (!rawText) {
     return NextResponse.json({ error: 'Missing text parameter' }, { status: 400 });
   }
 
-  // Normalize punctuation/whitespace and cap chunk length cleanly for crystal articulation
-  const safeText = rawText.replace(/\s+/g, ' ').slice(0, 220);
+  const safeText = rawText.replace(/\s+/g, ' ').slice(0, 260);
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
 
-  const openAiKey = process.env.OPENAI_API_KEY;
   if (openAiKey) {
     try {
       const openAiRes = await fetch('https://api.openai.com/v1/audio/speech', {
@@ -29,9 +31,9 @@ export async function GET(request: NextRequest) {
         },
         body: JSON.stringify({
           model: 'tts-1',
-          voice: 'nova',
+          voice: voiceRole === 'eddy' ? 'onyx' : 'nova',
           input: safeText,
-          speed: 0.96,
+          speed: 1.0,
           response_format: 'mp3',
         }),
       });
@@ -48,8 +50,17 @@ export async function GET(request: NextRequest) {
         });
       }
     } catch {
-      // Fall through cleanly to translate_tts
+      // Fall through cleanly
     }
+  }
+
+  if (preferOpenAi) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: {
+        'X-TTS-Mode': 'browser-instant',
+      },
+    });
   }
 
   try {
