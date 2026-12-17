@@ -257,6 +257,119 @@ class ResearchRequest(BaseModel):
     subject: str = "General Studies"
 
 
+class MathSolveRequest(BaseModel):
+    topic: str = "Subtraction"
+    expression: str = ""
+
+
+class SpellingBreakdownRequest(BaseModel):
+    word: str = "education"
+
+
+@app.post("/edina/math-solve")
+def edina_math_solve(req: MathSolveRequest):
+    raw = f"{req.expression} {req.topic}".strip()
+    sub_match = re.search(r"(\d+)\s*[-−]\s*(\d+)", raw)
+    add_match = re.search(r"(\d+)\s*\+\s*(\d+)", raw)
+    mul_match = re.search(r"(\d+)\s*[×x*]\s*(\d+)", raw, re.I)
+    div_match = re.search(r"(\d+)\s*[÷/]\s*(\d+)", raw)
+
+    if sub_match or re.search(r"\b(subtract|subtraction|minus|take away|borrowing|regrouping)\b", raw, re.I):
+        a = int(sub_match.group(1)) if sub_match else 54
+        b = int(sub_match.group(2)) if sub_match else 27
+        big, small = max(a, b), min(a, b)
+        diff = big - small
+        big_o, big_t = big % 10, big // 10
+        small_o, small_t = small % 10, small // 10
+        borrow = big_o < small_o
+        steps = [
+            f"Align Tens & Ones vertically: {big} on top, - {small} below.",
+            (f"Ones: {big_o} < {small_o}, borrow 1 Ten (10 Ones) -> Tens: {big_t - 1}, Ones: {10 + big_o}."
+             if borrow else f"Ones: {big_o} - {small_o} = {big_o - small_o}."),
+            f"Ones answer digit: {(10 + big_o - small_o) if borrow else (big_o - small_o)}.",
+            f"Tens: {(big_t - 1) if borrow else big_t} - {small_t} = {diff // 10}. Final Answer = {diff}.",
+        ]
+        return {
+            "operation": "subtraction",
+            "expression": f"{big} - {small} = {diff}",
+            "answer": str(diff),
+            "steps": steps,
+            "verification": f"{diff} + {small} = {big}",
+        }
+
+    if add_match or re.search(r"\b(addition|add|plus|sum|carrying)\b", raw, re.I):
+        a = int(add_match.group(1)) if add_match else 48
+        b = int(add_match.group(2)) if add_match else 37
+        total = a + b
+        ones_sum = (a % 10) + (b % 10)
+        carry = 1 if ones_sum >= 10 else 0
+        return {
+            "operation": "addition",
+            "expression": f"{a} + {b} = {total}",
+            "answer": str(total),
+            "steps": [
+                f"Align Tens & Ones vertically: {a} + {b}.",
+                f"Ones: {a % 10} + {b % 10} = {ones_sum} (write {ones_sum % 10}, carry {carry}).",
+                f"Tens: {a // 10} + {b // 10} + {carry} = {total // 10}. Final Answer = {total}.",
+            ],
+            "verification": f"{total} - {b} = {a}",
+        }
+
+    if mul_match or re.search(r"\b(multiply|multiplication|times|product)\b", raw, re.I):
+        a = max(1, int(mul_match.group(1))) if mul_match else 24
+        b = max(1, int(mul_match.group(2))) if mul_match else 6
+        prod = a * b
+        return {
+            "operation": "multiplication",
+            "expression": f"{a} x {b} = {prod}",
+            "answer": str(prod),
+            "steps": [
+                f"Split {a} into Tens ({(a // 10) * 10}) + Ones ({a % 10}).",
+                f"{a % 10} x {b} = {(a % 10) * b}; {(a // 10) * 10} x {b} = {((a // 10) * 10) * b}.",
+                f"Add partial products: {((a // 10) * 10) * b} + {(a % 10) * b} = {prod}.",
+            ],
+            "verification": f"{prod} / {b} = {a}",
+        }
+
+    if div_match or re.search(r"\b(divide|division|quotient|remainder)\b", raw, re.I):
+        a = max(1, int(div_match.group(1))) if div_match else 84
+        b = max(1, int(div_match.group(2))) if div_match else 4
+        q, rem = divmod(a, b)
+        return {
+            "operation": "division",
+            "expression": f"{a} / {b} = {q}" + (f" R {rem}" if rem else ""),
+            "answer": f"{q}" + (f" remainder {rem}" if rem else ""),
+            "steps": [
+                f"Count equal groups of {b} inside {a}.",
+                f"{b} x {q} = {b * q}.",
+                f"Remainder = {a} - {b * q} = {rem}.",
+            ],
+            "verification": f"({q} x {b}) + {rem} = {a}",
+        }
+
+    return {
+        "operation": "general",
+        "expression": req.topic,
+        "answer": "Worked formula and steps ready",
+        "steps": ["Identify the rule", "Substitute known values step by step", "Verify your answer"],
+        "verification": "Double-check units and inverse operation",
+    }
+
+
+@app.post("/edina/spelling-breakdown")
+def edina_spelling_breakdown(req: SpellingBreakdownRequest):
+    clean = re.sub(r"[^a-zA-Z]", "", req.word or "education").lower() or "education"
+    syllables = re.findall(r"[^aeiouy]*[aeiouy]+(?:[^aeiouy](?![aeiouy]))?", clean) or [clean]
+    vowels = len(re.findall(r"[aeiou]", clean))
+    return {
+        "word": clean,
+        "letters": list(clean.upper()),
+        "syllables": syllables,
+        "syllableCount": len(syllables),
+        "vowelCount": vowels,
+    }
+
+
 @app.post("/edina/research")
 def edina_research(req: ResearchRequest):
     clean = re.sub(r"[^a-zA-Z0-9\s-]", " ", req.term).strip()

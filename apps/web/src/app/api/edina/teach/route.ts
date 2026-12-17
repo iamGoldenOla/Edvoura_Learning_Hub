@@ -13,6 +13,7 @@ import {
   type LearningStyleId,
 } from '@/lib/edina/virtualLessonEngine';
 import { researchConceptDeeply } from '@/lib/edina/deepResearch';
+import { detectTopicDomain } from '@/lib/edina/mathWorkingsEngine';
 
 export type LessonNoteDraft = {
   topic: string;
@@ -196,8 +197,15 @@ async function buildStructuredVirtualLesson(params: {
     subject: params.subject,
     gradeLevel: params.gradeLevel,
   });
+  const domainInfo = detectTopicDomain(params.question, params.subject);
 
   const researchBlock = [
+    domainInfo.mathSolution
+      ? `MUST-INCLUDE WORKED MATH STEPS (${domainInfo.mathSolution.title}):\nExpression: ${domainInfo.mathSolution.expression}\nSteps: ${domainInfo.mathSolution.steps.join(' -> ')}\nCheck: ${domainInfo.mathSolution.verification}`
+      : '',
+    domainInfo.spellingInfo
+      ? `MUST-INCLUDE SPELLING / PHONICS BREAKDOWN (${domainInfo.spellingInfo.word}): Syllables = ${domainInfo.spellingInfo.syllables.join(' · ')}. Rule: ${domainInfo.spellingInfo.spellingTip}`
+      : '',
     research.dictionaryDefinition ? `Dictionary Meaning (${research.partOfSpeech || 'term'}): ${research.dictionaryDefinition}` : '',
     research.dictionaryExample ? `Usage Sentence: ${research.dictionaryExample}` : '',
     research.wikiSummary ? `Encyclopedia Knowledge: ${research.wikiSummary.slice(0, 650)}` : '',
@@ -227,7 +235,7 @@ async function buildStructuredVirtualLesson(params: {
       : `Learner level: ${params.gradeLevel}. Keep analogies vivid, age-appropriate, concrete, and crystal clear.`;
 
   const aiAttempt = await generateDirectTextWithFallback({
-    systemPrompt: `You are Tutor Edina, an extraordinarily brilliant, warm, versatile educator with 100+ years of cross-disciplinary mastery across ALL fields (STEM, Humanities, Languages, Law, Economics, Coding, Vocational Trades, Exam Prep). Synthesize the live research dossier below so your teaching is factually sharp, deeply illuminating, and crystal clear for the learner. NEVER output generic writing tips unless asked about writing craft. Return ONLY valid JSON (no markdown fence) matching this exact shape:
+    systemPrompt: `You are Tutor Edina, an extraordinarily brilliant, warm, versatile educator with 100+ years of cross-disciplinary mastery across ALL fields (Mathematics, English, Spelling & Phonics, Sciences, Humanities, Economics, Coding, Exam Prep). If the topic is Mathematics, you MUST include concrete numerical step-by-step workings (e.g., vertical column steps, carrying/borrowing, algebra lines, worked examples, and inverse verification checks — NEVER give vague advice). If Spelling/Vocabulary, include syllable chunks and spelling rules. Synthesize the live research dossier below so your teaching is factually sharp, deeply illuminating, and crystal clear for the learner. Return ONLY valid JSON (no markdown fence) matching this exact shape:
 {
   "topic": "Short Lesson Title",
   "introCards": ["Card 1 greeting & naming the topic", "Card 2 matching ${styleDesc}", "Card 3 core real-life definition of ${cleanTerm}", "Card 4 practical hook before we inspect slides"],

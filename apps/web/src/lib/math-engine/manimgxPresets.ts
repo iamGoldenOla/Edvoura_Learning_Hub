@@ -135,6 +135,136 @@ export const MANIMGX_PRESETS: MathScenePreset[] = [
   },
 
   {
+    id: 'subtraction-borrowing',
+    title: 'Column Subtraction & Regrouping (Grades 1–6)',
+    category: 'Elementary (Grades 1-6)',
+    difficulty: 'Grade 1-3',
+    summary: 'Watch step-by-step vertical subtraction in action! Slide the numbers to practice borrowing 1 Ten (10 Ones) when the top digit is smaller.',
+    formula: '\\text{Minuend} - \\text{Subtrahend} = \\text{Difference}',
+    explanation: [
+      'Line up Tens under Tens and Ones under Ones before subtracting.',
+      'Start ALWAYS on the right side in the Ones column.',
+      'If the top Ones digit is smaller than the bottom Ones digit, borrow 1 Ten (which equals 10 Ones) from the Tens column.',
+      'Always verify your subtraction answer using inverse addition: Difference + Bottom Number = Top Number!'
+    ],
+    parameters: [
+      { id: 'topNum', name: 'Top Number (Minuend)', min: 20, max: 99, step: 1, default: 54 },
+      { id: 'bottomNum', name: 'Bottom Number (Take Away)', min: 1, max: 89, step: 1, default: 27 },
+    ],
+    manimgxCode: `# Edvoura MathMotion - Column Subtraction & Borrowing`,
+    drawScene: (ctx, width, height, t, params) => {
+      const rawTop = Math.max(11, Math.min(99, Math.round(params.topNum ?? 54)));
+      const rawBottom = Math.max(1, Math.min(rawTop, Math.round(params.bottomNum ?? 27)));
+      const diff = rawTop - rawBottom;
+      const topTens = Math.floor(rawTop / 10);
+      const topOnes = rawTop % 10;
+      const botTens = Math.floor(rawBottom / 10);
+      const botOnes = rawBottom % 10;
+      const needsBorrow = topOnes < botOnes;
+
+      const phase = Math.min(1, t * 1.25);
+      const leftX = width * 0.16;
+      const colTensX = leftX + 60;
+      const colOnesX = leftX + 135;
+
+      // Column headers
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillStyle = '#2563EB';
+      ctx.fillText('TENS', colTensX, height * 0.16);
+      ctx.fillStyle = '#DC2626';
+      ctx.fillText('ONES', colOnesX, height * 0.16);
+
+      // Borrowing annotations if needed
+      if (needsBorrow && phase > 0.22) {
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillStyle = '#16A34A';
+        ctx.fillText(`${topTens - 1}`, colTensX - 18, height * 0.26);
+        ctx.fillText(`1${topOnes}`, colOnesX + 12, height * 0.26);
+
+        // Cross out original digits
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(colTensX - 14, height * 0.43);
+        ctx.lineTo(colTensX + 14, height * 0.31);
+        ctx.moveTo(colOnesX - 14, height * 0.43);
+        ctx.lineTo(colOnesX + 14, height * 0.31);
+        ctx.stroke();
+      }
+
+      // Main numbers
+      ctx.font = '900 44px sans-serif';
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(`${topTens}`, colTensX, height * 0.4);
+      ctx.fillText(`${topOnes}`, colOnesX, height * 0.4);
+
+      ctx.fillStyle = '#DC2626';
+      ctx.fillText('−', colTensX - 55, height * 0.56);
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(`${botTens > 0 ? botTens : ''}`, colTensX, height * 0.56);
+      ctx.fillText(`${botOnes}`, colOnesX, height * 0.56);
+
+      // Equals bar
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(colTensX - 50, height * 0.64);
+      ctx.lineTo(colOnesX + 34, height * 0.64);
+      ctx.stroke();
+
+      // Answer digits reveal
+      const ansTens = Math.floor(diff / 10);
+      const ansOnes = diff % 10;
+      ctx.font = '900 46px sans-serif';
+      if (phase > 0.45) {
+        ctx.fillStyle = '#1D4ED8';
+        ctx.fillText(`${ansOnes}`, colOnesX, height * 0.8);
+      }
+      if (phase > 0.72) {
+        ctx.fillStyle = '#1D4ED8';
+        ctx.fillText(`${ansTens > 0 ? ansTens : ''}`, colTensX, height * 0.8);
+      }
+
+      // Right-hand step explanation card
+      const cardX = width * 0.68;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.fillRect(width * 0.44, height * 0.14, width * 0.5, height * 0.72);
+      ctx.strokeRect(width * 0.44, height * 0.14, width * 0.5, height * 0.72);
+
+      const boxLeft = width * 0.47;
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '900 18px sans-serif';
+      ctx.fillText(`Worked Steps: ${rawTop} − ${rawBottom}`, boxLeft, height * 0.25);
+
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillStyle = '#1E40AF';
+      const step1 = needsBorrow
+        ? `1. Ones: ${topOnes} < ${botOnes}, borrow 1 ten!`
+        : `1. Ones: ${topOnes} − ${botOnes} = ${ansOnes}`;
+      ctx.fillText(step1, boxLeft, height * 0.37);
+
+      ctx.fillStyle = '#B91C1C';
+      const step2 = needsBorrow
+        ? `2. Now ${10 + topOnes} − ${botOnes} = ${ansOnes} ones`
+        : `2. No borrowing needed.`;
+      ctx.fillText(step2, boxLeft, height * 0.49);
+
+      ctx.fillStyle = '#047857';
+      const effectiveTens = needsBorrow ? topTens - 1 : topTens;
+      ctx.fillText(`3. Tens: ${effectiveTens} − ${botTens} = ${ansTens} tens`, boxLeft, height * 0.61);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '900 16px sans-serif';
+      ctx.fillText(`Check: ${diff} + ${rawBottom} = ${rawTop} ✓`, boxLeft, height * 0.76);
+      void cardX;
+    },
+  },
+
+  {
     id: 'multiplication-grid',
     title: 'Visual Multiplication Array (Grades 2–5)',
     category: 'Elementary (Grades 1-6)',

@@ -1,3 +1,5 @@
+import { detectTopicDomain } from './mathWorkingsEngine';
+
 export type LearningStyleId = 'theorist' | 'builder' | 'practitioner';
 
 export type LessonVisualTile = {
@@ -617,6 +619,312 @@ const CURATED_CONCEPTS: CuratedSpec[] = [
       'Plant turgidity keeps stems upright thanks to water entering cells by osmosis.',
     ],
   },
+  {
+    match: /\b(subtract|subtraction|minus|take away|borrowing|regrouping)\b/i,
+    topicTitle: 'Subtraction — Take Away, Column Workings & Borrowing',
+    subject: 'Mathematics',
+    definition:
+      'Subtraction means taking away a smaller amount from a larger total, or finding the exact difference between two numbers. When a top digit is smaller than the digit below it, we borrow 1 Ten (10 Ones) cleanly from the next column.',
+    everydayHook:
+      'Suppose you enter the school tuck shop with ₦54 and buy snacks worth ₦27. How much change comes back? Vertical column subtraction with borrowing gives the exact answer: ₦27!',
+    slides: [
+      {
+        title: '1. What Subtraction Means & Simple Working (18 − 5)',
+        corePoint:
+          'Subtraction (symbol: −) finds what is left after taking away, or the distance between two numbers on a number line.',
+        bullets: [
+          'Example A (No Borrowing): Solve 18 − 5.',
+          'Line up Tens & Ones: Ones column is 8 − 5 = 3; Tens column stays 1.',
+          'Final Answer: 18 − 5 = 13. Check by adding back: 13 + 5 = 18 ✓',
+        ],
+        workedExample:
+          'Number Line Check: Start at 18 and hop backward 5 steps (17, 16, 15, 14, 13). Answer = 13!',
+        spokenScript:
+          'Slide one: What is subtraction? Subtraction means taking away or finding the difference between two numbers. Look at our first working: 18 minus 5. Subtract the ones first: 8 minus 5 equals 3, keep the 1 ten, and the answer is 13.',
+      },
+      {
+        title: '2. Vertical Column Subtraction With Borrowing (54 − 27)',
+        corePoint:
+          'Always start on the right (Ones column). If top Ones < bottom Ones, borrow 1 Ten (= 10 Ones) from the Tens column.',
+        bullets: [
+          'Step 1 (Set up): Write 54 on top and − 27 directly below (Tens under Tens, Ones under Ones).',
+          'Step 2 (Borrow): In Ones, 4 is smaller than 7! Borrow 1 Ten from 5 Tens -> 5 becomes 4, and 4 Ones becomes 14 Ones.',
+          'Step 3 (Subtract Ones & Tens): Ones: 14 − 7 = 7. Tens: 4 − 2 = 2.',
+        ],
+        workedExample:
+          'Worked Solution: 54 − 27 = 27. Quick Inverse Check: 27 + 27 = 54 ✓ (Exact match!)',
+        spokenScript:
+          'Slide two: Let us solve 54 minus 27 step by step. Always start in the ones column on the right. Four is smaller than seven, so we borrow one ten from five tens. Five becomes four, and four ones becomes fourteen ones. Fourteen minus seven is seven; four tens minus two tens is two. So 54 minus 27 equals 27!',
+      },
+      {
+        title: '3. Zeroes, Word Problems & Inverse Checking (85 − 38)',
+        corePoint:
+          'Test your subtraction every single time using Inverse Addition: Difference + Number Subtracted = Starting Total.',
+        bullets: [
+          'Word Problem: Victoria saved ₦85 and spent ₦38 on coloured pencils. How much is left?',
+          'Working: Ones (5 < 8 -> borrow 1 Ten from 8 Tens): 8 becomes 7, 5 becomes 15 -> 15 − 8 = 7.',
+          'Tens: 7 − 3 = 4. Remaining Change = ₦47. Check: 47 + 38 = 85 ✓',
+        ],
+        workedExample:
+          'Practice Working: Solve 70 − 24 -> Borrow 1 Ten so 7 becomes 6 and 0 becomes 10 -> 10 − 4 = 6, 6 − 2 = 4 -> Answer: 46.',
+        spokenScript:
+          'Slide three: Real-world word problem and checking. Victoria has 85 naira and spends 38 naira. Borrowing one ten turns 5 into 15 minus 8 equals 7, and 7 tens minus 3 tens equals 4. Change left is 47 naira. Check by adding 47 plus 38 equals 85!',
+      },
+    ],
+    visualBreakdown: [
+      {
+        category: 'Example 1 (Simple)',
+        items: [
+          { label: '18 − 5 = 13', detail: 'No borrowing needed', example: 'Ones: 8 − 5 = 3; Tens: 1 − 0 = 1' },
+          { label: 'Inverse Check', detail: 'Verify with addition', example: '13 + 5 = 18 ✓' },
+        ],
+      },
+      {
+        category: 'Example 2 (Borrowing)',
+        items: [
+          { label: '54 − 27 = 27', detail: 'Borrow 1 Ten → 14 Ones', example: '14 − 7 = 7, then 4 − 2 = 2' },
+          { label: '85 − 38 = 47', detail: 'Word problem working', example: '15 − 8 = 7, then 7 − 3 = 4' },
+        ],
+      },
+    ],
+    shortRead: {
+      title: 'The Golden Rule of Borrowing in Subtraction',
+      passage: [
+        'When subtracting vertically, NEVER flip digits upside down just because a top digit is smaller (for example, 54 − 27 is NOT 33!). Instead, borrow 1 Ten worth 10 Ones from the Tens neighbour on the left.',
+        'Once 5 Tens becomes 4 Tens and 4 Ones grows to 14 Ones, 14 − 7 = 7 and 4 − 2 = 2, giving the true answer 27. Always verify with addition: 27 + 27 = 54.',
+      ],
+      checkQuestion: 'When solving 54 − 27, what do the Ones and Tens become after borrowing?',
+      options: [
+        '4 Tens and 14 Ones -> 14 − 7 = 7, 4 − 2 = 2 (Answer: 27)',
+        '5 Tens and 14 Ones -> Answer: 37',
+        'Flip 7 − 4 = 3 -> Answer: 23',
+      ],
+      correctIndex: 0,
+      explanation: 'Borrowing 1 Ten reduces 5 Tens to 4 Tens and increases 4 Ones to 14 Ones, yielding 27!',
+    },
+    practicalLab: {
+      title: 'Show Your Subtraction Workings (+75 SP)',
+      instruction: 'Solve 63 − 28 showing every column step (borrowing in Ones, Tens subtraction, and inverse addition check).',
+      hint: 'Since 3 < 8, borrow 1 Ten from 6 Tens so 6 becomes 5 and 3 becomes 13. Then compute 13 − 8 and 5 − 2!',
+      starterPrompt: 'Write your step-by-step subtraction working for 63 − 28:',
+      sampleAnswer: 'Borrow 1 Ten: 6 becomes 5, 3 becomes 13. Ones: 13 − 8 = 5. Tens: 5 − 2 = 3. Answer = 35. Check: 35 + 28 = 63.',
+      expectedKeywords: ['35'],
+    },
+    takeaways: [
+      'Line up Tens and Ones vertically and ALWAYS start subtracting from the Ones column.',
+      'When top Ones < bottom Ones, borrow 1 Ten (= 10 Ones) from the Tens column.',
+      'Verify every answer by adding back: Difference + Subtrahend = Starting Number.',
+    ],
+  },
+  {
+    match: /\b(add|addition|plus|carrying)\b/i,
+    topicTitle: 'Addition — Combining Quantities & Column Carrying',
+    subject: 'Mathematics',
+    definition:
+      'Addition combines two or more numbers into one total sum (symbol: +). When digits in a column add up to 10 or more, write down the Ones digit and carry the extra Ten over to the next column left.',
+    everydayHook:
+      'Adding ₦48 + ₦37 at the stationery shop? Add the Ones first (8 + 7 = 15: write 5, carry 1), then add Tens (4 + 3 + 1 = 8) to get ₦85!',
+    slides: [
+      {
+        title: '1. Place Value Addition & Simple Sums (24 + 13)',
+        corePoint: 'Line up Ones under Ones and Tens under Tens, working cleanly from right to left.',
+        bullets: [
+          'Ones: 4 + 3 = 7.',
+          'Tens: 2 + 1 = 3.',
+          'Worked Result: 24 + 13 = 37.',
+        ],
+        workedExample: 'Commutative Property Check: 24 + 13 = 37 AND 13 + 24 = 37!',
+        spokenScript:
+          'Slide one: Simple addition lines up ones under ones and tens under tens. For 24 plus 13, 4 plus 3 is 7 ones, and 2 plus 1 is 3 tens, making 37.',
+      },
+      {
+        title: '2. Vertical Column Addition With Carrying (48 + 37)',
+        corePoint: 'Whenever a column sums to 10 or more, write the right-hand digit below and carry 1 to the column on the left.',
+        bullets: [
+          'Step 1 (Ones): 8 + 7 = 15 (1 Ten + 5 Ones). Write 5 under Ones, carry +1 above Tens.',
+          'Step 2 (Tens): 4 + 3 + 1 (carried) = 8 Tens.',
+          'Step 3 (Final Sum & Check): 48 + 37 = 85. Inverse check: 85 − 37 = 48 ✓',
+        ],
+        workedExample: 'Worked Example 2: 67 + 29 -> 7 + 9 = 16 (write 6, carry 1) -> 6 + 2 + 1 = 9 -> Answer: 96.',
+        spokenScript:
+          'Slide two: Addition with carrying! Look at 48 plus 37. In the ones column, 8 plus 7 equals 15. Write 5 in ones and carry 1 ten to the tens column. Now add tens: 4 plus 3 plus 1 carried equals 8, giving 85!',
+      },
+    ],
+    visualBreakdown: [
+      {
+        category: 'Column Carrying Steps',
+        items: [
+          { label: '48 + 37 = 85', detail: '8 + 7 = 15 (carry 1)', example: 'Tens: 4 + 3 + 1 = 8' },
+          { label: 'Inverse Check', detail: 'Verify by subtracting', example: '85 − 37 = 48 ✓' },
+        ],
+      },
+    ],
+    shortRead: {
+      title: 'Why Carrying Works in Base-Ten Addition',
+      passage: [
+        'Each column holds only single digits 0–9. Whenever 8 + 7 makes 15 Ones, 10 of those Ones bundle cleanly into 1 Ten (+1 carried left), leaving 5 in the Ones place.',
+      ],
+      checkQuestion: 'In 48 + 37, what happens in the Ones column first?',
+      options: [
+        '8 + 7 = 15, so write 5 and carry 1 Ten to Tens',
+        'Write 15 both digits under Ones -> 715',
+        'Subtract 8 − 7 = 1',
+      ],
+      correctIndex: 0,
+      explanation: '8 + 7 = 15 bundles 10 Ones into 1 carried Ten, leaving 5 Ones -> 85 total!',
+    },
+    practicalLab: {
+      title: 'Solve With Carrying (+75 SP)',
+      instruction: 'Compute 59 + 36 showing your carried Ten and final inverse subtraction check.',
+      hint: '9 + 6 = 15 (write 5, carry 1). Tens: 5 + 3 + 1 = 9.',
+      starterPrompt: 'Type your column working for 59 + 36:',
+      sampleAnswer: 'Ones: 9 + 6 = 15 (write 5, carry 1). Tens: 5 + 3 + 1 = 9. Answer = 95. Check: 95 − 36 = 59.',
+      expectedKeywords: ['95'],
+    },
+    takeaways: [
+      'Start from the Ones column on the right.',
+      'When a column reaches 10 or above, carry the Tens digit left.',
+    ],
+  },
+  {
+    match: /\b(multiply|multiplication|times|divide|division)\b/i,
+    topicTitle: 'Multiplication & Division — Arrays, Partial Products & Sharing',
+    subject: 'Mathematics',
+    definition:
+      'Multiplication repeats equal groups rapidly (24 × 6 = 144), while Division splits a total equally into groups (144 ÷ 6 = 24). They are opposite inverse operations!',
+    everydayHook:
+      'Buying 6 boxes with 24 crayons each? Instead of counting 144 crayons one by one, multiply (20 × 6) + (4 × 6) = 120 + 24 = 144!',
+    slides: [
+      {
+        title: '1. Multiplication by Partial Products (24 × 6)',
+        corePoint: 'Split multi-digit numbers into Tens + Ones, multiply each part, and add them cleanly!',
+        bullets: [
+          'Split 24 into 20 + 4.',
+          'Multiply Tens: 20 × 6 = 120.',
+          'Multiply Ones: 4 × 6 = 24 -> Total: 120 + 24 = 144.',
+        ],
+        workedExample: 'Vertical Check: 6 × 4 = 24 (write 4, carry 2) -> 6 × 2 = 12 + 2 = 14 -> 144!',
+        spokenScript:
+          'Slide one: Multiplying 24 by 6 using place value. Split 24 into 20 plus 4. Twenty times 6 equals 120, and 4 times 6 equals 24. Add 120 plus 24 to get 144!',
+      },
+      {
+        title: '2. Division & Long Division Check (84 ÷ 4)',
+        corePoint: 'Divide digit-by-digit from left to right (Tens first, then Ones) and multiply back to check.',
+        bullets: [
+          'Tens: How many 4s fit in 8? 2 (since 4 × 2 = 8).',
+          'Ones: How many 4s fit in 4? 1 (since 4 × 1 = 4).',
+          'Answer: 84 ÷ 4 = 21. Check: 21 × 4 = 84 ✓',
+        ],
+        workedExample: 'With Remainder: 29 ÷ 4 -> 4 × 7 = 28, remainder 29 − 28 = 1 -> 7 R 1!',
+        spokenScript:
+          'Slide two: Division shares equally from left to right. For 84 divided by 4, 8 tens divided by 4 equals 2 tens, and 4 ones divided by 4 equals 1 one, giving 21. Multiply back 21 times 4 equals 84!',
+      },
+    ],
+    visualBreakdown: [
+      {
+        category: 'Worked Operations',
+        items: [
+          { label: '24 × 6 = 144', detail: 'Partial products', example: '(20 × 6) + (4 × 6) = 120 + 24' },
+          { label: '84 ÷ 4 = 21', detail: 'Equal sharing + check', example: '21 × 4 = 84 ✓' },
+        ],
+      },
+    ],
+    shortRead: {
+      title: 'Multiplication & Division Fact Families',
+      passage: [
+        'Every multiplication fact gives two division checks automatically: if 12 × 7 = 84, then 84 ÷ 7 = 12 and 84 ÷ 12 = 7.',
+      ],
+      checkQuestion: 'Using partial products, what is (30 × 4) + (6 × 4) equal to for 36 × 4?',
+      options: ['144', '126', '94'],
+      correctIndex: 0,
+      explanation: '30 × 4 = 120 and 6 × 4 = 24; 120 + 24 = 144!',
+    },
+    practicalLab: {
+      title: 'Compute & Check (+75 SP)',
+      instruction: 'Work out 32 × 5 step by step using Tens and Ones, then write its inverse division check.',
+      hint: '(30 × 5) + (2 × 5) = 150 + 10.',
+      starterPrompt: 'Write your step-by-step working for 32 × 5:',
+      sampleAnswer: '30 × 5 = 150, 2 × 5 = 10 -> 150 + 10 = 160. Check: 160 ÷ 5 = 32.',
+      expectedKeywords: ['160'],
+    },
+    takeaways: [
+      'Split large numbers into Tens + Ones for fast accurate multiplication.',
+      'Check multiplication with division and division with multiplication.',
+    ],
+  },
+  {
+    match: /\b(spell|spelling|phonics|syllable|word formation|lexicore|vocabulary)\b/i,
+    topicTitle: 'Spelling & Word Building — Syllables, Phonics & Patterns',
+    subject: 'English & LexiCore',
+    definition:
+      'Accurate spelling combines hearing letter sounds (phonics), breaking long words into spoken beats (syllables), and spotting tricky English letter patterns (prefixes, suffixes, silent letters, and double consonants).',
+    everydayHook:
+      'Long words like "ed-u-ca-tion" or "un-believ-a-ble" feel intimidating only until you snap them into bite-sized syllable blocks!',
+    slides: [
+      {
+        title: '1. Break Every Long Word Into Syllable Beats',
+        corePoint: 'Every syllable contains at least one vowel sound (a, e, i, o, u, or y).',
+        bullets: [
+          'Example 1: ed · u · ca · tion (4 clear beats — spot "-tion" saying "shun").',
+          'Example 2: to · mor · row (one m, double r — remember: 1 Tom, 2 r’s!).',
+          'Example 3: nec · es · sar · y (1 collar "c", 2 sleeves "ss" — never mix them up!).',
+        ],
+        workedExample: '"environment" -> en · vi · ron · ment (4 beats — do not drop the silent-sounding "n" in iron!).',
+        spokenScript:
+          'Slide one: Smart spelling starts with breaking big words into syllable beats. Listen to education: ed, u, ca, tion. Remember necessary with one c for collar and two s’s for sleeves!',
+      },
+      {
+        title: '2. Phonics Blends, Silent Letters & Word Families',
+        corePoint: 'Root words + Prefixes (un-, re-, dis-) + Suffixes (-tion, -ment, -ful) keep predictable patterns.',
+        bullets: [
+          'Silent Letters: know (silent k), write (silent w), honest (silent h), island (silent s).',
+          'Drop Silent-E before vowel suffixes: hope + ing = hoping (keep E before consonant: hopeful).',
+          'I-before-E Rule: believe, friend (except after C: receive, ceiling).',
+        ],
+        workedExample: 'care + ful = careful (only ONE L in "-ful"); happy + ness = happiness (y -> i before -ness).',
+        spokenScript:
+          'Slide two: Prefixes, suffixes, and silent letters. When adding a suffix starting with a vowel like i-n-g to hope, drop the silent e to spell hoping. And remember i before e except after c, as in friend and receive!',
+      },
+    ],
+    visualBreakdown: [
+      {
+        category: 'Syllable Chunking',
+        items: [
+          { label: 'ed · u · ca · tion', detail: 'Ending pattern -tion', example: 'celebration, station, nation' },
+          { label: 'nec · es · sar · y', detail: '1 C, 2 S rule', example: 'Always double the S, single C' },
+        ],
+      },
+      {
+        category: 'Suffix Spelling Rules',
+        items: [
+          { label: 'hope → hoping', detail: 'Drop silent E + ing', example: 'make → making, write → writing' },
+          { label: 'happy → happiness', detail: 'Change Y → I + ness', example: 'busy → business, carry → carried' },
+        ],
+      },
+    ],
+    shortRead: {
+      title: 'The Four-Step Spelling Super-Check',
+      passage: [
+        'Champion spellers never guess randomly. Look at the word, Say it slowly in syllables, Cover it while spelling aloud, Write it cleanly, and Check each vowel team and double consonant!',
+      ],
+      checkQuestion: 'Which spelling applies the "change y to i before -ness" rule correctly?',
+      options: ['happiness', 'happyness', 'happines'],
+      correctIndex: 0,
+      explanation: 'When a consonant precedes Y (hap-p-y), change Y to I before adding -ness -> happiness!',
+    },
+    practicalLab: {
+      title: 'Break & Spell Correctly (+75 SP)',
+      instruction: 'Break "beautiful" or "friend" into syllable/phonics parts and write one clean example sentence using it.',
+      hint: 'beau · ti · ful (note: one L at the end "-ful").',
+      starterPrompt: 'Write your syllable breakdown and sentence:',
+      sampleAnswer: 'beau · ti · ful — Our classroom looks bright and beautiful today!',
+      expectedKeywords: [],
+    },
+    takeaways: [
+      'Chunk big words into vowel-led syllables before writing.',
+      'Check silent letters, -tion endings, and Y -> I suffix changes.',
+    ],
+  },
 ];
 
 function buildGenericConceptLesson(params: {
@@ -630,8 +938,14 @@ function buildGenericConceptLesson(params: {
   const cleanConcept = params.concept;
   const titled = titleCase(cleanConcept);
   const styleLead = buildStyleToneLead(params.style, cleanConcept);
+  const domain = detectTopicDomain(params.rawQuestion, params.subject);
+  const mathSol = domain.mathSolution;
 
-  const coreDef = params.wikiExtract?.trim()
+  const coreDef = mathSol
+    ? `${titled} — ${mathSol.expression}. Steps: ${mathSol.steps.join(' ')} (${mathSol.verification})`
+    : domain.spellingInfo
+    ? `${domain.spellingInfo.spellingTip}`
+    : params.wikiExtract?.trim()
     ? params.wikiExtract.trim()
     : `${titled} is an important concept in ${params.subject}. At its heart, it names or explains a specific rule, structure, or relationship that helps us solve real problems clearly and accurately.`;
 
@@ -642,41 +956,73 @@ function buildGenericConceptLesson(params: {
     `Next on the whiteboard, we will break ${titled} into clear parts, inspect concrete examples, and practise together step by step.`,
   ];
 
-  const slides: LessonSlide[] = [
-    {
-      title: `1. Core Meaning of ${titled}`,
-      corePoint: coreDef,
-      bullets: [
-        `Target Concept: ${titled} (${params.subject} · ${params.gradeLevel}).`,
-        `Ask First: What is the clearest one-sentence definition of ${titled}?`,
-        `Connect to Life: Picture where ${titled} shows up outside the textbook.`,
-      ],
-      workedExample: `Start any explanation of ${titled} by giving its clear definition first, followed by one real-world example you can picture immediately.`,
-      spokenScript: `Slide one: The core meaning of ${titled}. ${coreDef} Notice how starting with a clear picture makes every question about ${titled} much easier to handle.`,
-    },
-    {
-      title: `2. How ${titled} Works Step by Step`,
-      corePoint: `Break ${titled} into Cause -> Rule -> Real Example instead of trying to memorize everything at once.`,
-      bullets: [
-        `Identify the main parts or key terms inside ${titled}.`,
-        `Trace how one change leads to the next result cleanly.`,
-        `Check for common mistakes or look-alike terms students confuse with ${titled}.`,
-      ],
-      workedExample: `When answering a class or exam question about ${titled}, write: (1) Definition, (2) Key rule or feature, (3) Concrete example.`,
-      spokenScript: `Slide two: How ${titled} works step by step. Break it into three steady beats: first define ${titled} cleanly, second state its main rule or feature, and third anchor it with one concrete example.`,
-    },
-  ];
+  const slides: LessonSlide[] = mathSol
+    ? [
+        {
+          title: `1. ${mathSol.title}`,
+          corePoint: `${mathSol.expression} — Verified Step-by-Step Solution`,
+          bullets: mathSol.steps.slice(0, 4),
+          workedExample: `Final Answer: ${mathSol.answer}  |  Check: ${mathSol.verification}`,
+          spokenScript: `Slide one: Let us work through ${mathSol.expression} step by step. ${mathSol.steps.join(' ')} Final answer: ${mathSol.answer}.`,
+        },
+        {
+          title: `2. How to Check & Practise (${titled})`,
+          corePoint: mathSol.verification,
+          bullets: [
+            'Always align place values cleanly (Hundreds, Tens, Ones).',
+            'Work systematically from right to left unless dividing.',
+            'Test your answer using the opposite (inverse) operation!',
+          ],
+          workedExample: `Launch the Interactive MathMotion Studio below to adjust numbers live and watch the visual proof!`,
+          spokenScript: `Slide two: Always verify your calculation using the inverse operation: ${mathSol.verification}. Open the MathMotion Studio below whenever you want to experiment with new numbers!`,
+        },
+      ]
+    : [
+        {
+          title: `1. Core Meaning of ${titled}`,
+          corePoint: coreDef,
+          bullets: [
+            `Target Concept: ${titled} (${params.subject} · ${params.gradeLevel}).`,
+            `Ask First: What is the clearest one-sentence definition of ${titled}?`,
+            `Connect to Life: Picture where ${titled} shows up outside the textbook.`,
+          ],
+          workedExample: `Start any explanation of ${titled} by giving its clear definition first, followed by one real-world example you can picture immediately.`,
+          spokenScript: `Slide one: The core meaning of ${titled}. ${coreDef} Notice how starting with a clear picture makes every question about ${titled} much easier to handle.`,
+        },
+        {
+          title: `2. How ${titled} Works Step by Step`,
+          corePoint: `Break ${titled} into Cause -> Rule -> Real Example instead of trying to memorize everything at once.`,
+          bullets: [
+            `Identify the main parts or key terms inside ${titled}.`,
+            `Trace how one change leads to the next result cleanly.`,
+            `Check for common mistakes or look-alike terms students confuse with ${titled}.`,
+          ],
+          workedExample: `When answering a class or exam question about ${titled}, write: (1) Definition, (2) Key rule or feature, (3) Concrete example.`,
+          spokenScript: `Slide two: How ${titled} works step by step. Break it into three steady beats: first define ${titled} cleanly, second state its main rule or feature, and third anchor it with one concrete example.`,
+        },
+      ];
 
-  const directAnswer = [
-    `Tutor Edina · ${titled} (${params.subject})`,
-    ``,
-    `Clear Meaning: ${coreDef}`,
-    ``,
-    `How to Remember ${titled}:`,
-    `1. State the exact meaning simply without hiding behind heavy words.`,
-    `2. Picture one real-life situation or example where ${titled} appears.`,
-    `3. Test yourself: Explain ${titled} in one clean sentence to a friend.`,
-  ].join('\n');
+  const directAnswer = mathSol
+    ? [
+        `Tutor Edina · ${mathSol.title}`,
+        ``,
+        `Solved Expression: ${mathSol.expression}`,
+        ``,
+        `Step-by-Step Workings:`,
+        ...mathSol.steps.map((s, i) => `${i + 1}. ${s}`),
+        ``,
+        `Check: ${mathSol.verification}`,
+      ].join('\n')
+    : [
+        `Tutor Edina · ${titled} (${params.subject})`,
+        ``,
+        `Clear Meaning: ${coreDef}`,
+        ``,
+        `How to Remember ${titled}:`,
+        `1. State the exact meaning simply without hiding behind heavy words.`,
+        `2. Picture one real-life situation or example where ${titled} appears.`,
+        `3. Test yourself: Explain ${titled} in one clean sentence to a friend.`,
+      ].join('\n');
 
   const baseLesson: Omit<EdinaVirtualLesson, 'slideQuizQuestions' | 'notebook' | 'podcastTurns' | 'finalQuizQuestions'> = {
     topic: titled,

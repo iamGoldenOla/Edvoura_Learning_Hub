@@ -60,6 +60,9 @@ import {
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
 import AnimatedTutorAvatar from './AnimatedTutorAvatar';
 import AnimatedWhiteboardStage from './AnimatedWhiteboardStage';
+import MathAnimationCanvas from '@/components/curriculum/MathAnimationCanvas';
+import { MANIMGX_PRESETS } from '@/lib/math-engine/manimgxPresets';
+import { detectTopicDomain } from '@/lib/edina/mathWorkingsEngine';
 import { useSpeechInput } from '@/lib/voice/useSpeechInput';
 import { ClassroomQuizModal } from '@/components/dashboards/student/ClassroomQuizModal';
 
@@ -369,6 +372,8 @@ export default function EdinaVirtualClassroom({
   const [spokenWordIdx, setSpokenWordIdx] = useState(0);
   const [cascadeIdx, setCascadeIdx] = useState(-1);
   const [planHintOpen, setPlanHintOpen] = useState(true);
+  const [mathStudioOpen, setMathStudioOpen] = useState(false);
+  const [mathLabParams, setMathLabParams] = useState<Record<string, number>>({});
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [reactionBurst, setReactionBurst] = useState<string | null>(null);
@@ -1439,6 +1444,28 @@ export default function EdinaVirtualClassroom({
   const currentSlide = lesson.slides[slideIdx] || lesson.slides[0];
   const currentVideo = videos[activeVideoIdx] || videos[0] || null;
   const activePodcastTurn = lesson.podcastTurns[podcastTurnIdx] || lesson.podcastTurns[0];
+  const domainInfo = useMemo(
+    () => detectTopicDomain(lesson.cleanConcept || activeTopicQuery, activeSubject),
+    [lesson.cleanConcept, activeTopicQuery, activeSubject]
+  );
+  const matchedMathPreset = useMemo(() => {
+    if (!domainInfo.mathSolution) return null;
+    return (
+      MANIMGX_PRESETS.find((p) => p.id === domainInfo.mathSolution!.mathMotionPresetId) ||
+      MANIMGX_PRESETS[0]
+    );
+  }, [domainInfo]);
+  const resolvedMathParams = useMemo(() => {
+    if (!matchedMathPreset) return {};
+    const out: Record<string, number> = {};
+    matchedMathPreset.parameters.forEach((p) => {
+      out[p.id] =
+        mathLabParams[p.id] ??
+        domainInfo.mathSolution?.mathMotionDefaultParams?.[p.id] ??
+        p.default;
+    });
+    return out;
+  }, [matchedMathPreset, mathLabParams, domainInfo]);
   const resolvedPdfSliceUrl =
     activePdfSliceUrl ||
     weeklyLessons.find(
@@ -1673,39 +1700,93 @@ export default function EdinaVirtualClassroom({
           {/* 02 · WHITEBOARD SLIDES (Webbo3 Screenshots 2, 3, 4 Aesthetic + Dynamic Illustrations + Auto-Play) */}
           {activeStop === 'walkthrough' && (
             <div className="flex-1 rounded-3xl border-[2.5px] border-emerald-500/70 bg-[#070B12] text-white p-4 sm:p-5 flex flex-col justify-between gap-4">
-              {/* Top Horizontal Numbered Slide Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {lesson.slides.map((s, idx) => {
-                  const isCurr = !whiteboardComplete && slideIdx === idx;
-                  const isDone = whiteboardComplete || idx < slideIdx;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setWhiteboardComplete(false);
-                        playSlideAt(idx, lesson, autoPlayOn, playbackSpeed);
-                      }}
-                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                        isCurr
-                          ? 'bg-blue-600 border-sky-400 text-white shadow'
-                          : isDone
-                          ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
-                          : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
-                      }`}
-                    >
-                      <span className="w-4 h-4 rounded-full bg-black/40 text-[10px] font-black flex items-center justify-center">
-                        {isDone && !isCurr ? '✓' : idx + 1}
-                      </span>
-                      <span className="truncate max-w-[160px]">{s.title.replace(/^\d+\.\s*/, '')}</span>
-                    </button>
-                  );
-                })}
+              {/* Top Horizontal Numbered Slide Pills + MathMotion / LexiCore Switch */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <div className="flex items-center gap-2 overflow-x-auto">
+                  {lesson.slides.map((s, idx) => {
+                    const isCurr = !whiteboardComplete && slideIdx === idx;
+                    const isDone = whiteboardComplete || idx < slideIdx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          setMathStudioOpen(false);
+                          setWhiteboardComplete(false);
+                          playSlideAt(idx, lesson, autoPlayOn, playbackSpeed);
+                        }}
+                        className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                          isCurr
+                            ? 'bg-blue-600 border-sky-400 text-white shadow'
+                            : isDone
+                            ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
+                            : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
+                        }`}
+                      >
+                        <span className="w-4 h-4 rounded-full bg-black/40 text-[10px] font-black flex items-center justify-center">
+                          {isDone && !isCurr ? '✓' : idx + 1}
+                        </span>
+                        <span className="truncate max-w-[160px]">{s.title.replace(/^\d+\.\s*/, '')}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {domainInfo.isMath && matchedMathPreset && (
+                  <button
+                    type="button"
+                    onClick={() => setMathStudioOpen((v) => !v)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                      mathStudioOpen
+                        ? 'bg-amber-400 border-amber-300 text-dark shadow'
+                        : 'bg-blue-600/25 border-sky-400/60 text-sky-200 hover:bg-blue-600/40'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {mathStudioOpen ? 'Back to Whiteboard' : 'Interactive MathMotion Lab'}
+                  </button>
+                )}
               </div>
 
-              {/* Center Visual Illustration Stage OR Whiteboard Complete Screen (Screenshot #4) */}
-              <div className="flex-1 flex items-center justify-center min-h-[260px]">
-                {whiteboardComplete ? (
+              {/* Center Visual Stage: Interactive MathMotion Lab OR Whiteboard Complete OR Live Marker Whiteboard */}
+              <div className="flex-1 flex flex-col items-center justify-center min-h-[260px] gap-3">
+                {mathStudioOpen && matchedMathPreset ? (
+                  <div className="w-full max-w-4xl space-y-3">
+                    <MathAnimationCanvas
+                      preset={matchedMathPreset}
+                      params={resolvedMathParams}
+                      onParamChange={(id, val) =>
+                        setMathLabParams((prev) => ({ ...prev, [id]: val }))
+                      }
+                    />
+                    <div className="rounded-2xl border border-white/15 bg-[#0D1627] p-3.5 grid sm:grid-cols-2 gap-3">
+                      {matchedMathPreset.parameters.map((param) => (
+                        <label key={param.id} className="space-y-1 text-xs">
+                          <div className="flex justify-between font-bold text-slate-200">
+                            <span>{param.name}</span>
+                            <span className="text-amber-300">
+                              {resolvedMathParams[param.id]} {param.unit || ''}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={param.min}
+                            max={param.max}
+                            step={param.step}
+                            value={resolvedMathParams[param.id]}
+                            onChange={(e) =>
+                              setMathLabParams((prev) => ({
+                                ...prev,
+                                [param.id]: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-amber-400 cursor-pointer"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ) : whiteboardComplete ? (
                   <div className="text-center space-y-5 max-w-md py-6">
                     <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
                       <Award className="w-8 h-8" />
@@ -1740,13 +1821,48 @@ export default function EdinaVirtualClassroom({
                     </div>
                   </div>
                 ) : (
-                  <AnimatedWhiteboardStage
-                    slide={currentSlide}
-                    slideIdx={slideIdx}
-                    slideImageUrl={slideImageUrl}
-                    topic={lesson.topic}
-                    isSpeaking={isSpeaking}
-                  />
+                  <>
+                    <AnimatedWhiteboardStage
+                      slide={currentSlide}
+                      slideIdx={slideIdx}
+                      slideImageUrl={slideImageUrl}
+                      topic={lesson.topic}
+                      isSpeaking={isSpeaking}
+                    />
+                    {domainInfo.isSpellingOrLanguage && domainInfo.spellingInfo && (
+                      <div className="w-full max-w-4xl rounded-2xl border border-indigo-400/40 bg-[#111A30] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-indigo-300">
+                            LexiCore Syllables:
+                          </span>
+                          {domainInfo.spellingInfo.syllables.map((syl, sIdx) => (
+                            <button
+                              key={sIdx}
+                              type="button"
+                              onClick={() => speakGuidanceText(syl, { rate: 0.85, voiceRole: 'edina' })}
+                              className="rounded-lg border border-indigo-400/50 bg-indigo-500/20 hover:bg-indigo-500/35 px-2.5 py-1 text-xs font-black text-white cursor-pointer"
+                            >
+                              {syl}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href="/dash/student/spelling-bee"
+                            className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1 text-[11px] font-black text-dark"
+                          >
+                            Spelling Bee ↗
+                          </Link>
+                          <Link
+                            href="/dash/student/vocabulary"
+                            className="rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-bold text-white"
+                          >
+                            Word Atlas ↗
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -2727,11 +2843,12 @@ export default function EdinaVirtualClassroom({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[
+                'Subtraction (54 - 27)',
                 'Explain the term noun',
-                'Explain the term verb',
+                'Multiplication',
                 'Fractions',
+                'Spelling & Syllables',
                 'Photosynthesis',
-                'Osmosis',
               ].map((preset) => (
                 <button
                   key={preset}

@@ -179,6 +179,83 @@ export function generateConceptIllustrationSvg(params: ConceptIllustrationParams
 </svg>`;
   }
 
+  // 3B. Subtraction / Column Regrouping Diagram
+  if (/\b(subtract|subtraction|minus|take away|borrowing|regrouping)\b/.test(combined)) {
+    const match = `${params.topic} ${params.examples?.[0] || ''}`.match(/(\d{1,2})\s*[-−]\s*(\d{1,2})/);
+    const a = match ? Math.max(Number.parseInt(match[1], 10), Number.parseInt(match[2], 10)) : 54;
+    const b = match ? Math.min(Number.parseInt(match[1], 10), Number.parseInt(match[2], 10)) : 27;
+    const diff = a - b;
+    const aTens = Math.floor(a / 10);
+    const aOnes = a % 10;
+    const bTens = Math.floor(b / 10);
+    const bOnes = b % 10;
+    const borrow = aOnes < bOnes;
+    const dTens = Math.floor(diff / 10);
+    const dOnes = diff % 10;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" rx="24" fill="#FFFDF7"/>
+  <text x="380" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#1D4ED8">${escXml(params.slideTitle || 'Column Subtraction &amp; Borrowing')}</text>
+
+  <!-- Vertical Column Workings Card -->
+  <g transform="translate(46, 78)">
+    <rect width="276" height="278" rx="18" fill="#EFF6FF" stroke="#0F172A" stroke-width="2.5"/>
+    <text x="106" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#1D4ED8">TENS</text>
+    <text x="184" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#DC2626">ONES</text>
+    ${borrow ? `<text x="90" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#16A34A">${aTens - 1}</text>
+    <text x="196" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#16A34A">1${aOnes}</text>
+    <line x1="88" y1="118" x2="122" y2="82" stroke="#DC2626" stroke-width="3.5"/>
+    <line x1="168" y1="118" x2="202" y2="82" stroke="#DC2626" stroke-width="3.5"/>` : ''}
+    <text x="106" y="114" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="900" fill="#0F172A">${aTens}</text>
+    <text x="184" y="114" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="900" fill="#0F172A">${aOnes}</text>
+    <text x="54" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="#DC2626">−</text>
+    <text x="106" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="900" fill="#0F172A">${bTens > 0 ? bTens : ''}</text>
+    <text x="184" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="900" fill="#0F172A">${bOnes}</text>
+    <line x1="44" y1="184" x2="226" y2="184" stroke="#0F172A" stroke-width="4.5"/>
+    <text x="106" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" font-weight="900" fill="#1D4ED8">${dTens > 0 ? dTens : ''}</text>
+    <text x="184" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" font-weight="900" fill="#1D4ED8">${dOnes}</text>
+  </g>
+
+  <!-- Step-by-Step Solution Box -->
+  <g transform="translate(348, 78)">
+    <rect width="366" height="278" rx="18" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+    <rect width="366" height="46" rx="16" fill="#FEF08A"/>
+    <text x="183" y="30" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="900" fill="#0F172A">HOW WE SOLVE ${a} − ${b}</text>
+    <text x="22" y="84" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#1D4ED8">1. Always start in the ONES column (right).</text>
+    <text x="22" y="122" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#DC2626">${borrow ? `2. ${aOnes} &lt; ${bOnes}, so borrow 1 Ten → ${10 + aOnes} − ${bOnes} = ${dOnes}` : `2. Subtract Ones cleanly: ${aOnes} − ${bOnes} = ${dOnes}`}</text>
+    <text x="22" y="160" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#047857">3. Subtract TENS: ${borrow ? aTens - 1 : aTens} − ${bTens} = ${dTens}</text>
+    <rect x="22" y="192" width="322" height="62" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+    <text x="183" y="218" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="900" fill="#14532D">Answer = ${diff}</text>
+    <text x="183" y="240" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#166534">Inverse Check: ${diff} + ${b} = ${a} ✓</text>
+  </g>
+</svg>`;
+  }
+
+  // 3C. Spelling / Phonics Syllable Breakdown Diagram
+  if (/\b(spell|spelling|phonics|syllable|vocabulary|vowel|consonant)\b/.test(combined)) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" rx="24" fill="#FFFDF5"/>
+  <text x="380" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#0F172A">${escXml(params.slideTitle || 'LexiCore Syllable &amp; Spelling Strategy')}</text>
+  <g transform="translate(56, 86)">
+    <rect width="196" height="120" rx="16" fill="#DBEAFE" stroke="#0F172A" stroke-width="2.5"/>
+    <text x="98" y="54" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="900" fill="#1E3A8A">ed</text>
+    <text x="98" y="92" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="800" fill="#1E40AF">1. Sound Chunk 1</text>
+  </g>
+  <g transform="translate(282, 86)">
+    <rect width="196" height="120" rx="16" fill="#FEF3C7" stroke="#0F172A" stroke-width="2.5"/>
+    <text x="98" y="54" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="900" fill="#78350F">u · ca</text>
+    <text x="98" y="92" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="800" fill="#92400E">2. Vowel Team Core</text>
+  </g>
+  <g transform="translate(508, 86)">
+    <rect width="196" height="120" rx="16" fill="#DCFCE7" stroke="#0F172A" stroke-width="2.5"/>
+    <text x="98" y="54" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="900" fill="#14532D">tion</text>
+    <text x="98" y="92" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="800" fill="#166534">3. Ending Pattern (-tion)</text>
+  </g>
+  <rect x="56" y="242" width="648" height="114" rx="16" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+  <text x="380" y="282" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="900" fill="#1D4ED8">Hear It → Break Syllables → Spot Silent / Vowel Letters → Spell It!</text>
+  <text x="380" y="318" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#475569">Use the interactive LexiCore Word Tiles &amp; Spelling Bee check below!</text>
+</svg>`;
+  }
+
   // 4. Universal Dynamic Visual Poster (Hand-drawn sticky-note whiteboard visual matching Webbo3 Screenshot #3)
   const titleLines = wrapLines(params.slideTitle || params.topic, 40, 1);
   const coreLines = wrapLines(params.corePoint || params.concept, 46, 2);
