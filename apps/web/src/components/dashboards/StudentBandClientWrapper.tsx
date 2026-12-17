@@ -1093,6 +1093,9 @@ export default function StudentBandClientWrapper({
               <Link href="/dash/student/assignments" className="px-3 py-1.5 rounded-lg bg-yellow text-dark border border-dark font-extrabold">
                 Submit Assignment
               </Link>
+              <Link href="/dash/student/correction-pod" className="px-3 py-1.5 rounded-lg bg-blue-600 text-white border border-dark font-extrabold hover:bg-blue-700">
+                Correction Pod
+              </Link>
               {band !== '1-3' && (
                 <>
                   <Link href="/dash/student/planner" className="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-navy">

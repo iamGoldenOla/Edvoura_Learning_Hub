@@ -161,6 +161,11 @@ export default function TutorGradingPage() {
                   Create Assignment
                 </Button>
               </Link>
+              <Link href="/dash/tutor/correction-pod" className="w-full sm:w-auto">
+                <button className="w-full sm:w-auto bg-blue-600 border-[3px] border-dark text-white font-black hover:bg-blue-700 rounded-xl shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-6 py-3 text-xs sm:text-sm flex items-center justify-center">
+                  3D Correction Pod →
+                </button>
+              </Link>
               <Link href="/dash/tutor/roster" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto bg-white border-[3px] border-dark text-dark font-black hover:bg-slate-50 rounded-xl shadow-[3px_3px_0px_#060E1C] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:scale-95 px-4 sm:px-6 py-3 text-xs sm:text-sm flex items-center justify-center">
                   Student Roster

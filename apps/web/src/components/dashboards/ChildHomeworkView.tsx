@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BookOpen, Star, CheckCircle2, PlayCircle, Clock, X, Upload, Send, ArrowLeft, Eye, Download, Target, Sparkles, Trophy } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, Star, CheckCircle2, PlayCircle, Clock, X, Upload, Send, ArrowLeft, Eye, Download, Target, Sparkles, Trophy, Users } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import StudentQuickUploadCard from './StudentQuickUploadCard';
@@ -83,6 +84,14 @@ export default function ChildHomeworkView({ assignments }: { assignments: Assign
       <header className="text-center bg-white border-[3px] sm:border-[4px] border-dark rounded-[24px] sm:rounded-[40px] p-5 sm:p-8 shadow-[6px_6px_0px_#060E1C] min-w-0">
         <h1 className="text-3xl sm:text-5xl font-heading font-black text-dark break-words">My Learning Missions</h1>
         <p className="mt-2 sm:mt-3 text-sm sm:text-lg text-dark/60 font-semibold italic break-words">Finish or upload your missions to grow your magic garden!</p>
+        <div className="mt-4 flex justify-center">
+          <Link
+            href="/dash/student/correction-pod"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl border-[3px] border-dark bg-blue-600 text-white font-black uppercase text-xs tracking-wider shadow-[4px_4px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all"
+          >
+            <Users className="h-4 w-4" /> Join 3D Correction Pod →
+          </Link>
+        </div>
       </header>
 
       <StudentQuickUploadCard childFriendly />
