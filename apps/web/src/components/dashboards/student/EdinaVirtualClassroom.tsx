@@ -58,6 +58,8 @@ import {
   svgToDataUrl,
 } from '@/lib/edina/conceptImageGenerator';
 import { speakGuidanceText, stopGuidanceAudio } from '@/lib/voice/speak';
+import AnimatedTutorAvatar from './AnimatedTutorAvatar';
+import AnimatedWhiteboardStage from './AnimatedWhiteboardStage';
 import { useSpeechInput } from '@/lib/voice/useSpeechInput';
 import { ClassroomQuizModal } from '@/components/dashboards/student/ClassroomQuizModal';
 
@@ -364,6 +366,9 @@ export default function EdinaVirtualClassroom({
 
   // Shared Studio Chrome state
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [spokenWordIdx, setSpokenWordIdx] = useState(0);
+  const [cascadeIdx, setCascadeIdx] = useState(-1);
+  const [planHintOpen, setPlanHintOpen] = useState(true);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [reactionBurst, setReactionBurst] = useState<string | null>(null);
@@ -666,6 +671,7 @@ export default function EdinaVirtualClassroom({
       const line = targetLesson.introCards[idx] || '';
       setIntroCardIdx(idx);
       setLiveCaption(line);
+      setSpokenWordIdx(0);
 
       if (voiceMuted || !autoContinue) {
         setIsSpeaking(false);
@@ -676,6 +682,7 @@ export default function EdinaVirtualClassroom({
       speakGuidanceText(line, {
         rate: speed,
         voiceRole: 'edina',
+        onProgress: (wIdx) => setSpokenWordIdx(wIdx),
         onDone: () => {
           if (autoAdvanceTokenRef.current !== token) return;
           setIsSpeaking(false);
@@ -701,6 +708,7 @@ export default function EdinaVirtualClassroom({
       setWhiteboardComplete(false);
       setSlideIdx(idx);
       setLiveCaption(slide.spokenScript || slide.corePoint);
+      setSpokenWordIdx(0);
       void refreshSlideIllustration(targetLesson, idx);
 
       if (voiceMuted || !autoContinue) {
@@ -712,6 +720,7 @@ export default function EdinaVirtualClassroom({
       speakGuidanceText(slide.spokenScript || `${slide.title}. ${slide.corePoint}`, {
         rate: speed,
         voiceRole: 'edina',
+        onProgress: (wIdx) => setSpokenWordIdx(wIdx),
         onDone: () => {
           if (autoAdvanceTokenRef.current !== token) return;
           setIsSpeaking(false);
@@ -721,6 +730,25 @@ export default function EdinaVirtualClassroom({
     },
     [refreshSlideIllustration, voiceMuted]
   );
+
+  // Trigger sequential option-marking cascade animation when entering Gate 3 (session_plan)
+  useEffect(() => {
+    if (gate !== 'session_plan') {
+      setCascadeIdx(-1);
+      return;
+    }
+    setPlanHintOpen(true);
+    setCascadeIdx(-1);
+    let step = 0;
+    const timer = window.setInterval(() => {
+      setCascadeIdx(step);
+      step += 1;
+      if (step >= ALL_STOPS.length) {
+        window.clearInterval(timer);
+      }
+    }, 155);
+    return () => window.clearInterval(timer);
+  }, [gate]);
 
   // Trigger slide auto-play whenever entering walkthrough cleanly
   useEffect(() => {
@@ -747,6 +775,7 @@ export default function EdinaVirtualClassroom({
       setPodcastPlaying(true);
       setPodcastTurnIdx(idx);
       setLiveCaption(`${turn.name}: ${turn.text}`);
+      setSpokenWordIdx(0);
 
       if (voiceMuted) {
         setIsSpeaking(false);
@@ -757,6 +786,7 @@ export default function EdinaVirtualClassroom({
       speakGuidanceText(turn.text, {
         rate: speed,
         voiceRole: turn.speaker,
+        onProgress: (wIdx) => setSpokenWordIdx(wIdx),
         onDone: () => {
           if (podcastTokenRef.current !== token) return;
           playPodcastFromTurn(idx + 1, targetLesson, speed);
@@ -771,6 +801,7 @@ export default function EdinaVirtualClassroom({
     podcastTokenRef.current += 1;
     stopGuidanceAudio();
     setIsSpeaking(false);
+    setSpokenWordIdx(0);
     setPodcastPlaying(false);
   };
 
@@ -1267,13 +1298,20 @@ export default function EdinaVirtualClassroom({
                 </div>
 
                 <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
-                  {ALL_STOPS.map((stop) => {
+                  {ALL_STOPS.map((stop, stopOrderIdx) => {
                     const checked = stop.alwaysOn || !!pickedOptional[stop.id];
+                    const isStampingNow = cascadeIdx === stopOrderIdx;
+                    const visibleAsChecked =
+                      cascadeIdx === -1 || stopOrderIdx <= cascadeIdx ? checked : false;
                     return (
                       <div
                         key={stop.id}
-                        className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition-all ${
-                          checked ? 'border-slate-200 bg-white' : 'border-slate-100 bg-slate-50 opacity-65'
+                        className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 transition-all duration-300 ${
+                          isStampingNow
+                            ? 'border-blue-600 bg-blue-50/90 scale-[1.015] shadow-md ring-2 ring-blue-300'
+                            : visibleAsChecked
+                            ? 'border-slate-200 bg-white'
+                            : 'border-slate-100 bg-slate-50 opacity-65'
                         }`}
                       >
                         <div className="min-w-0">
@@ -1296,12 +1334,13 @@ export default function EdinaVirtualClassroom({
                           <button
                             type="button"
                             onClick={() => {
+                              setPlanHintOpen(false);
                               setPickedOptional((prev) => ({ ...prev, [stop.id]: !prev[stop.id] }));
                             }}
                             aria-label={`Toggle ${stop.title}`}
-                            className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                              checked
-                                ? 'bg-blue-600 text-white'
+                            className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 cursor-pointer ${
+                              visibleAsChecked
+                                ? `bg-blue-600 text-white ${isStampingNow ? 'scale-125' : 'scale-100'}`
                                 : 'border-2 border-slate-300 bg-white text-transparent'
                             }`}
                           >
@@ -1312,6 +1351,42 @@ export default function EdinaVirtualClassroom({
                     );
                   })}
                 </div>
+
+                {cascadeIdx >= ALL_STOPS.length - 1 && planHintOpen && (
+                  <div className="rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-xl border border-slate-700 flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
+                    <p className="text-xs font-extrabold">
+                      All options highlighted — pick all (+{maxSessionSp} SP) or choose your own steps!
+                    </p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickedOptional({
+                            welcome: true,
+                            walkthrough: true,
+                            video: true,
+                            reading: true,
+                            practical: true,
+                            podcast: true,
+                            final_quiz: true,
+                            qa: true,
+                          });
+                          setPlanHintOpen(false);
+                        }}
+                        className="rounded-full bg-blue-600 hover:bg-blue-700 px-3.5 py-1 text-[11px] font-black text-white cursor-pointer"
+                      >
+                        Pick all
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlanHintOpen(false)}
+                        className="rounded-full bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-bold text-slate-200 cursor-pointer"
+                      >
+                        Choose
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 flex items-center justify-between">
                   <div>
@@ -1441,10 +1516,14 @@ export default function EdinaVirtualClassroom({
             isSpeaking ? 'border-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.35)]' : 'border-white/15'
           }`}
         >
-          <img
+          <AnimatedTutorAvatar
             src={TUTOR_EDINA_AVATAR.src}
             alt="Tutor Edina"
-            className="w-10 h-10 rounded-xl object-cover object-top border border-amber-400"
+            isSpeaking={isSpeaking && (!podcastPlaying || activePodcastTurn?.speaker === 'edina')}
+            wordProgress={spokenWordIdx}
+            sizeClass="w-10 h-10"
+            roundedClass="rounded-xl"
+            showEqualizer
           />
           <div>
             <p className="text-xs font-black text-white">Edina · Host</p>
@@ -1541,11 +1620,14 @@ export default function EdinaVirtualClassroom({
 
                 <div className="lg:col-span-5">
                   <div className="rounded-3xl bg-gradient-to-b from-[#0A53B3] to-[#083882] text-white p-4 sm:p-5 border-2 border-blue-400/50 shadow-xl space-y-3.5">
-                    <div className="relative rounded-2xl overflow-hidden bg-[#061838] border border-white/20 aspect-[16/10]">
-                      <img
+                    <div className="relative rounded-2xl overflow-hidden bg-[#061838] border border-white/20 p-4 flex items-center justify-center">
+                      <AnimatedTutorAvatar
                         src={TUTOR_EDINA_AVATAR.src}
                         alt="Tutor Edina"
-                        className="w-full h-full object-cover object-top"
+                        isSpeaking={isSpeaking}
+                        wordProgress={spokenWordIdx}
+                        sizeClass="w-36 h-36 sm:w-40 sm:h-40"
+                        roundedClass="rounded-2xl"
                       />
                       <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-black">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> ON AIR
@@ -1658,50 +1740,54 @@ export default function EdinaVirtualClassroom({
                     </div>
                   </div>
                 ) : (
-                  <div className="w-full max-w-2xl space-y-3">
-                    <div className="rounded-2xl overflow-hidden border-2 border-white/20 bg-white shadow-2xl">
-                      <img
-                        src={slideImageUrl}
-                        alt={currentSlide?.title || lesson.topic}
-                        className="w-full h-auto max-h-[290px] object-contain mx-auto bg-white"
-                      />
-                    </div>
-                    {currentSlide && (
-                      <div className="grid sm:grid-cols-2 gap-2 text-xs">
-                        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-slate-200">
-                          <span className="font-black text-amber-300 uppercase text-[10px] block">
-                            Key Rule
-                          </span>
-                          {currentSlide.corePoint}
-                        </div>
-                        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-slate-200">
-                          <span className="font-black text-emerald-300 uppercase text-[10px] block">
-                            Worked Example
-                          </span>
-                          {currentSlide.workedExample}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <AnimatedWhiteboardStage
+                    slide={currentSlide}
+                    slideIdx={slideIdx}
+                    slideImageUrl={slideImageUrl}
+                    topic={lesson.topic}
+                    isSpeaking={isSpeaking}
+                  />
                 )}
               </div>
 
-              {/* Bottom Live Captions + Media Controls Bar (matches Webbo3 Screenshot #2 & #3) */}
+              {/* Bottom Live Captions (Word-by-Word Highlighting + Speaking Avatar) + Media Controls */}
               <div className="space-y-3">
                 {captionsOn && (
                   <div className="rounded-2xl border border-white/15 bg-[#101622] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <img
+                      <AnimatedTutorAvatar
                         src={TUTOR_EDINA_AVATAR.src}
                         alt="Tutor Edina"
-                        className="w-8 h-8 rounded-full object-cover object-top shrink-0"
+                        isSpeaking={isSpeaking}
+                        wordProgress={spokenWordIdx}
+                        sizeClass="w-10 h-10"
+                        roundedClass="rounded-full"
+                        showEqualizer
                       />
                       <div className="min-w-0">
                         <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                          EDINA
+                          EDINA · LIVE CC
                         </p>
-                        <p className="text-xs sm:text-sm font-medium text-slate-100 leading-snug">
-                          {liveCaption || currentSlide?.spokenScript || lesson.spokenWelcome}
+                        <p className="text-xs sm:text-sm leading-snug">
+                          {(liveCaption || currentSlide?.spokenScript || lesson.spokenWelcome)
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .map((word, wIdx) => {
+                              const spokenHighlight =
+                                isSpeaking ? wIdx <= spokenWordIdx : true;
+                              return (
+                                <span
+                                  key={wIdx}
+                                  className={`transition-colors duration-150 ${
+                                    spokenHighlight
+                                      ? 'text-white font-semibold'
+                                      : 'text-slate-400 font-normal'
+                                  }`}
+                                >
+                                  {word}{' '}
+                                </span>
+                              );
+                            })}
                         </p>
                       </div>
                     </div>
@@ -2208,10 +2294,13 @@ export default function EdinaVirtualClassroom({
                         speakingNow ? host.ring : 'border-white/10 opacity-80'
                       }`}
                     >
-                      <img
+                      <AnimatedTutorAvatar
                         src={host.img}
                         alt={host.name}
-                        className="w-16 h-16 rounded-2xl object-cover object-top border border-white/25 shrink-0"
+                        isSpeaking={speakingNow}
+                        wordProgress={spokenWordIdx}
+                        sizeClass="w-16 h-16"
+                        roundedClass="rounded-2xl"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-black text-white">{host.name}</p>

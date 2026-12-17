@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAppViewer } from '@/lib/app-context';
-import { extractJsonPayload, generateDirectTextWithFallback } from '@/lib/ai/orchestrator';
+import {
+  extractJsonPayload,
+  generateDirectTextWithFallback,
+  probeBrewkegGateway,
+} from '@/lib/ai/orchestrator';
 import {
   buildCuratedVirtualLesson,
   enrichLessonWithStudioModules,
@@ -382,6 +386,18 @@ function buildLessonNoteFallback(params: {
   };
 }
 
+export async function GET(req: NextRequest) {
+  const viewer = await getAppViewer();
+  if (!viewer) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (req.nextUrl.searchParams.get('probe') === '1') {
+    const status = await probeBrewkegGateway();
+    return NextResponse.json(status);
+  }
+  return NextResponse.json({ ok: true, service: 'edina-teach' });
+}
+
 export async function POST(req: NextRequest) {
   const viewer = await getAppViewer();
   if (!viewer) {
@@ -515,7 +531,10 @@ export async function POST(req: NextRequest) {
       .replace(/[*#_`]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    return NextResponse.json({ answer: directAiAttempt.text, spokenSummary: cleanSpoken });
+    return NextResponse.json(
+      { answer: directAiAttempt.text, spokenSummary: cleanSpoken },
+      { headers: { 'x-edina-provider': directAiAttempt.provider || 'ai' } }
+    );
   }
 
   return NextResponse.json(

@@ -1,0 +1,226 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { RotateCcw, Sparkles } from 'lucide-react';
+import type { EdinaVirtualLesson } from '@/lib/edina/virtualLessonEngine';
+
+interface AnimatedWhiteboardStageProps {
+  slide: EdinaVirtualLesson['slides'][number] | undefined;
+  slideIdx: number;
+  slideImageUrl: string;
+  topic: string;
+  isSpeaking: boolean;
+}
+
+export default function AnimatedWhiteboardStage({
+  slide,
+  slideIdx,
+  slideImageUrl,
+  topic,
+  isSpeaking,
+}: AnimatedWhiteboardStageProps) {
+  const titleText = (slide?.title || topic).replace(/^\d+\.\s*/, '');
+  const coreText = slide?.corePoint || '';
+  const bullets = (slide?.bullets || []).slice(0, 3);
+  const exampleText = slide?.workedExample || '';
+
+  const [charStep, setCharStep] = useState(0);
+  const [replayNonce, setReplayNonce] = useState(0);
+  const [wipeActive, setWipeActive] = useState(false);
+
+  const totalChars =
+    titleText.length +
+    coreText.length +
+    bullets.reduce((sum, b) => sum + b.length, 0) +
+    exampleText.length +
+    12;
+
+  // Trigger clean dry-erase wipe sweep + smooth ink handwriting reveal on each slide change
+  useEffect(() => {
+    setWipeActive(true);
+    setCharStep(0);
+    const wipeOff = window.setTimeout(() => setWipeActive(false), 420);
+
+    const stepMs = isSpeaking ? 26 : 22;
+    const inkTimer = window.setInterval(() => {
+      setCharStep((prev) => {
+        if (prev >= totalChars) {
+          window.clearInterval(inkTimer);
+          return totalChars;
+        }
+        return prev + 2;
+      });
+    }, stepMs);
+
+    return () => {
+      window.clearTimeout(wipeOff);
+      window.clearInterval(inkTimer);
+    };
+  }, [slideIdx, topic, replayNonce, totalChars, isSpeaking]);
+
+  // Slice visible ink across sequential writing zones so the active marker pen moves line-by-line
+  let budget = charStep;
+  const shownTitle = titleText.slice(0, Math.max(0, budget));
+  const writingTitle = budget < titleText.length;
+  budget = Math.max(0, budget - titleText.length);
+
+  const shownCore = coreText.slice(0, Math.max(0, budget));
+  const writingCore = !writingTitle && budget > 0 && budget < coreText.length;
+  budget = Math.max(0, budget - coreText.length);
+
+  const shownBullets = bullets.map((b) => {
+    const slice = b.slice(0, Math.max(0, budget));
+    const activeHere = budget > 0 && budget < b.length;
+    budget = Math.max(0, budget - b.length);
+    return { full: b, slice, activeHere };
+  });
+
+  const shownExample = exampleText.slice(0, Math.max(0, budget));
+  const writingExample =
+    !writingTitle &&
+    !writingCore &&
+    !shownBullets.some((b) => b.activeHere) &&
+    budget > 0 &&
+    budget < exampleText.length;
+
+  const isWriting = charStep < totalChars;
+
+  const MarkerNib = () => (
+    <span
+      className="inline-flex items-center align-middle ml-1 -translate-y-1 animate-bounce"
+      aria-hidden="true"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        className="drop-shadow-[0_2px_4px_rgba(15,23,42,0.35)] -rotate-12"
+      >
+        <path
+          d="M16.5 3.5L20.5 7.5L8.2 19.8L3.2 20.8L4.2 15.8L16.5 3.5Z"
+          fill="#0F172A"
+          stroke="#FFFFFF"
+          strokeWidth="1.4"
+        />
+        <path d="M14.2 5.8L18.2 9.8" stroke="#38BDF8" strokeWidth="1.8" />
+        <circle cx="3.2" cy="20.8" r="1.4" fill="#2563EB" />
+      </svg>
+    </span>
+  );
+
+  return (
+    <div className="w-full max-w-4xl mx-auto">
+      {/* 3D Whiteboard Frame with Subtle Classroom Stage Glow */}
+      <div className="relative rounded-2xl border-[3px] border-slate-300 bg-[#FFFFFF] text-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.45),inset_0_2px_0_#FFFFFF] overflow-hidden">
+        {/* Eraser Wipe Sweep Transition */}
+        {wipeActive && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 z-20 bg-gradient-to-r from-transparent via-sky-200/70 to-white/95 animate-[pulse_0.4s_ease-out]"
+          />
+        )}
+
+        {/* Faint Dry-Erase Grid Lines */}
+        <div
+          className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center min-h-[275px]"
+          style={{
+            backgroundImage:
+              'radial-gradient(#CBD5E1 0.8px, transparent 0.8px)',
+            backgroundSize: '20px 20px',
+          }}
+        >
+          {/* Left Side: Animated Handwritten Ink Notes */}
+          <div className="lg:col-span-7 space-y-3 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
+                <Sparkles className="w-3 h-3" /> Live Chalk &amp; Marker Board
+              </span>
+              <button
+                type="button"
+                onClick={() => setReplayNonce((n) => n + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" /> Replay Writing
+              </button>
+            </div>
+
+            {/* Cobalt Blue Handwritten Heading */}
+            <h2
+              className="text-lg sm:text-2xl font-black text-blue-700 tracking-tight underline decoration-blue-300/80 decoration-2 underline-offset-4"
+              style={{ fontFamily: '"Comic Sans MS", "Trebuchet MS", cursive, sans-serif' }}
+            >
+              {shownTitle}
+              {writingTitle && <MarkerNib />}
+            </h2>
+
+            {/* Crimson Key Rule + Yellow Marker Highlighter Sweep */}
+            {shownCore && (
+              <div className="rounded-xl bg-amber-100/75 border-l-4 border-rose-500 px-3 py-2 transition-all duration-300">
+                <p
+                  className="text-xs sm:text-sm font-extrabold text-rose-700 leading-snug"
+                  style={{ fontFamily: '"Comic Sans MS", "Trebuchet MS", cursive, sans-serif' }}
+                >
+                  {shownCore}
+                  {writingCore && <MarkerNib />}
+                </p>
+              </div>
+            )}
+
+            {/* Marker Bullet Notes */}
+            <ul className="space-y-1.5 pl-1">
+              {shownBullets.map(
+                (item, idx) =>
+                  item.slice && (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 text-xs sm:text-[13px] font-bold text-slate-800"
+                    >
+                      <span className="mt-0.5 text-emerald-600 font-black">✓</span>
+                      <span>
+                        {item.slice}
+                        {item.activeHere && <MarkerNib />}
+                      </span>
+                    </li>
+                  )
+              )}
+            </ul>
+
+            {/* Worked Example Strip */}
+            {shownExample && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/85 px-3 py-2 text-xs font-bold text-emerald-950">
+                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                  Board Example
+                </span>
+                {shownExample}
+                {writingExample && <MarkerNib />}
+              </div>
+            )}
+          </div>
+
+          {/* Right Side: Live Generated Concept Diagram */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-center">
+            <div className="w-full rounded-xl border-2 border-slate-200 bg-white p-2 shadow-sm">
+              <img
+                src={slideImageUrl}
+                alt={titleText}
+                className="w-full h-auto max-h-[215px] object-contain mx-auto rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Whiteboard Marker & Eraser Tray matching Webbo3 Board */}
+        <div className="h-5 bg-gradient-to-b from-slate-200 to-slate-300 border-t border-slate-300 px-4 flex items-center justify-between text-[10px] font-bold text-slate-600">
+          <div className="flex items-center gap-2">
+            <span className="inline-block w-6 h-1.5 rounded-full bg-blue-600 shadow-sm" />
+            <span className="inline-block w-6 h-1.5 rounded-full bg-rose-600 shadow-sm" />
+            <span className="inline-block w-6 h-1.5 rounded-full bg-emerald-600 shadow-sm" />
+            <span className="inline-block w-8 h-2 rounded-sm bg-slate-800 border border-slate-600 ml-2" />
+          </div>
+          <span>{isWriting ? 'Tutor Edina is writing on the board...' : 'Board notes complete'}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

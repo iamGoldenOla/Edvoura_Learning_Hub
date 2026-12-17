@@ -1,5 +1,6 @@
 let activeAudio: HTMLAudioElement | null = null;
 let activeObjectUrl: string | null = null;
+let activeProgressTimer: number | null = null;
 let playbackToken = 0;
 let instantBrowserSpeechOnly = false;
 
@@ -133,7 +134,9 @@ function speakChunksWithBrowserSpeech(
   token: number,
   rate: number,
   voiceRole: 'edina' | 'eddy',
-  onDone?: () => void
+  onDone?: () => void,
+  onProgress?: (wordIndex: number, totalWords: number) => void,
+  totalWordsCount = 0
 ): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onDone?.();
@@ -142,27 +145,74 @@ function speakChunksWithBrowserSpeech(
 
   const synth = window.speechSynthesis;
   const voice = pickVoiceForSpeaker(synth.getVoices(), voiceRole);
+  const chunkWordCounts = chunks.map((c) => c.trim().split(/\s+/).filter(Boolean).length);
+  const resolvedTotal =
+    totalWordsCount > 0 ? totalWordsCount : chunkWordCounts.reduce((a, b) => a + b, 0);
 
-  const speakAt = (idx: number) => {
+  const speakAt = (idx: number, priorWords: number) => {
+    if (activeProgressTimer !== null) {
+      window.clearInterval(activeProgressTimer);
+      activeProgressTimer = null;
+    }
     if (token !== playbackToken) return;
     if (idx >= chunks.length) {
+      if (resolvedTotal > 0) onProgress?.(resolvedTotal, resolvedTotal);
       onDone?.();
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(chunks[idx]);
+    const chunkText = chunks[idx];
+    const wordsInChunk = Math.max(1, chunkWordCounts[idx] || 1);
+    const utterance = new SpeechSynthesisUtterance(chunkText);
     utterance.lang = voice?.lang || 'en-GB';
     if (voice) utterance.voice = voice;
     utterance.rate = Math.min(1.55, Math.max(0.84, rate));
     utterance.pitch = voiceRole === 'eddy' ? 0.94 : 1.03;
 
-    utterance.onend = () => {
+    let sawBoundary = false;
+    let currentChunkWord = 0;
+    onProgress?.(priorWords, resolvedTotal);
+
+    utterance.onboundary = (ev: SpeechSynthesisEvent) => {
       if (token !== playbackToken) return;
-      speakAt(idx + 1);
+      if (ev.name === 'word' || typeof ev.charIndex === 'number') {
+        sawBoundary = true;
+        const prefix = chunkText.slice(0, Math.max(0, ev.charIndex + 1));
+        const wordsSpoken = prefix.trim() ? prefix.trim().split(/\s+/).length : 1;
+        onProgress?.(priorWords + Math.min(wordsInChunk, wordsSpoken), resolvedTotal);
+      }
+    };
+
+    const msPerWord = Math.max(190, Math.round(350 / Math.max(0.8, rate)));
+    activeProgressTimer = window.setInterval(() => {
+      if (token !== playbackToken) {
+        if (activeProgressTimer !== null) {
+          window.clearInterval(activeProgressTimer);
+          activeProgressTimer = null;
+        }
+        return;
+      }
+      if (!sawBoundary && currentChunkWord < wordsInChunk) {
+        currentChunkWord += 1;
+        onProgress?.(priorWords + currentChunkWord, resolvedTotal);
+      }
+    }, msPerWord);
+
+    utterance.onend = () => {
+      if (activeProgressTimer !== null) {
+        window.clearInterval(activeProgressTimer);
+        activeProgressTimer = null;
+      }
+      if (token !== playbackToken) return;
+      speakAt(idx + 1, priorWords + wordsInChunk);
     };
     utterance.onerror = () => {
+      if (activeProgressTimer !== null) {
+        window.clearInterval(activeProgressTimer);
+        activeProgressTimer = null;
+      }
       if (token !== playbackToken) return;
-      speakAt(idx + 1);
+      speakAt(idx + 1, priorWords + wordsInChunk);
     };
 
     try {
@@ -179,12 +229,12 @@ function speakChunksWithBrowserSpeech(
       const startOnce = () => {
         if (started || token !== playbackToken) return;
         started = true;
-        speakAt(0);
+        speakAt(0, 0);
       };
       synth.onvoiceschanged = startOnce;
       window.setTimeout(startOnce, 90);
     } else {
-      speakAt(0);
+      speakAt(0, 0);
     }
   }, 15);
 }
@@ -195,6 +245,10 @@ function speakChunksWithBrowserSpeech(
 export function stopGuidanceAudio(): void {
   playbackToken += 1;
   if (typeof window === 'undefined') return;
+  if (activeProgressTimer !== null) {
+    window.clearInterval(activeProgressTimer);
+    activeProgressTimer = null;
+  }
   try {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -258,7 +312,12 @@ async function fetchTtsBlobUrl(
  */
 export function speakGuidanceText(
   text: string,
-  options?: { rate?: number; voiceRole?: 'edina' | 'eddy'; onDone?: () => void }
+  options?: {
+    rate?: number;
+    voiceRole?: 'edina' | 'eddy';
+    onDone?: () => void;
+    onProgress?: (wordIndex: number, totalWords: number) => void;
+  }
 ): void {
   if (typeof window === 'undefined' || !text.trim()) return;
   stopGuidanceAudio();
@@ -266,14 +325,19 @@ export function speakGuidanceText(
   const token = playbackToken;
   const rate = options?.rate ?? 1.0;
   const voiceRole = options?.voiceRole ?? 'edina';
+  const onProgress = options?.onProgress;
   const chunks = splitIntoSpeechChunks(text, 190);
+  const totalWords = chunks.reduce(
+    (sum, c) => sum + c.trim().split(/\s+/).filter(Boolean).length,
+    0
+  );
   if (chunks.length === 0) {
     options?.onDone?.();
     return;
   }
 
   if (instantBrowserSpeechOnly) {
-    speakChunksWithBrowserSpeech(chunks, token, rate, voiceRole, options?.onDone);
+    speakChunksWithBrowserSpeech(chunks, token, rate, voiceRole, options?.onDone, onProgress, totalWords);
     return;
   }
 
@@ -290,10 +354,11 @@ export function speakGuidanceText(
     void getChunkBlob(i);
   });
 
-  const playServerChunk = async (idx: number) => {
+  const playServerChunk = async (idx: number, priorWords = 0) => {
     if (token !== playbackToken) return;
     if (idx >= chunks.length) {
       activeAudio = null;
+      if (totalWords > 0) onProgress?.(totalWords, totalWords);
       options?.onDone?.();
       return;
     }
@@ -308,8 +373,17 @@ export function speakGuidanceText(
       return;
     }
 
+    const wordsInChunk = Math.max(1, chunks[idx].trim().split(/\s+/).filter(Boolean).length);
     if (!blobUrl) {
-      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, voiceRole, options?.onDone);
+      speakChunksWithBrowserSpeech(
+        chunks.slice(idx),
+        token,
+        rate,
+        voiceRole,
+        options?.onDone,
+        onProgress,
+        totalWords
+      );
       return;
     }
 
@@ -327,17 +401,31 @@ export function speakGuidanceText(
       }
     };
 
+    audio.ontimeupdate = () => {
+      if (token !== playbackToken || !audio.duration || !Number.isFinite(audio.duration)) return;
+      const frac = Math.min(1, Math.max(0, audio.currentTime / audio.duration));
+      onProgress?.(priorWords + Math.round(frac * wordsInChunk), totalWords);
+    };
+
     audio.onended = () => {
       cleanupCurrent();
       if (token !== playbackToken) return;
-      void playServerChunk(idx + 1);
+      void playServerChunk(idx + 1, priorWords + wordsInChunk);
     };
 
     audio.onerror = () => {
       cleanupCurrent();
       if (token !== playbackToken) return;
       activeAudio = null;
-      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, voiceRole, options?.onDone);
+      speakChunksWithBrowserSpeech(
+        chunks.slice(idx),
+        token,
+        rate,
+        voiceRole,
+        options?.onDone,
+        onProgress,
+        totalWords
+      );
     };
 
     try {
@@ -346,9 +434,17 @@ export function speakGuidanceText(
       cleanupCurrent();
       if (token !== playbackToken) return;
       activeAudio = null;
-      speakChunksWithBrowserSpeech(chunks.slice(idx), token, rate, voiceRole, options?.onDone);
+      speakChunksWithBrowserSpeech(
+        chunks.slice(idx),
+        token,
+        rate,
+        voiceRole,
+        options?.onDone,
+        onProgress,
+        totalWords
+      );
     }
   };
 
-  void playServerChunk(0);
+  void playServerChunk(0, 0);
 }

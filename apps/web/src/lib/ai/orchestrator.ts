@@ -141,7 +141,9 @@ async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?
     throw new Error('BREWKEG_API_KEY not configured');
   }
 
-  const candidateModels = [...new Set([DEFAULT_BREWKEG_MODEL, 'brewkeg-pro', 'brewkeg-nano'])];
+  const candidateModels = [
+    ...new Set([DEFAULT_BREWKEG_MODEL, 'brewkeg-pro', 'brewkeg-ultra', 'brewkeg-nano', 'brewkeg-free']),
+  ];
   const failures: string[] = [];
 
   for (const modelName of candidateModels) {
@@ -151,10 +153,11 @@ async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?
         apiKey,
       });
       const { text } = await generateText({
-        model: brewkegClient(modelName),
+        model: brewkegClient.chat(modelName),
         system: systemPrompt || SYSTEM_IDENTITY,
         prompt,
         temperature,
+        abortSignal: AbortSignal.timeout(16000),
       });
       if (text?.trim()) {
         return { text: text.trim(), provider: `brewkeg:${modelName}` };
@@ -169,6 +172,29 @@ async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?
   throw new Error(`Brewkeg failed across models: ${failures.join(' | ')}`);
 }
 
+export async function probeBrewkegGateway() {
+  const apiKey = getBrewkegKey();
+  if (!apiKey) {
+    return { configured: false, ok: false, provider: null, message: 'BREWKEG_API_KEY missing' };
+  }
+  try {
+    const res = await tryBrewkegText('Reply with only the single word: READY', 0.1, 'Reply briefly.');
+    return {
+      configured: true,
+      ok: Boolean(res.text),
+      provider: res.provider,
+      sample: res.text.slice(0, 40),
+    };
+  } catch (err: unknown) {
+    return {
+      configured: true,
+      ok: false,
+      provider: null,
+      message: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
 async function tryOpenRouterText(prompt: string, temperature: number) {
   const keys = getOpenRouterKeys();
   const models = getOpenRouterModels();
@@ -180,10 +206,11 @@ async function tryOpenRouterText(prompt: string, temperature: number) {
       try {
         const openrouter = createOpenRouterClient(key);
         const { text } = await generateText({
-          model: openrouter(modelName),
+          model: openrouter.chat(modelName),
           system: SYSTEM_IDENTITY,
           prompt,
           temperature,
+          abortSignal: AbortSignal.timeout(18000),
         });
 
         return { text, provider: `openrouter:${index + 1}:${modelName}` };
