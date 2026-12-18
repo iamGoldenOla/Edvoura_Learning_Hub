@@ -505,7 +505,7 @@ async function getDirectStudentDashboardFromSupabase(
     : { data: [] as Array<{ id: string; class_id: string; title: string; due_at: string | null; instructions: string | null; points_possible?: number | null; status?: string | null }> };
 
   // Filter out any offline 1-on-1 class notes or non-graded uploaded resources so they NEVER pollute the student's homework/assignments queue
-  const normalizedAssignmentsData = (assignmentsData ?? []).filter((item: any) => {
+  const normalizedAssignmentsData = (assignmentsData ?? []).filter((item) => {
     if (item.status === 'offline_resource') return false;
     if (item.points_possible === 0) return false;
     const titleLower = String(item.title || '').toLowerCase();
@@ -839,7 +839,10 @@ async function getDirectStudentDashboardFromSupabase(
           ? sessionUser.user_metadata.unique_code
           : null),
       avatarPath: resolvedAvatarPath,
-      dateOfBirth: profile?.date_of_birth ?? (sessionUser.user_metadata as any)?.date_of_birth ?? null,
+      dateOfBirth:
+        profile?.date_of_birth ??
+        ((sessionUser.user_metadata as Record<string, unknown> | undefined)?.date_of_birth as string | null) ??
+        null,
       gradeLevelCode: gradeLevel?.code ?? 'grade_7',
       gradeLevelName: gradeLevel?.display_name ?? 'Grade level pending',
       gradeBandCode: (gradeBand?.code as GradeBandCode | undefined) ?? 'grades_7_12',
@@ -1040,7 +1043,7 @@ async function getDirectBillingSummaryFromSupabase(
       .from('parent_profiles')
       .select('portal_access_blocked')
       .in('user_id', ownerIds);
-    if (parentProfiles && parentProfiles.some((p: any) => p.portal_access_blocked)) {
+    if (parentProfiles && parentProfiles.some((p: { portal_access_blocked?: boolean | null }) => p.portal_access_blocked)) {
       accessBlocked = true;
     }
   }
@@ -1068,7 +1071,13 @@ async function getDirectBillingSummaryFromSupabase(
     planDetails = activePlanRows.find(p => p.id === subscriptionData.plan_id) ?? null;
   }
 
-  let invoicesData: any[] = [];
+  let invoicesData: Array<{
+    id: string;
+    status: string;
+    amount_due_minor: number;
+    amount_paid_minor: number;
+    due_at: string | null;
+  }> = [];
   if (subscriptionData) {
     const { data: invs } = await supabase.schema('billing').from('invoices')
       .select('id, status, amount_due_minor, amount_paid_minor, due_at')
@@ -1272,7 +1281,7 @@ export async function getTutorDashboardData(): Promise<TutorDashboardData> {
     const { data: liveSessions = [] } =
       lessonIds.length && privateReader
         ? await privateReader.schema('private').from('lesson_live_sessions').select('lesson_id, join_url, host_url').in('lesson_id', lessonIds)
-        : { data: [] as any[] };
+        : { data: [] as Array<{ lesson_id: string; join_url: string | null; host_url?: string | null }> };
 
     const liveSessionByLessonId = new Map(liveSessions?.map(ls => [ls.lesson_id, ls]) ?? []);
     const classById = new Map(normalizedClasses.map((c) => [c.id, c]));
@@ -1361,6 +1370,7 @@ export type ParentChild = {
   fullName: string | null;
   email: string | null;
   uniqueCode: string | null;
+  avatarUrl?: string | null;
   relationship: string;
   gradeLevelCode: string;
   gradeLevelName: string;
@@ -1440,7 +1450,7 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
     const childIds = normalizedLinks.map((l) => l.child_user_id);
 
     const [{ data: childProfilesData = [] }, { data: optionalChildCodeRows = [] }, { data: studentProfilesData = [] }] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, email').in('id', childIds),
+      supabase.from('profiles').select('id, full_name, email, avatar_path').in('id', childIds),
       supabase.from('profiles').select('id, parent_unique_code').in('id', childIds),
       supabase.from('student_profiles').select('user_id, grade_level_id, learner_band_id, school_name').in('user_id', childIds),
     ]);
@@ -1475,25 +1485,43 @@ export async function getParentDashboardData(): Promise<ParentDashboardData> {
 
     const relationshipByChildId = new Map(normalizedLinks.map((l) => [l.child_user_id, l.relationship]));
 
-    const children: ParentChild[] = childIds.map((childId) => {
-      const childProfile = childProfileById.get(childId);
-      const studentProfile = studentProfileByUserId.get(childId);
-      const gradeLevel = studentProfile ? gradeLevelById.get(studentProfile.grade_level_id) : null;
-      const band = studentProfile ? bandById.get(studentProfile.learner_band_id) : null;
+    const children: ParentChild[] = await Promise.all(
+      childIds.map(async (childId) => {
+        const childProfile = childProfileById.get(childId) as
+          | { id: string; full_name?: string | null; email?: string | null; avatar_path?: string | null }
+          | undefined;
+        const studentProfile = studentProfileByUserId.get(childId);
+        const gradeLevel = studentProfile ? gradeLevelById.get(studentProfile.grade_level_id) : null;
+        const band = studentProfile ? bandById.get(studentProfile.learner_band_id) : null;
 
-      return {
-        userId: childId,
-        fullName: childProfile?.full_name ?? null,
-        email: childProfile?.email ?? null,
-        uniqueCode: optionalChildCodeById.get(childId) ?? null,
-        relationship: relationshipByChildId.get(childId) ?? 'child',
-        gradeLevelCode: gradeLevel?.code ?? 'pending',
-        gradeLevelName: gradeLevel?.display_name ?? 'Grade pending',
-        gradeBandCode: band?.code ?? 'grades_7_12',
-        gradeBandName: band?.name ?? 'Pending',
-        schoolName: studentProfile?.school_name ?? null,
-      };
-    });
+        let resolvedAvatarUrl = childProfile?.avatar_path ?? null;
+        if (
+          resolvedAvatarUrl &&
+          !resolvedAvatarUrl.startsWith('/') &&
+          !resolvedAvatarUrl.startsWith('http')
+        ) {
+          const { data: signed } = await supabase.storage
+            .from('avatars')
+            .createSignedUrl(resolvedAvatarUrl, 60 * 60 * 24);
+          const { data: pub } = supabase.storage.from('avatars').getPublicUrl(resolvedAvatarUrl);
+          resolvedAvatarUrl = signed?.signedUrl || pub?.publicUrl || resolvedAvatarUrl;
+        }
+
+        return {
+          userId: childId,
+          fullName: childProfile?.full_name ?? null,
+          email: childProfile?.email ?? null,
+          uniqueCode: optionalChildCodeById.get(childId) ?? null,
+          avatarUrl: resolvedAvatarUrl,
+          relationship: relationshipByChildId.get(childId) ?? 'child',
+          gradeLevelCode: gradeLevel?.code ?? 'pending',
+          gradeLevelName: gradeLevel?.display_name ?? 'Grade pending',
+          gradeBandCode: band?.code ?? 'grades_7_12',
+          gradeBandName: band?.name ?? 'Pending',
+          schoolName: studentProfile?.school_name ?? null,
+        };
+      }),
+    );
 
     return { parentName, parentUniqueCode, children };
   } catch {

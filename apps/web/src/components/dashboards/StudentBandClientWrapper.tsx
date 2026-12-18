@@ -208,10 +208,10 @@ export default function StudentBandClientWrapper({
               </button>
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-black tracking-tight leading-none break-words">
-              Hi, {firstName}! 👋
+              {dashboard.profile.fullName || firstName}&apos;s Dashboard
             </h1>
             <p className="text-sm sm:text-base font-bold text-white/90 break-words">
-              {gradeTheme.tagline}
+              Hi, {firstName}! {gradeTheme.tagline}
             </p>
             <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2">
               <Link
@@ -660,7 +660,7 @@ export default function StudentBandClientWrapper({
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-snug break-words">
-              {gradeTheme.studioTitle}
+              {dashboard.profile.fullName || firstName}&apos;s {gradeTheme.studioTitle}
             </h1>
             <p className="mt-1.5 text-xs sm:text-sm font-bold text-white/90 max-w-2xl break-words">
               {gradeTheme.tagline}

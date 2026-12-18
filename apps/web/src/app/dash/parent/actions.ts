@@ -67,9 +67,23 @@ export async function addChildAction(payload: {
     payload.password && payload.password.trim().length >= 6
       ? payload.password.trim()
       : `Edv@${Math.random().toString(36).slice(2, 10)}9!`;
-  const safeAvatarPath = payload.avatarPath?.startsWith('/images/avatars/')
-    ? payload.avatarPath
-    : null;
+  const rawAvatarPath = payload.avatarPath?.trim() || '';
+  const safeAvatarPath =
+    rawAvatarPath.startsWith('/images/avatars/') ||
+    rawAvatarPath.startsWith('child-avatars/') ||
+    rawAvatarPath.startsWith('https://')
+      ? rawAvatarPath
+      : null;
+
+  let resolvedAvatarUrl = safeAvatarPath;
+  if (
+    safeAvatarPath &&
+    !safeAvatarPath.startsWith('/') &&
+    !safeAvatarPath.startsWith('http')
+  ) {
+    const { data: pub } = supabaseAdmin.storage.from('avatars').getPublicUrl(safeAvatarPath);
+    resolvedAvatarUrl = pub?.publicUrl || safeAvatarPath;
+  }
 
   const { data: newUser, error: createError } =
     await supabaseAdmin.auth.admin.createUser({
@@ -111,7 +125,14 @@ export async function addChildAction(payload: {
     learner_band_id: gradeLevel.band_id,
     school_name: payload.schoolName?.trim() || null,
     academic_goal_notes: payload.academicGoalNotes?.trim() || null,
-    ...(safeAvatarPath ? { avatar_config: { portraitSrc: safeAvatarPath } } : {}),
+    ...(resolvedAvatarUrl
+      ? {
+          avatar_config: {
+            portraitSrc: resolvedAvatarUrl,
+            isCustomPhoto: !rawAvatarPath.startsWith('/images/avatars/'),
+          },
+        }
+      : {}),
     created_at: now,
     updated_at: now,
   }, { onConflict: 'user_id' });

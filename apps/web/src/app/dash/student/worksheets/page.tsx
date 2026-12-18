@@ -1,4 +1,5 @@
-import { requireAppViewer } from '@/lib/app-context';
+import { redirect } from 'next/navigation';
+import { requireAppViewer, roleToDashboardPath } from '@/lib/app-context';
 import { createClient } from '@/utils/supabase/server';
 import StudentWorksheetStudio, {
   type PushedWorksheetItem,
@@ -10,6 +11,13 @@ export const revalidate = 0;
 
 export default async function StudentWorksheetsPage() {
   const viewer = await requireAppViewer();
+  const role = viewer.currentUser.primaryRole;
+  if (role === 'tutor') {
+    redirect('/dash/tutor/worksheets');
+  }
+  if (role !== 'student') {
+    redirect(roleToDashboardPath[role] || '/dash/parent');
+  }
   const supabase = await createClient();
   const studentUserId = viewer.currentUser.userId;
 

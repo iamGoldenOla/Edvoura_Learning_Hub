@@ -44,7 +44,7 @@ export default async function StudentVirtualClassPage(props: PageProps) {
   return (
     <div className="mx-auto w-full max-w-[1640px] pb-8">
       <EdinaVirtualClassroom
-        initialTopic={searchParams.topic || 'Explain the term noun'}
+        initialTopic={searchParams.topic || ''}
         initialSubject={searchParams.subject || 'General Studies'}
         studentName={studentName}
         studentAvatarSrc={studentAvatarSrc}

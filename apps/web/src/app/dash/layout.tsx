@@ -1,6 +1,11 @@
 import { ReactNode } from 'react';
 import DashboardClientShell from '@/components/dashboards/DashboardClientShell';
-import { gradeBandCodeToUiBand, requireAppViewer, getBillingSummary } from '@/lib/app-context';
+import {
+  gradeBandCodeToUiBand,
+  requireAppViewer,
+  getBillingSummary,
+  getParentDashboardData,
+} from '@/lib/app-context';
 import { createClient } from '@/utils/supabase/server';
 
 export default async function DashboardLayout(props: { children: ReactNode }) {
@@ -10,7 +15,24 @@ export default async function DashboardLayout(props: { children: ReactNode }) {
   
   const billingSummary = await getBillingSummary(viewer.accessToken).catch(() => null);
   let learnerTrack: string | null = null;
-  if (role === 'student') {
+  let parentChildren: Array<{
+    userId: string;
+    fullName: string | null;
+    gradeLevelName: string;
+    gradeLevelCode: string;
+  }> = [];
+
+  if (role === 'parent') {
+    const pData = await getParentDashboardData().catch(() => null);
+    if (pData?.children) {
+      parentChildren = pData.children.map((c) => ({
+        userId: c.userId,
+        fullName: c.fullName,
+        gradeLevelName: c.gradeLevelName,
+        gradeLevelCode: c.gradeLevelCode,
+      }));
+    }
+  } else if (role === 'student') {
     try {
       const supabase = await createClient();
       const { data } = await supabase
@@ -46,6 +68,7 @@ export default async function DashboardLayout(props: { children: ReactNode }) {
       viewerAvatarPath={viewer.currentUser.profile.avatarPath}
       subscriptionStatus={subscriptionStatus}
       hasAccess={hasAccess}
+      parentChildren={parentChildren}
     >
       {props.children}
     </DashboardClientShell>

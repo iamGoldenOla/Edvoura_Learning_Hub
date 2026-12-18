@@ -2,16 +2,18 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, UserPlus, Users } from 'lucide-react';
+import { Camera, Clock3, PlusCircle, Trash2, UserPlus, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { addChildAction, linkExistingChildAction } from '@/app/dash/parent/actions';
-import { EDVOURA_AVATARS } from '@/lib/avatars';
+import { EDVOURA_AVATARS, getDefaultAvatar } from '@/lib/avatars';
+import { createClient } from '@/utils/supabase/client';
 
 type ParentChild = {
   userId: string;
   fullName: string | null;
   email?: string | null;
+  avatarUrl?: string | null;
   relationship: string;
   isPrimaryGuardian?: boolean;
   gradeLevelCode: string;
@@ -31,6 +33,7 @@ type ChildDraft = {
   email: string;
   password: string;
   avatarPath: string;
+  avatarPreviewUrl?: string;
   gradeLevelCode: string;
   schoolName: string;
   academicGoalNotes: string;
@@ -43,6 +46,7 @@ const createChildDraft = (isPrimaryGuardian: boolean): ChildDraft => ({
   email: '',
   password: '',
   avatarPath: EDVOURA_AVATARS[1].src,
+  avatarPreviewUrl: EDVOURA_AVATARS[1].src,
   gradeLevelCode: 'grade_1',
   schoolName: '',
   academicGoalNotes: '',
@@ -52,8 +56,17 @@ const createChildDraft = (isPrimaryGuardian: boolean): ChildDraft => ({
 
 import { ParentNavHeader } from '@/components/dashboards/parent/ParentNavHeader';
 
-export default function ParentChildrenManager({ initialChildren }: { initialChildren: ParentChild[] }) {
+export default function ParentChildrenManager({
+  parentUserId,
+  initialChildren,
+  initialPendingDeletionIds = [],
+}: {
+  parentUserId: string;
+  initialChildren: ParentChild[];
+  initialPendingDeletionIds?: string[];
+}) {
   const router = useRouter();
+  const supabase = createClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLinking, setIsLinking] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -65,6 +78,101 @@ export default function ParentChildrenManager({ initialChildren }: { initialChil
     relationship: 'guardian',
     isPrimaryGuardian: false,
   });
+  const [pendingDeletionIds, setPendingDeletionIds] = useState<string[]>(initialPendingDeletionIds);
+  const [confirmDeleteChildId, setConfirmDeleteChildId] = useState<string | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [submittingDeleteId, setSubmittingDeleteId] = useState<string | null>(null);
+  const [childPhotoOverrides, setChildPhotoOverrides] = useState<Record<string, string>>({});
+  const [uploadingPhotoId, setUploadingPhotoId] = useState<string | null>(null);
+  const [uploadingDraftIdx, setUploadingDraftIdx] = useState<number | null>(null);
+  const [childCardNotice, setChildCardNotice] = useState<string>('');
+
+  const uploadPhotoToBucket = async (file: File): Promise<{ objectPath: string; previewUrl: string }> => {
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const objectPath = `child-avatars/${parentUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(objectPath, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+    if (uploadError) {
+      throw new Error(uploadError.message);
+    }
+    const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(objectPath, 60 * 60 * 24 * 7);
+    const { data: pub } = supabase.storage.from('avatars').getPublicUrl(objectPath);
+    return {
+      objectPath,
+      previewUrl: signed?.signedUrl || pub?.publicUrl || objectPath,
+    };
+  };
+
+  const handleExistingChildPhotoUpload = async (childId: string, file: File) => {
+    setChildCardNotice('');
+    setUploadingPhotoId(childId);
+    try {
+      const { objectPath, previewUrl } = await uploadPhotoToBucket(file);
+      const res = await fetch('/api/parent/children/avatar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentUserId: childId, avatarPath: objectPath }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; avatarUrl?: string };
+      if (!res.ok) {
+        throw new Error(json.error || 'Could not save child photo.');
+      }
+      setChildPhotoOverrides((prev) => ({ ...prev, [childId]: json.avatarUrl || previewUrl }));
+      setChildCardNotice('Child profile photo updated.');
+      router.refresh();
+    } catch (err) {
+      setChildCardNotice(err instanceof Error ? err.message : 'Unable to upload child photo right now.');
+    } finally {
+      setUploadingPhotoId(null);
+    }
+  };
+
+  const handleDraftPhotoUpload = async (draftIdx: number, file: File) => {
+    setStatusMessage('');
+    setUploadingDraftIdx(draftIdx);
+    try {
+      const { objectPath, previewUrl } = await uploadPhotoToBucket(file);
+      setChildrenDrafts((previous) =>
+        previous.map((entry, idx) =>
+          idx === draftIdx ? { ...entry, avatarPath: objectPath, avatarPreviewUrl: previewUrl } : entry,
+        ),
+      );
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Could not upload photo.');
+    } finally {
+      setUploadingDraftIdx(null);
+    }
+  };
+
+  const submitDeletionRequest = async (child: ParentChild) => {
+    setChildCardNotice('');
+    setSubmittingDeleteId(child.userId);
+    try {
+      const res = await fetch('/api/parent/children/delete-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentUserId: child.userId,
+          reason: deleteReason.trim() || undefined,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+      if (!res.ok) {
+        throw new Error(json.error || 'Could not send removal request.');
+      }
+      setPendingDeletionIds((prev) => (prev.includes(child.userId) ? prev : [...prev, child.userId]));
+      setConfirmDeleteChildId(null);
+      setDeleteReason('');
+      setChildCardNotice(
+        json.message || `Removal request for ${child.fullName || 'child'} sent to Superadmin for approval.`,
+      );
+    } catch (err) {
+      setChildCardNotice(err instanceof Error ? err.message : 'Unable to request removal right now.');
+    } finally {
+      setSubmittingDeleteId(null);
+    }
+  };
 
   const updateChildrenCount = (nextCount: number) => {
     const safeCount = Math.min(4, Math.max(1, nextCount));
@@ -157,25 +265,124 @@ export default function ParentChildrenManager({ initialChildren }: { initialChil
             <Users className="h-6 w-6 text-dark" />
             <h2 className="text-2xl font-black text-dark tracking-tight">Linked Learner Profiles</h2>
           </div>
-          <div className="p-6 sm:p-8">
+          <div className="p-6 sm:p-8 space-y-4">
+            {childCardNotice ? (
+              <div className="rounded-xl border-[2.5px] border-dark bg-amber-50 px-4 py-3 text-xs font-black text-dark shadow-[3px_3px_0px_#060E1C]">
+                {childCardNotice}
+              </div>
+            ) : null}
             {initialChildren.length > 0 ? (
               <div className="space-y-4">
-                {initialChildren.map((child) => (
-                  <div key={child.userId} className="rounded-2xl border-[3px] border-dark bg-off-white p-5 shadow-[4px_4px_0px_#060E1C] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0px_#060E1C]">
-                    <div>
-                      <p className="text-xl font-black text-dark">{child.fullName ?? 'Unnamed Child'}</p>
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-dark/60 mt-1">
-                        {child.gradeLevelName} | {child.gradeBandName} | {child.relationship}
-                      </p>
-                      {child.schoolName ? (
-                        <p className="text-sm font-bold text-dark/70 mt-2">School: {child.schoolName}</p>
+                {initialChildren.map((child) => {
+                  const displayName = child.fullName ?? 'Unnamed Child';
+                  const isPendingRemoval = pendingDeletionIds.includes(child.userId);
+                  const isConfirming = confirmDeleteChildId === child.userId;
+                  const resolvedPhoto =
+                    childPhotoOverrides[child.userId] ||
+                    child.avatarUrl ||
+                    getDefaultAvatar('student', displayName).src;
+
+                  return (
+                    <div
+                      key={child.userId}
+                      className="rounded-2xl border-[3px] border-dark bg-off-white p-5 shadow-[4px_4px_0px_#060E1C] space-y-4 transition-all hover:shadow-[6px_6px_0px_#060E1C]"
+                    >
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-[3px] border-dark bg-white shadow-[2px_2px_0px_#060E1C]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={resolvedPhoto} alt={displayName} className="h-full w-full object-cover object-top" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xl font-black text-dark truncate">{displayName}</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-dark/60 mt-1">
+                              {child.gradeLevelName} | {child.gradeBandName} | {child.relationship}
+                            </p>
+                            {child.email ? (
+                              <p className="text-xs font-mono font-bold text-dark/60 mt-0.5 truncate">{child.email}</p>
+                            ) : null}
+                            {child.schoolName ? (
+                              <p className="text-sm font-bold text-dark/70 mt-1">School: {child.schoolName}</p>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <label className="inline-flex items-center gap-1.5 rounded-xl border-[2px] border-dark bg-white hover:bg-amber-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-dark shadow-[2px_2px_0px_#060E1C] cursor-pointer">
+                            <Camera className="w-3.5 h-3.5" />
+                            <span>{uploadingPhotoId === child.userId ? 'Uploading...' : 'Upload Photo'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              disabled={uploadingPhotoId === child.userId}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) void handleExistingChildPhotoUpload(child.userId, file);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+
+                          <span className="inline-flex items-center rounded-xl border-[2px] border-dark bg-blue-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-blue-900 shadow-[2px_2px_0px_#060E1C]">
+                            {child.isPrimaryGuardian ? 'Primary Guardian' : 'Linked Guardian'}
+                          </span>
+
+                          {isPendingRemoval ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border-[2px] border-dark bg-amber-200 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-950">
+                              <Clock3 className="w-3.5 h-3.5" />
+                              Pending Superadmin Approval
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmDeleteChildId(isConfirming ? null : child.userId);
+                                setDeleteReason('');
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl border-[2px] border-dark bg-rose-100 hover:bg-rose-200 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-rose-950 shadow-[2px_2px_0px_#060E1C] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Request Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {isConfirming && !isPendingRemoval ? (
+                        <div className="rounded-xl border-[2px] border-dark bg-rose-50 p-4 space-y-3">
+                          <p className="text-xs font-black text-rose-950">
+                            Request deletion / class removal for {displayName}? For child safety and record control, your Superadmin must approve before removal is finalized.
+                          </p>
+                          <input
+                            type="text"
+                            value={deleteReason}
+                            onChange={(e) => setDeleteReason(e.target.value)}
+                            placeholder="Reason (optional, e.g. Duplicate account / Transferred class)"
+                            className="w-full rounded-lg border-2 border-dark bg-white px-3 py-2 text-xs font-bold text-dark outline-none"
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={submittingDeleteId === child.userId}
+                              onClick={() => void submitDeletionRequest(child)}
+                              className="rounded-lg border-2 border-dark bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 text-xs font-black text-white cursor-pointer disabled:opacity-60"
+                            >
+                              {submittingDeleteId === child.userId ? 'Submitting...' : 'Submit to Superadmin for Approval'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteChildId(null)}
+                              className="rounded-lg border-2 border-dark bg-white px-3.5 py-1.5 text-xs font-black text-dark cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
                       ) : null}
                     </div>
-                    <span className="inline-flex items-center rounded-xl border-[2px] border-dark bg-blue-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-blue-900 shadow-[2px_2px_0px_#060E1C]">
-                      {child.isPrimaryGuardian ? 'Primary Guardian' : 'Linked Guardian'}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="rounded-2xl border-[3px] border-dashed border-dark/20 bg-slate-50 p-8 text-center text-sm font-bold text-dark/60">
@@ -242,10 +449,34 @@ export default function ParentChildrenManager({ initialChildren }: { initialChil
                   }
                   className="w-full rounded-xl border-[3px] border-dark bg-white px-4 py-3 text-sm font-bold text-dark outline-none focus:border-emerald-400"
                 />
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-dark/60 mb-1.5">
-                    Pick Child Classroom Avatar
-                  </p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-dark/60">
+                      Pick Avatar or Upload Child Photo
+                    </p>
+                    <label className="inline-flex items-center gap-1 rounded-lg border-2 border-dark bg-white hover:bg-amber-50 px-2.5 py-1 text-[10px] font-black text-dark cursor-pointer">
+                      <Camera className="w-3 h-3" />
+                      <span>{uploadingDraftIdx === index ? 'Uploading...' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        disabled={uploadingDraftIdx === index}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void handleDraftPhotoUpload(index, file);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {child.avatarPreviewUrl && !child.avatarPath.startsWith('/images/avatars/') ? (
+                    <div className="flex items-center gap-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={child.avatarPreviewUrl} alt="Uploaded child preview" className="h-10 w-10 rounded-lg border border-dark object-cover" />
+                      <span className="text-[11px] font-black text-emerald-950">Custom photo ready! (Or pick an illustrated avatar below)</span>
+                    </div>
+                  ) : null}
                   <div className="grid grid-cols-6 gap-1.5">
                     {EDVOURA_AVATARS.map((av) => {
                       const active = child.avatarPath === av.src;
@@ -256,7 +487,9 @@ export default function ParentChildrenManager({ initialChildren }: { initialChil
                           onClick={() =>
                             setChildrenDrafts((previous) =>
                               previous.map((entry, entryIndex) =>
-                                entryIndex === index ? { ...entry, avatarPath: av.src } : entry,
+                                entryIndex === index
+                                  ? { ...entry, avatarPath: av.src, avatarPreviewUrl: av.src }
+                                  : entry,
                               ),
                             )
                           }

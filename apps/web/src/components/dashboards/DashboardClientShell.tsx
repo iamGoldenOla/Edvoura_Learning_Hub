@@ -94,6 +94,7 @@ export default function DashboardClientShell({
   viewerAvatarPath,
   subscriptionStatus,
   hasAccess = true,
+  parentChildren = [],
   children,
 }: {
   role: string;
@@ -104,6 +105,12 @@ export default function DashboardClientShell({
   viewerAvatarPath?: string | null;
   subscriptionStatus?: string | null;
   hasAccess?: boolean;
+  parentChildren?: Array<{
+    userId: string;
+    fullName: string | null;
+    gradeLevelName: string;
+    gradeLevelCode: string;
+  }>;
   children: React.ReactNode;
 }) {
   const [mobileMenuOpenedPath, setMobileMenuOpenedPath] = useState<string | null>(null);
@@ -280,16 +287,17 @@ export default function DashboardClientShell({
   const showTutorBottomNav = effectiveRole === 'tutor';
   const showParentBottomNav = effectiveRole === 'parent';
   const showAdminBottomNav = effectiveRole === 'admin';
+  const cleanViewerName = (viewerName || '').trim() || 'Member';
   const roleLabel =
     effectiveRole === 'tutor'
-      ? 'Tutor teaching dashboard'
+      ? `${cleanViewerName} · Tutor Studio`
       : effectiveRole === 'parent'
-        ? 'Parent dashboard'
+        ? `${cleanViewerName}'s Dashboard`
         : effectiveRole === 'admin'
-          ? isSuperAdmin
-            ? 'Super Admin dashboard'
-            : 'Admin dashboard'
-          : 'Student learning dashboard';
+          ? `${cleanViewerName} · ${isSuperAdmin ? 'Super Admin Portal' : 'Admin Portal'}`
+          : viewerSecondaryLabel
+            ? `${cleanViewerName}'s ${viewerSecondaryLabel} Hub`
+            : `${cleanViewerName}'s Learning Hub`;
 
   useEffect(() => {
     const updateTime = () => {
@@ -329,8 +337,10 @@ export default function DashboardClientShell({
     return () => { cancelled = true; };
   }, [viewerAvatarPath, viewerName]);
 
+  const canSwitchBands = ['admin', 'super_admin', 'tutor'].includes(role);
+
   return (
-    <BandProvider initialBand={initialBand} canSwitchBand={role !== 'student'}>
+    <BandProvider initialBand={initialBand} canSwitchBand={canSwitchBands}>
       <DashboardToastViewport />
       <DashboardQueryActionBridge />
       <div className="flex min-h-screen bg-off-white text-dark overflow-x-hidden">
@@ -529,7 +539,16 @@ export default function DashboardClientShell({
                       : 'Inactive'}
                   </span>
                 )}
-                {effectiveRole === 'student' && role !== 'student' ? <StudentBandSwitcher /> : null}
+                {effectiveRole === 'student' && canSwitchBands ? <StudentBandSwitcher /> : null}
+                {role === 'parent' && parentChildren.length > 0 ? (
+                  <ParentChildrenSwitcher
+                    childrenList={parentChildren}
+                    pathname={pathname}
+                    onSelectChild={(childId) =>
+                      router.push(childId ? `/dash/parent/ward/${childId}` : '/dash/parent')
+                    }
+                  />
+                ) : null}
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -647,6 +666,42 @@ function StudentBandSwitcher() {
         <option value="1-3">Grades 1-3</option>
         <option value="4-6">Grades 4-6</option>
         <option value="7-12">Grades 7-12</option>
+      </select>
+    </label>
+  );
+}
+
+function ParentChildrenSwitcher({
+  childrenList,
+  pathname,
+  onSelectChild,
+}: {
+  childrenList: Array<{
+    userId: string;
+    fullName: string | null;
+    gradeLevelName: string;
+    gradeLevelCode: string;
+  }>;
+  pathname: string;
+  onSelectChild: (childId: string) => void;
+}) {
+  const activeWardMatch = /^\/dash\/parent\/ward\/([^/]+)/.exec(pathname);
+  const currentWardId = activeWardMatch?.[1] ?? '';
+  return (
+    <label className="hidden items-center gap-2 rounded-xl border-[2px] border-dark bg-white px-2.5 py-1 text-xs font-black text-dark shadow-[2px_2px_0px_#060E1C] md:flex">
+      My Children
+      <select
+        aria-label="Select enrolled child classroom"
+        value={currentWardId}
+        onChange={(e) => onSelectChild(e.target.value)}
+        className="rounded-lg border border-dark/25 bg-off-white px-2 py-1 text-xs font-black text-dark outline-none"
+      >
+        <option value="">Parent Overview</option>
+        {childrenList.map((child) => (
+          <option key={child.userId} value={child.userId}>
+            {child.fullName || 'Child'} ({child.gradeLevelName})
+          </option>
+        ))}
       </select>
     </label>
   );

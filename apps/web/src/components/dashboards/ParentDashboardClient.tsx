@@ -187,10 +187,10 @@ export default function ParentDashboardClient({
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 sm:gap-8">
             <div className="space-y-3 min-w-0">
               <span className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 border-[2px] sm:border-[3px] border-dark bg-white text-[9px] sm:text-[10px] tracking-[0.2em] font-black shadow-[3px_3px_0px_#060E1C] sm:shadow-[4px_4px_0px_#060E1C]">
-                PARENT PORTAL
+                {parentName.toUpperCase()} · PARENT PORTAL
               </span>
               <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.92] text-dark break-words">
-                Welcome, {parentName}
+                {parentName}&apos;s Dashboard
               </h1>
               <p className="text-sm md:text-base font-semibold normal-case text-dark/70 max-w-xl break-words">
                 Track each child with confidence, visibility, and control.
@@ -323,7 +323,9 @@ export default function ParentDashboardClient({
         {/* Child Snapshot */}
         <div className="xl:col-span-8 border-[3px] sm:border-[4px] border-dark rounded-[20px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
           <div className="p-6 border-b-[4px] border-dark bg-amber-100">
-            <h2 className="text-2xl font-black text-dark tracking-tight">Child Snapshot</h2>
+            <h2 className="text-2xl font-black text-dark tracking-tight">
+              {activeChild?.fullName ? `${activeChild.fullName}'s Snapshot` : 'Child Snapshot'}
+            </h2>
           </div>
           <div className="p-6 sm:p-8">
             {activeChild ? (

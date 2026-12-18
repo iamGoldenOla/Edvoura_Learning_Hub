@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Users, ShieldCheck, KeyRound, Download, Search, Filter, CheckCircle2, UserX, Eye, ArrowRightLeft, X } from 'lucide-react';
+import { Users, ShieldCheck, KeyRound, Download, Search, Filter, CheckCircle2, UserX, Eye, ArrowRightLeft, X, Trash2 } from 'lucide-react';
 import { reassignStudentTutor } from '@/app/dash/admin/actions';
 import { AdminLeadsHub } from '@/components/dashboards/admin/AdminLeadsHub';
 
@@ -13,15 +13,32 @@ type UserRow = {
   createdAt: string;
 };
 
+export type ChildDeletionRequestRow = {
+  id: string;
+  studentUserId: string;
+  studentName: string;
+  studentEmail: string;
+  gradeLevelName: string;
+  parentName: string;
+  parentEmail: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestedAt: string;
+};
+
 export function AdminUsersClient({
   totalUsers,
   pendingApprovals,
   recentSignups,
+  initialDeletionRequests = [],
 }: {
   totalUsers: number;
   pendingApprovals: number;
   recentSignups: UserRow[];
+  initialDeletionRequests?: ChildDeletionRequestRow[];
 }) {
+  const [deletionRequests, setDeletionRequests] = useState<ChildDeletionRequestRow[]>(initialDeletionRequests);
+  const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'all' | 'student' | 'parent' | 'tutor' | 'admin'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusState, setStatusState] = useState<Record<string, 'active' | 'suspended'>>({});
@@ -128,6 +145,125 @@ export function AdminUsersClient({
 
       {/* 📬 NATIVE SUPABASE CLIENT LEADS & INQUIRIES HUB */}
       <AdminLeadsHub />
+
+      {/* 🛡️ SUPERADMIN FINAL APPROVAL: PARENT CHILD-REMOVAL QUEUE */}
+      <div className="border-[3px] sm:border-[4px] border-dark rounded-[20px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">
+        <div className="p-6 border-b-[4px] border-dark bg-amber-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-black text-dark tracking-tight flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-rose-700" />
+              Child Removal Approval Queue
+            </h2>
+            <p className="text-xs font-bold text-dark/70 mt-0.5">
+              Parents submit child removal requests here. Only Superadmin can give final approval and execute removal.
+            </p>
+          </div>
+          <span className="rounded-xl border-2 border-dark bg-white px-3 py-1 text-xs font-black text-dark">
+            {deletionRequests.filter((r) => r.status === 'pending').length} Pending
+          </span>
+        </div>
+        <div className="p-6 space-y-3">
+          {deletionRequests.length === 0 ? (
+            <p className="text-xs font-bold text-dark/55 text-center py-3">
+              No parent child-removal requests at the moment.
+            </p>
+          ) : (
+            deletionRequests.map((req) => (
+              <div
+                key={req.id}
+                className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border-[2.5px] border-dark bg-off-white p-4 shadow-[3px_3px_0px_#060E1C]"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-base font-black text-dark">{req.studentName}</p>
+                    <span className="rounded-lg border border-dark bg-sky-100 px-2 py-0.5 text-[10px] font-black text-dark">
+                      {req.gradeLevelName}
+                    </span>
+                    <span
+                      className={`rounded-lg border border-dark px-2 py-0.5 text-[10px] font-black uppercase ${
+                        req.status === 'pending'
+                          ? 'bg-amber-200 text-amber-950'
+                          : req.status === 'approved'
+                            ? 'bg-emerald-200 text-emerald-950'
+                            : 'bg-rose-200 text-rose-950'
+                      }`}
+                    >
+                      {req.status}
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-dark/70">
+                    Requested by: <span className="font-black">{req.parentName}</span> ({req.parentEmail}) · Target: {req.studentEmail || req.studentUserId}
+                  </p>
+                  <p className="text-xs font-semibold text-dark/80">Reason: {req.reason}</p>
+                </div>
+
+                {req.status === 'pending' ? (
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={processingRequestId === req.id}
+                      onClick={async () => {
+                        setProcessingRequestId(req.id);
+                        try {
+                          const res = await fetch('/api/admin/child-deletion-requests', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ requestId: req.id, action: 'approve' }),
+                          });
+                          const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+                          if (res.ok) {
+                            setDeletionRequests((prev) =>
+                              prev.map((item) => (item.id === req.id ? { ...item, status: 'approved' } : item)),
+                            );
+                            setToast(json.message || `Approved removal for ${req.studentName}.`);
+                          } else {
+                            setToast(json.error || 'Failed to approve removal.');
+                          }
+                        } finally {
+                          setProcessingRequestId(null);
+                          setTimeout(() => setToast(null), 4000);
+                        }
+                      }}
+                      className="rounded-xl border-2 border-dark bg-rose-600 hover:bg-rose-700 px-3.5 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#060E1C] cursor-pointer disabled:opacity-50"
+                    >
+                      {processingRequestId === req.id ? 'Processing...' : 'Approve & Delete'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={processingRequestId === req.id}
+                      onClick={async () => {
+                        setProcessingRequestId(req.id);
+                        try {
+                          const res = await fetch('/api/admin/child-deletion-requests', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ requestId: req.id, action: 'reject' }),
+                          });
+                          const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+                          if (res.ok) {
+                            setDeletionRequests((prev) =>
+                              prev.map((item) => (item.id === req.id ? { ...item, status: 'rejected' } : item)),
+                            );
+                            setToast(json.message || `Declined removal for ${req.studentName}.`);
+                          } else {
+                            setToast(json.error || 'Failed to reject request.');
+                          }
+                        } finally {
+                          setProcessingRequestId(null);
+                          setTimeout(() => setToast(null), 4000);
+                        }
+                      }}
+                      className="rounded-xl border-2 border-dark bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-black text-dark shadow-[2px_2px_0px_#060E1C] cursor-pointer disabled:opacity-50"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
 
       {/* User Directory Table Container */}
       <div className="border-[3px] sm:border-[4px] border-dark rounded-[20px] sm:rounded-[28px] bg-white shadow-[4px_4px_0px_#060E1C] sm:shadow-[10px_10px_0px_#060E1C] overflow-hidden min-w-0">

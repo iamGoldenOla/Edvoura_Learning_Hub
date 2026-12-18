@@ -271,7 +271,8 @@ export default function EdinaVirtualClassroom({
   initialStreak: number;
 }) {
   const router = useRouter();
-  const cleanInitialTopic = initialTopic.trim() || 'Explain the term noun';
+  const cleanInitialTopic = initialTopic.trim();
+  const [hasExplicitTopic, setHasExplicitTopic] = useState(Boolean(cleanInitialTopic));
   const [topicInput, setTopicInput] = useState(cleanInitialTopic);
   const [activeTopicQuery, setActiveTopicQuery] = useState(cleanInitialTopic);
   const [activeSubject, setActiveSubject] = useState(initialSubject.trim() || 'General Studies');
@@ -289,7 +290,7 @@ export default function EdinaVirtualClassroom({
 
   const [lesson, setLesson] = useState<EdinaVirtualLesson>(() =>
     buildCuratedVirtualLesson({
-      question: cleanInitialTopic,
+      question: cleanInitialTopic || `${gradeLevel} Core Foundations`,
       subject: initialSubject.trim() || 'General Studies',
       gradeLevel,
       style: 'builder',
@@ -315,8 +316,8 @@ export default function EdinaVirtualClassroom({
   const [slideImageUrl, setSlideImageUrl] = useState<string>(() =>
     svgToDataUrl(
       generateConceptIllustrationSvg({
-        topic: cleanInitialTopic,
-        concept: cleanInitialTopic,
+        topic: cleanInitialTopic || `${gradeLevel} Core Foundations`,
+        concept: cleanInitialTopic || `${gradeLevel} Core Foundations`,
       })
     )
   );
@@ -500,6 +501,15 @@ export default function EdinaVirtualClassroom({
         const data = (await res.json()) as { items?: WeeklyCurriculumItem[] };
         if (!cancelled && Array.isArray(data.items)) {
           setWeeklyLessons(data.items);
+          if (!hasExplicitTopic && data.items.length > 0) {
+            const first = data.items[0];
+            const firstTopic = first.weeklyTopic || first.title;
+            if (firstTopic) {
+              setActiveSubject(first.subjectName);
+              setActiveTopicQuery(firstTopic);
+              setActivePdfSliceUrl(first.pdfSliceUrl);
+            }
+          }
         }
       } catch {
         // Non-blocking curriculum sync
@@ -511,7 +521,7 @@ export default function EdinaVirtualClassroom({
     return () => {
       cancelled = true;
     };
-  }, [gradeLevel, selectedWeek, selectedTerm]);
+  }, [gradeLevel, selectedWeek, selectedTerm, hasExplicitTopic]);
 
   // Pre-generate quiz questions grounded in the selected YouTube video & transcript
   useEffect(() => {
@@ -1207,7 +1217,9 @@ export default function EdinaVirtualClassroom({
               Before we start — how do you learn best?
             </h1>
             <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-400">
-              TUTOR EDINA PACES TODAY&apos;S LESSON ON &ldquo;{activeTopicQuery.toUpperCase()}&rdquo; AROUND YOUR ANSWER
+              {activeTopicQuery
+                ? `PERSONAL LESSON FLOW ON “${activeTopicQuery.toUpperCase()}” · PICK YOUR LEARNING STYLE BELOW`
+                : `PERSONAL LESSON FLOW FOR ${gradeLevel.toUpperCase()} · PICK A WEEKLY TOPIC OR ASK ANY QUESTION (OPTIONAL)`}
             </p>
           </div>
 
@@ -1215,18 +1227,28 @@ export default function EdinaVirtualClassroom({
             <input
               value={topicInput}
               onChange={(e) => setTopicInput(e.target.value)}
-              placeholder="Enter any concept (e.g., Explain the term noun)..."
-              className="flex-1 min-w-[180px] bg-transparent px-3 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
+              placeholder="Optional: Ask Tutor Edina any custom question or topic..."
+              className="flex-1 min-w-[180px] bg-transparent px-3 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder:text-slate-400 outline-none"
             />
             <button
               type="button"
               onClick={() => {
-                setActivePdfSliceUrl(null);
-                setActiveTopicQuery(topicInput.trim() || 'Explain the term noun');
+                const typed = topicInput.trim();
+                if (typed) {
+                  setHasExplicitTopic(true);
+                  setActivePdfSliceUrl(null);
+                  setActiveTopicQuery(typed);
+                } else if (weeklyLessons.length > 0) {
+                  const first = weeklyLessons[0];
+                  setHasExplicitTopic(false);
+                  setActiveSubject(first.subjectName);
+                  setActiveTopicQuery(first.weeklyTopic || first.title);
+                  setActivePdfSliceUrl(first.pdfSliceUrl);
+                }
               }}
               className="rounded-xl bg-sky-500/20 border border-sky-400/40 px-3 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/30 cursor-pointer"
             >
-              Set Concept
+              Ask Custom Question
             </button>
           </div>
 
@@ -1273,6 +1295,7 @@ export default function EdinaVirtualClassroom({
                     type="button"
                     onClick={() => {
                       const nextTopic = item.weeklyTopic || item.title;
+                      setHasExplicitTopic(true);
                       setActiveSubject(item.subjectName);
                       setTopicInput(nextTopic);
                       setActiveTopicQuery(nextTopic);
@@ -1314,9 +1337,16 @@ export default function EdinaVirtualClassroom({
                   key={style.id}
                   type="button"
                   onClick={() => {
+                    const resolvedTopic =
+                      topicInput.trim() ||
+                      activeTopicQuery.trim() ||
+                      weeklyLessons[0]?.weeklyTopic ||
+                      weeklyLessons[0]?.title ||
+                      `${gradeLevel} Core Foundations`;
+                    setActiveTopicQuery(resolvedTopic);
                     setSelectedStyle(style.id);
                     setGate('style_confirm');
-                    void loadVirtualLesson(activeTopicQuery, activeSubject, style.id);
+                    void loadVirtualLesson(resolvedTopic, activeSubject, style.id);
                   }}
                   className="group rounded-2xl border border-white/15 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/35 p-6 text-left transition-all cursor-pointer flex flex-col justify-between gap-6"
                 >
