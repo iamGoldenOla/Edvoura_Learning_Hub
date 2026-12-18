@@ -95,10 +95,16 @@ const STOP_PREFIXES = [
   /^tell\s+me\s+(about\s+)?/i,
   /^how\s+do\s+i\s+understand\s+/i,
   /^how\s+does\s+/i,
+  /^(complete|advanced|comprehensive|foundational|core|practical|essential|introductory)\s+(term-by-term\s+)?(primary|junior|senior|secondary|middle|high)?\s*(school\s+)?(science|mathematics|math|english|computing|curriculum|lesson\s+notes?)?\s*(covering|exploring|introducing|on|for)\s+/i,
 ];
 
 export function extractCleanConceptTerm(rawQuestion: string): string {
-  let clean = rawQuestion.trim().replace(/[?!.]+$/g, '').trim();
+  let clean = rawQuestion
+    .trim()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[?!.]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   for (let pass = 0; pass < 3; pass++) {
     let changed = false;
     for (const rx of STOP_PREFIXES) {
@@ -925,6 +931,99 @@ const CURATED_CONCEPTS: CuratedSpec[] = [
       'Check silent letters, -tion endings, and Y -> I suffix changes.',
     ],
   },
+  {
+    match: /\b(ecosystems?|habitats?|food\s*chains?|food\s*webs?|biome|biotic|abiotic)\b/i,
+    topicTitle: 'Ecosystems & Habitats — Living Communities',
+    subject: 'Sciences',
+    definition:
+      'An ecosystem is a living community where plants, animals, and microscopic organisms interact closely with non-living surroundings like sunlight, water, air, soil, and rocks. A habitat is the exact natural home inside an ecosystem where an organism finds food, water, and shelter.',
+    everydayHook:
+      'Think of a freshwater pond or a tropical rainforest: frogs, reeds, fish, sunbeams, mud, and water all depend on each other every hour to stay in balance!',
+    slides: [
+      {
+        title: '1. Living (Biotic) vs. Non-Living (Abiotic) Parts',
+        corePoint:
+          'Every healthy ecosystem connects two essential teams: Biotic (living things) + Abiotic (non-living physical factors).',
+        bullets: [
+          'Biotic Factors: Green plants, birds, fish, insects, worms, and fungi.',
+          'Abiotic Factors: Sunlight, clean water, oxygen air, soil minerals, and temperature.',
+          'Interdependence: Plants need sunlight & water; animals breathe oxygen from plants and eat plants or smaller animals.',
+        ],
+        workedExample:
+          'In a freshwater pond ecosystem: reeds and fish are biotic; sunlight, pond water, and pebbles are abiotic.',
+        spokenScript:
+          'Slide one: Living and non-living parts of an ecosystem. Every ecosystem blends biotic living organisms—like plants, frogs, and fish—with abiotic non-living essentials like sunlight, water, air, and soil.',
+      },
+      {
+        title: '2. Food Chains & Energy Flow (Producers to Decomposers)',
+        corePoint:
+          'Sunlight powers green Producers first; energy then travels step by step to Consumers and finally Decomposers recycle nutrients back into soil.',
+        bullets: [
+          'Producers: Green plants make their own food using sunlight (grass, oak leaves, pond algae).',
+          'Consumers: Herbivores eat plants (rabbit, zebra); Carnivores eat animals (eagle, lion); Omnivores eat both.',
+          'Decomposers: Fungi, earthworms, and bacteria break down dead leaves into rich soil nutrients.',
+        ],
+        workedExample:
+          'Grass (Producer) → Grasshopper (Primary Consumer) → Frog (Secondary Consumer) → Eagle (Top Predator).',
+        spokenScript:
+          'Slide two: Food chains and energy flow. Energy enters through green plant producers trapping sunlight, passes to herbivores and carnivores along the food chain, and decomposers like fungi return nutrients to the soil.',
+      },
+      {
+        title: '3. World Habitats & Protecting Balance',
+        corePoint:
+          'Different species adapt body features to survive inside specific habitats—from ocean coral reefs to dry deserts and cool forests.',
+        bullets: [
+          'Desert Habitat: Camels store fat reserves & cacti have waxy spines to save scarce water.',
+          'Aquatic Habitat: Fish use streamlined fins and gills to extract oxygen underwater.',
+          'Balance Matters: Polluting rivers or clearing forests removes shelter and breaks the food web.',
+        ],
+        workedExample:
+          'Polar bears thrive in icy Arctic habitats thanks to thick blubber and warm fur; cactus plants thrive in deserts with deep roots.',
+        spokenScript:
+          'Slide three: World habitats and adaptation. Camels and cacti save water in deserts, fish breathe with gills in rivers and oceans, and protecting clean water and trees keeps every habitat alive and balanced.',
+      },
+    ],
+    visualBreakdown: [
+      {
+        category: 'Ecosystem Roles',
+        items: [
+          { label: 'Producer', detail: 'Makes food using sun', example: 'Green grass, algae, oak tree' },
+          { label: 'Consumer & Decomposer', detail: 'Transfers & recycles energy', example: 'Rabbit, eagle, fungi' },
+        ],
+      },
+      {
+        category: 'Habitats & Adaptation',
+        items: [
+          { label: 'Biotic vs Abiotic', detail: 'Living + Non-living', example: 'Fish + Clean water + Sunlight' },
+          { label: 'Global Habitats', detail: 'Adapted homes', example: 'Ocean reef, Desert, Rainforest' },
+        ],
+      },
+    ],
+    shortRead: {
+      title: 'How One Missing Link Shifts an Entire Food Web',
+      passage: [
+        'Every organism inside a habitat plays a vital job. If heavy pollution wipes out green water plants in a river, insects lose food, frogs starve next, and visiting herons must fly elsewhere.',
+        'Conservation protects both living wildlife and clean abiotic water, air, and soil so entire ecosystems flourish together.',
+      ],
+      checkQuestion: 'Which organism acts as a PRODUCER starting almost every food chain?',
+      options: ['Green plant capturing sunlight', 'Lion hunting prey', 'Eagle soaring above hills'],
+      correctIndex: 0,
+      explanation: 'Green plants capture sunlight energy by photosynthesis, starting the food chain as producers!',
+    },
+    practicalLab: {
+      title: 'Build a 4-Step Food Chain',
+      instruction: 'Write a 3 or 4-step food chain (Producer → Herbivore → Carnivore) and name the habitat it belongs to.',
+      hint: 'Example: Clover → Rabbit → Fox (Temperate Woodland Habitat) or Algae → Small Fish → Heron (Freshwater Pond).',
+      starterPrompt: 'Write your habitat & food chain below:',
+      sampleAnswer: 'Freshwater Pond: Pondweed (Producer) -> Tadpole (Herbivore) -> Frog (Consumer) -> Heron (Carnivore).',
+      expectedKeywords: [],
+    },
+    takeaways: [
+      'Ecosystem = Biotic living community + Abiotic physical environment.',
+      'Energy flows: Sunlight → Producers (plants) → Consumers → Decomposers.',
+      'Protecting clean air, water, and habitats keeps food chains in balance.',
+    ],
+  },
 ];
 
 function buildGenericConceptLesson(params: {
@@ -941,13 +1040,17 @@ function buildGenericConceptLesson(params: {
   const domain = detectTopicDomain(params.rawQuestion, params.subject);
   const mathSol = domain.mathSolution;
 
+  const safeWiki =
+    params.wikiExtract && !/complete\s+term-by-term\s+lesson\s+notes/i.test(params.wikiExtract)
+      ? params.wikiExtract.trim()
+      : '';
   const coreDef = mathSol
     ? `${titled} — ${mathSol.expression}. Steps: ${mathSol.steps.join(' ')} (${mathSol.verification})`
     : domain.spellingInfo
     ? `${domain.spellingInfo.spellingTip}`
-    : params.wikiExtract?.trim()
-    ? params.wikiExtract.trim()
-    : `${titled} is an important concept in ${params.subject}. At its heart, it names or explains a specific rule, structure, or relationship that helps us solve real problems clearly and accurately.`;
+    : safeWiki
+    ? safeWiki
+    : `${titled} is a core concept in ${params.subject} explaining how key parts connect to solve real problems clearly and accurately.`;
 
   const introCards = [
     `Welcome to class, explorer! Today we are diving straight into ${titled} in ${params.subject}.`,
@@ -1114,12 +1217,12 @@ export function enrichLessonWithStudioModules(
             question: 'Which list contains ONLY Proper Nouns (specific names needing capitals)?',
             options: [
               'city, girl, river, school',
-              'Victoria, Lagos, Nigeria, December',
+              'Victoria, London, Tokyo, December',
               'happy, quickly, tall, yellow',
               'run, jump, eat, write',
             ],
             correctIndex: 1,
-            explanation: 'Spot on! Victoria, Lagos, Nigeria, and December are exact proper nouns and always begin with capital letters.',
+            explanation: 'Spot on! Victoria, London, Tokyo, and December are exact proper nouns and always begin with capital letters.',
           },
           {
             question: 'Identify ALL nouns in: "Chidinma placed a red notebook on the desk."',
@@ -1394,13 +1497,13 @@ export function enrichLessonWithStudioModules(
         {
           question: 'Which sentence uses a Proper Noun correctly with a capital letter?',
           options: [
-            'My cousin travelled to abuja on monday.',
-            'My cousin travelled to Abuja on Monday.',
-            'my Cousin travelled to Abuja on monday.',
-            'My cousin travelled to ABuja on MonDay.',
+            'My cousin travelled to london on monday.',
+            'My cousin travelled to London on Monday.',
+            'my Cousin travelled to London on monday.',
+            'My cousin travelled to LOndon on MonDay.',
           ],
           correctIndex: 1,
-          explanation: '"Abuja" (city) and "Monday" (day) are proper nouns and must begin with capital letters.',
+          explanation: '"London" (city) and "Monday" (day) are proper nouns and must begin with capital letters.',
         },
         {
           question: 'Which noun below names a PLACE?',
@@ -1418,12 +1521,12 @@ export function enrichLessonWithStudioModules(
           question: 'Which pair shows a Common Noun matched with a Proper Noun?',
           options: [
             'boy → happy',
-            'country → Nigeria',
+            'country → Japan',
             'quickly → run',
             'blue → yellow',
           ],
           correctIndex: 1,
-          explanation: '"country" is general (common noun) and "Nigeria" is its specific capitalized name (proper noun).',
+          explanation: '"country" is general (common noun) and "Japan" is its specific capitalized name (proper noun).',
         },
         {
           question: 'Why are nouns essential in every clear story or sentence?',
@@ -1435,6 +1538,117 @@ export function enrichLessonWithStudioModules(
           ],
           correctIndex: 0,
           explanation: 'Nouns name the people, places, things, animals, and ideas so readers can picture your message clearly.',
+        },
+      ]
+    : /\b(subtract|subtraction|minus|take away)\b/i.test(`${base.topic} ${base.cleanConcept}`)
+    ? [
+        ...slideQuizQuestions,
+        {
+          question: 'What is 15 − 6?',
+          options: ['8', '9', '10', '21'],
+          correctIndex: 1,
+          explanation: 'Count back 6 from 15: 14, 13, 12, 11, 10, 9. Check: 9 + 6 = 15!',
+        },
+        {
+          question: 'When solving 54 − 27 vertically, why do we borrow 1 Ten?',
+          options: [
+            'Because 4 Ones is smaller than 7 Ones',
+            'Because 5 Tens is even',
+            'Because subtraction always goes left to right',
+            'To multiply by 10',
+          ],
+          correctIndex: 0,
+          explanation: 'When top Ones (4) < bottom Ones (7), borrow 1 Ten (= 10 Ones) so 14 − 7 = 7!',
+        },
+        {
+          question: 'Solve 54 − 27:',
+          options: ['33', '27', '37', '81'],
+          correctIndex: 1,
+          explanation: '14 − 7 = 7 Ones, 4 − 2 = 2 Tens -> Answer: 27! Check: 27 + 27 = 54.',
+        },
+        {
+          question: 'Which addition equation checks whether 63 − 28 = 35 is correct?',
+          options: ['35 + 28 = 63', '63 + 28 = 91', '35 − 28 = 7', '63 + 35 = 98'],
+          correctIndex: 0,
+          explanation: 'Inverse check always adds Difference + Subtrahend = Starting Total (35 + 28 = 63)!',
+        },
+        {
+          question: 'What is 70 − 24?',
+          options: ['54', '46', '56', '44'],
+          correctIndex: 1,
+          explanation: 'Borrow 1 Ten: 6 Tens & 10 Ones -> 10 − 4 = 6, 6 − 2 = 4 -> 46!',
+        },
+        {
+          question: 'A library has 45 books and pupils borrow 19. How many books remain?',
+          options: ['26', '34', '36', '64'],
+          correctIndex: 0,
+          explanation: '15 − 9 = 6 Ones and 3 − 1 = 2 Tens -> 26 books remaining!',
+        },
+        {
+          question: 'Subtracting 0 from any number (e.g., 19 − 0) always gives:',
+          options: ['0', 'The exact same number (19)', '1', '10'],
+          correctIndex: 1,
+          explanation: 'Taking away zero leaves the starting amount completely unchanged!',
+        },
+      ]
+    : /\b(ecosystems?|habitats?|food\s*chains?)\b/i.test(`${base.topic} ${base.cleanConcept}`)
+    ? [
+        ...slideQuizQuestions,
+        {
+          question: 'Which group contains ONLY non-living (abiotic) ecosystem factors?',
+          options: [
+            'Frogs, reeds, insects',
+            'Sunlight, water, air, rocks',
+            'Oak trees, birds, mushrooms',
+            'Lions, grass, soil worms',
+          ],
+          correctIndex: 1,
+          explanation: 'Abiotic factors are the non-living physical parts: sunlight, water, air, temperature, and rocks.',
+        },
+        {
+          question: 'In a food chain (Grass → Rabbit → Fox), what role does the Rabbit play?',
+          options: ['Producer', 'Decomposer', 'Herbivore / Primary Consumer', 'Abiotic factor'],
+          correctIndex: 2,
+          explanation: 'Rabbits eat plant producers directly, making them plant-eating primary consumers (herbivores).',
+        },
+        {
+          question: 'Which organisms act as Decomposers returning nutrients back to soil?',
+          options: ['Eagles and hawks', 'Fungi, bacteria, and earthworms', 'Oak leaves and reeds', 'Sunlight and rain'],
+          correctIndex: 1,
+          explanation: 'Decomposers break down dead plant and animal matter cleanly back into soil nutrients!',
+        },
+        {
+          question: 'What is a habitat?',
+          options: [
+            'The natural home where a plant or animal finds food, water, and shelter',
+            'Only cold polar icebergs',
+            'A plastic cage inside a shop',
+            'A type of rock',
+          ],
+          correctIndex: 0,
+          explanation: 'A habitat is the specific living home where an organism gets everything needed to survive.',
+        },
+        {
+          question: 'How does a desert cactus survive months with very little rain?',
+          options: [
+            'Thin gills under water',
+            'Thick water-storing stems and waxy spines',
+            'Wide soft floating lily pads',
+            'Migrating by wings',
+          ],
+          correctIndex: 1,
+          explanation: 'Waxy spines prevent water evaporation and thick stems store precious desert rainwater!',
+        },
+        {
+          question: 'What happens if river pollution removes green water plants from a pond?',
+          options: [
+            'Fish populations grow twice as fast',
+            'The entire pond food chain loses its main producer and oxygen balance',
+            'Sunlight stops shining anywhere',
+            'Rocks melt immediately',
+          ],
+          correctIndex: 1,
+          explanation: 'Without producers, herbivores and larger pond consumers lose food and dissolved oxygen!',
         },
       ]
     : [];

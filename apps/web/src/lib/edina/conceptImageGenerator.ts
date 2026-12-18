@@ -256,6 +256,58 @@ export function generateConceptIllustrationSvg(params: ConceptIllustrationParams
 </svg>`;
   }
 
+  // 3D. Ecosystems, Habitats & Food Chains Diagram
+  if (/\b(ecosystems?|habitats?|food\s*chains?|food\s*webs?|biome|biotic|abiotic)\b/.test(combined)) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" rx="24" fill="#F0FDF4"/>
+  <text x="380" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#14532D">${escXml(params.slideTitle || 'Ecosystems, Habitats &amp; Food Chains')}</text>
+  <text x="380" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#047857">Living Organisms (Biotic) + Non-Living Environment (Abiotic)</text>
+
+  <!-- Producer -->
+  <g transform="translate(46, 102)">
+    <rect width="152" height="170" rx="16" fill="#DCFCE7" stroke="#0F172A" stroke-width="2.5"/>
+    <circle cx="76" cy="52" r="24" fill="#22C55E" stroke="#0F172A" stroke-width="2"/>
+    <text x="76" y="106" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="900" fill="#14532D">PRODUCER</text>
+    <text x="76" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#166534">Green Plants</text>
+    <text x="76" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="600" fill="#166534">(Trap Sunlight)</text>
+  </g>
+  <line x1="202" y1="186" x2="226" y2="186" stroke="#0F172A" stroke-width="3.5"/>
+
+  <!-- Primary Consumer -->
+  <g transform="translate(228, 102)">
+    <rect width="152" height="170" rx="16" fill="#FEF3C7" stroke="#0F172A" stroke-width="2.5"/>
+    <circle cx="76" cy="52" r="24" fill="#F59E0B" stroke="#0F172A" stroke-width="2"/>
+    <text x="76" y="106" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#78350F">HERBIVORE</text>
+    <text x="76" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#92400E">Eats Plants</text>
+    <text x="76" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="600" fill="#92400E">(Rabbit, Zebra)</text>
+  </g>
+  <line x1="384" y1="186" x2="408" y2="186" stroke="#0F172A" stroke-width="3.5"/>
+
+  <!-- Secondary Consumer -->
+  <g transform="translate(410, 102)">
+    <rect width="152" height="170" rx="16" fill="#FEE2E2" stroke="#0F172A" stroke-width="2.5"/>
+    <circle cx="76" cy="52" r="24" fill="#EF4444" stroke="#0F172A" stroke-width="2"/>
+    <text x="76" y="106" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#7F1D1D">CARNIVORE</text>
+    <text x="76" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#991B1B">Eats Animals</text>
+    <text x="76" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="600" fill="#991B1B">(Eagle, Lion)</text>
+  </g>
+  <line x1="566" y1="186" x2="588" y2="186" stroke="#0F172A" stroke-width="3.5"/>
+
+  <!-- Decomposer -->
+  <g transform="translate(590, 102)">
+    <rect width="128" height="170" rx="16" fill="#DBEAFE" stroke="#0F172A" stroke-width="2.5"/>
+    <circle cx="64" cy="52" r="24" fill="#3B82F6" stroke="#0F172A" stroke-width="2"/>
+    <text x="64" y="106" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="900" fill="#1E3A8A">DECOMPOSER</text>
+    <text x="64" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#1E40AF">Fungi, Bacteria</text>
+    <text x="64" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="600" fill="#1E40AF">(Recycles Soil)</text>
+  </g>
+
+  <rect x="46" y="304" width="672" height="58" rx="14" fill="#FEF08A" stroke="#0F172A" stroke-width="2"/>
+  <text x="382" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="900" fill="#0F172A">Habitat = The natural home where an organism finds food, water, air &amp; shelter</text>
+  <text x="382" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#475569">Examples: Freshwater Pond  •  Rainforest  •  Desert  •  Ocean Reef  •  Grassland Savanna</text>
+</svg>`;
+  }
+
   // 4. Universal Dynamic Visual Poster (Hand-drawn sticky-note whiteboard visual matching Webbo3 Screenshot #3)
   const titleLines = wrapLines(params.slideTitle || params.topic, 40, 1);
   const coreLines = wrapLines(params.corePoint || params.concept, 46, 2);

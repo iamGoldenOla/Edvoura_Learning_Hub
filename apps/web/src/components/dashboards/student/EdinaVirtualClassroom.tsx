@@ -63,6 +63,7 @@ import AnimatedWhiteboardStage from './AnimatedWhiteboardStage';
 import MathAnimationCanvas from '@/components/curriculum/MathAnimationCanvas';
 import { MANIMGX_PRESETS } from '@/lib/math-engine/manimgxPresets';
 import { detectTopicDomain } from '@/lib/edina/mathWorkingsEngine';
+import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { useSpeechInput } from '@/lib/voice/useSpeechInput';
 import { ClassroomQuizModal } from '@/components/dashboards/student/ClassroomQuizModal';
 
@@ -308,6 +309,8 @@ export default function EdinaVirtualClassroom({
 
   const [activeStop, setActiveStop] = useState<ClassroomStopId>('welcome');
   const [completedStops, setCompletedStops] = useState<Record<string, boolean>>({});
+  const [awardedStops, setAwardedStops] = useState<Record<string, boolean>>({});
+  const [inlinePdfOpen, setInlinePdfOpen] = useState(false);
 
   // Auto-playing Intro & Whiteboard Slides state
   const [introCardIdx, setIntroCardIdx] = useState(0);
@@ -554,15 +557,88 @@ export default function EdinaVirtualClassroom({
     };
   }, [videos, activeVideoIdx, lesson.cleanConcept, activeTopicQuery, activeSubject, gradeLevel]);
 
+  const persistClassroomProgress = useCallback(
+    async (patch: {
+      completedStops?: Record<string, boolean>;
+      awardedStops?: Record<string, boolean>;
+      notesDraft?: string;
+      lastQuizPercent?: number | null;
+    }) => {
+      try {
+        await fetch('/api/student/classroom-progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: lesson.cleanConcept || activeTopicQuery,
+            ...patch,
+          }),
+        });
+      } catch {
+        // Non-blocking cloud sync
+      }
+    },
+    [lesson.cleanConcept, activeTopicQuery]
+  );
+
+  // Restore saved progress & study notes for the active topic from Supabase
+  useEffect(() => {
+    let cancelled = false;
+    const loadSaved = async () => {
+      try {
+        const res = await fetch(
+          `/api/student/classroom-progress?topic=${encodeURIComponent(
+            lesson.cleanConcept || activeTopicQuery
+          )}`
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          progress?: {
+            completedStops?: Record<string, boolean>;
+            awardedStops?: Record<string, boolean>;
+            notesDraft?: string;
+          } | null;
+        };
+        if (cancelled || !json.progress) return;
+        if (json.progress.completedStops) {
+          setCompletedStops(json.progress.completedStops);
+        }
+        if (json.progress.awardedStops) {
+          setAwardedStops(json.progress.awardedStops);
+        }
+        if (json.progress.notesDraft) {
+          setNotesDraft(json.progress.notesDraft);
+        }
+      } catch {
+        // Ignore offline fallback
+      }
+    };
+    void loadSaved();
+    return () => {
+      cancelled = true;
+    };
+  }, [lesson.cleanConcept, activeTopicQuery]);
+
   const formatClock = (secs: number) => {
     const mins = Math.floor(secs / 60);
     const rem = secs % 60;
     return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   };
 
-  const awardSp = async (deltaSp: number, deltaXp = 40) => {
+  const awardSp = async (deltaSp: number, deltaXp = 40, stopKey?: string) => {
+    if (stopKey && awardedStops[stopKey]) {
+      // Prevent duplicate SP farming on already-awarded checkpoints
+      return;
+    }
+    const nextAwarded = stopKey ? { ...awardedStops, [stopKey]: true } : awardedStops;
+    if (stopKey) setAwardedStops(nextAwarded);
     if (deltaSp > 0) setSp((curr) => curr + deltaSp);
     if (deltaXp > 0) setXp((curr) => curr + deltaXp);
+    if (stopKey) {
+      void persistClassroomProgress({
+        completedStops: { ...completedStops, [stopKey]: true },
+        awardedStops: nextAwarded,
+      });
+    }
     if (deltaSp <= 0) return;
     try {
       await fetch('/api/student/pods', {
@@ -2253,23 +2329,22 @@ export default function EdinaVirtualClassroom({
                     </div>
                   ))}
 
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
                     {resolvedPdfSliceUrl ? (
-                      <a
-                        href={resolvedPdfSliceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-xl border border-blue-600 bg-blue-50 hover:bg-blue-100 px-4 py-2 text-xs font-black text-blue-800"
+                      <button
+                        type="button"
+                        onClick={() => setInlinePdfOpen(true)}
+                        className="shrink-0 rounded-xl border border-blue-600 bg-blue-50 hover:bg-blue-100 px-4 py-2 text-xs font-black text-blue-800 cursor-pointer"
                       >
-                        Official Weekly PDF Lesson Note ↗
-                      </a>
+                        View Official Weekly PDF Note
+                      </button>
                     ) : (
                       <span />
                     )}
                     <button
                       type="button"
                       onClick={openReadingQuizModal}
-                      className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-black text-white shadow cursor-pointer"
+                      className="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-black text-white shadow cursor-pointer"
                     >
                       Take Auto-Generated Reading Quiz →
                     </button>
@@ -2322,14 +2397,34 @@ export default function EdinaVirtualClassroom({
                     onClick={() => {
                       const txt = practicalText.trim();
                       if (txt.length < 4) {
-                        setPracticalFeedback('Write or speak a short answer above first!');
+                        setPracticalFeedback('Write or speak your answer above first!');
                         return;
                       }
-                      const msg = `Well done! Great effort applying ${lesson.cleanConcept}. Model answer: "${lesson.practicalLab.sampleAnswer}"`;
+                      const lowered = txt.toLowerCase();
+                      const requiredTokens = lesson.practicalLab.expectedKeywords || [];
+                      const missingRequired =
+                        requiredTokens.length > 0 &&
+                        !requiredTokens.some((tok) => lowered.includes(tok.toLowerCase()));
+
+                      if (missingRequired) {
+                        const retryHint = `Almost there! Double-check your working carefully (hint: ${lesson.practicalLab.hint}) and try updating your answer.`;
+                        setPracticalFeedback(retryHint);
+                        speakGuidanceText(retryHint, { rate: playbackSpeed });
+                        return;
+                      }
+
+                      if (requiredTokens.length === 0 && txt.split(/\s+/).filter(Boolean).length < 3) {
+                        const moreDetail = `Good start! Add a bit more detail (at least a full phrase or example) so I can check it thoroughly.`;
+                        setPracticalFeedback(moreDetail);
+                        speakGuidanceText(moreDetail, { rate: playbackSpeed });
+                        return;
+                      }
+
+                      const msg = `Spot on! Great working on ${lesson.cleanConcept}. Model solution: "${lesson.practicalLab.sampleAnswer}"`;
                       setPracticalFeedback(msg);
                       speakGuidanceText(msg, { rate: playbackSpeed });
                       setCompletedStops((p) => ({ ...p, practical: true }));
-                      void awardSp(75, 60);
+                      void awardSp(75, 60, 'practical');
                     }}
                     className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-black text-white cursor-pointer"
                   >
@@ -2756,17 +2851,29 @@ export default function EdinaVirtualClassroom({
           questions={quizModalConfig.questions}
           continueLabel={quizModalConfig.continueLabel}
           spPerCorrect={quizModalConfig.spPerCorrect}
-          onComplete={(_correctCount, _totalCount, spEarned) => {
+          onComplete={(correctCount, totalCount, spEarned) => {
             const mark = quizModalConfig.markStop;
             const next = quizModalConfig.nextStop;
+            const pct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : null;
             setQuizModalConfig(null);
-            setCompletedStops((p) => ({ ...p, [mark]: true }));
-            void awardSp(spEarned, 100);
+            setCompletedStops((p) => {
+              const updated = { ...p, [mark]: true };
+              void persistClassroomProgress({ completedStops: updated, lastQuizPercent: pct });
+              return updated;
+            });
+            void awardSp(spEarned, 100, `quiz_${mark}`);
             if (next) jumpToStop(next);
           }}
           onClose={() => setQuizModalConfig(null)}
         />
       )}
+
+      <PDFViewerModal
+        isOpen={inlinePdfOpen && Boolean(resolvedPdfSliceUrl)}
+        onClose={() => setInlinePdfOpen(false)}
+        pdfUrl={resolvedPdfSliceUrl}
+        title={`${lesson.topic} — Weekly Study Note`}
+      />
 
       {/* SWITCH CONCEPT MODAL */}
       {topicModalOpen && (

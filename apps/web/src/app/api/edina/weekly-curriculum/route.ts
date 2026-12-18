@@ -21,22 +21,49 @@ export type WeeklyCurriculumItem = {
 };
 
 function deriveWeeklyTopicFromNote(note: OfficialCurriculumNote, weekNumber: number): string {
-  // Break the curriculum description's comma/semicolon topics cleanly across Weeks 1..12
+  // Strip verbose curriculum preamble so Tutor Edina receives crisp real concepts (e.g. "Ecosystems & Habitats")
   const cleaned = note.description
-    .replace(/^Complete\s+(term-by-term\s+)?lesson\s+notes\s+covering\s+/i, '')
+    .replace(
+      /^(Complete|Advanced|Comprehensive|Foundational|Core|Practical|Essential|Introductory)\s+(term-by-term\s+)?(primary|junior|senior|secondary|middle|high)?\s*(school\s+)?(science|mathematics|math|english|computing|curriculum|lesson\s+notes?)?\s*(covering|exploring|introducing|on|for)\s+/i,
+      ''
+    )
     .replace(/^Introduction\s+to\s+/i, '')
-    .replace(/\.$/, '');
+    .replace(/\.$/, '')
+    .trim();
+
   const segments = cleaned
     .split(/,|;|\band\b/i)
-    .map((s) => s.replace(/^\s*(covering|including|for\s+grade\s+\d+)\s+/i, '').trim())
+    .map((s) =>
+      s
+        .replace(/^(covering|including|exploring|for\s+grade\s+\d+)\s+/i, '')
+        .replace(/\(.*?\)/g, '')
+        .trim()
+    )
     .filter((s) => s.length >= 3);
 
   if (segments.length === 0) {
-    return `${note.subjectName} — Week ${weekNumber} Core Lesson`;
+    return `${note.subjectName} — Week ${weekNumber}`;
   }
   const picked = segments[(weekNumber - 1) % segments.length];
-  const titled = picked.charAt(0).toUpperCase() + picked.slice(1);
-  return `${titled} (${note.subjectName})`;
+  return picked.charAt(0).toUpperCase() + picked.slice(1);
+}
+
+function matchesStudentGrade(noteGradeRaw: unknown, targetGradeCode: string): boolean {
+  const raw = String(noteGradeRaw || '').toLowerCase().trim();
+  if (!raw) return false;
+  const targetNum = targetGradeCode.match(/(\d+)/)?.[1];
+  const noteNum = raw.match(/(\d+)/)?.[1];
+  if (raw === targetGradeCode.toLowerCase()) return true;
+  if (targetNum && noteNum && targetNum === noteNum) return true;
+  // Support grade-band ranges such as "grades_4_6" or "grade_4_6"
+  const rangeMatch = raw.match(/(\d+)\s*[-_to]+\s*(\d+)/);
+  if (targetNum && rangeMatch) {
+    const t = Number.parseInt(targetNum, 10);
+    const minG = Number.parseInt(rangeMatch[1], 10);
+    const maxG = Number.parseInt(rangeMatch[2], 10);
+    return t >= minG && t <= maxG;
+  }
+  return false;
 }
 
 export async function GET(req: NextRequest) {
@@ -60,15 +87,19 @@ export async function GET(req: NextRequest) {
     0
   );
 
-  // Also include Tutor's latest published notes from Supabase
+  // Include ONLY tutor-published notes matching this learner's grade or band (strict grade boundary)
   const { data: publishedRows } = await supabaseAdmin
     .from('ai_generated_content')
     .select('id, title, subject, topic, grade, content_json')
     .eq('status', 'PUBLISHED')
     .order('created_at', { ascending: false })
-    .limit(12);
+    .limit(30);
 
-  const tutorItems: WeeklyCurriculumItem[] = (publishedRows ?? []).map((row) => {
+  const gradeFilteredTutorRows = (publishedRows ?? [])
+    .filter((row) => matchesStudentGrade(row.grade, gradeCodeParam))
+    .slice(0, 8);
+
+  const tutorItems: WeeklyCurriculumItem[] = gradeFilteredTutorRows.map((row) => {
     const cj = (row.content_json ?? {}) as Record<string, unknown>;
     return {
       id: `tutor-${row.id}`,

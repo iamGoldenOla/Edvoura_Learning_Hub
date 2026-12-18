@@ -44,7 +44,15 @@ export async function researchConceptDeeply(params: {
   subject: string;
   gradeLevel: string;
 }): Promise<ConceptResearchBrief> {
-  const cleanTerm = params.term.replace(/[^a-zA-Z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cleanTerm = params.term
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(
+      /^(Complete|Advanced|Comprehensive|Foundational|Core|Practical|Essential|Introductory)\s+(term-by-term\s+)?(primary|junior|senior|secondary|middle|high)?\s*(school\s+)?(science|mathematics|math|english|computing|curriculum|lesson\s+notes?)?\s*(covering|exploring|introducing|on|for)\s+/i,
+      ' '
+    )
+    .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const lookupSlug = encodeURIComponent(cleanTerm.replace(/\s+/g, '_'));
   const singleWordToken = cleanTerm.split(/\s+/)[0]?.toLowerCase() || '';
 

@@ -22,8 +22,10 @@ export function KeyStagePeerChallengeModal({
   const ksInfo = getKeyStage(studentGradeCode);
   const [copied, setCopied] = useState(false);
 
-  // Generate unique challenge link
-  const challengeCode = `CHAL-${ksInfo.keyStage}-${Date.now().toString(36).toUpperCase()}`;
+  // Generate unique challenge link once per modal mount
+  const [challengeCode] = useState(
+    () => `CHAL-${ksInfo.keyStage}-${Date.now().toString(36).toUpperCase()}`
+  );
   const challengeUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/dash/student/games/${gameId}?challenge=${challengeCode}&ks=${ksInfo.keyStage}`
     : `https://www.edvouralearninghub.com/dash/student/games/${gameId}?challenge=${challengeCode}&ks=${ksInfo.keyStage}`;

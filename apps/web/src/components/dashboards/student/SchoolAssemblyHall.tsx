@@ -120,22 +120,25 @@ export function SchoolAssemblyHall({
   const ksInfo = getKeyStage(gradeCode);
   const storageKey = `edvoura_assembly_pledges_${userId}`;
 
-  const [completedIds, setCompletedIds] = useState<string[]>([]);
-  const [syncedDb, setSyncedDb] = useState(false);
-
-  useEffect(() => {
-    let active = true;
+  const [completedIds, setCompletedIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setCompletedIds(parsed.filter((v): v is string => typeof v === 'string'));
+          return parsed.filter((v): v is string => typeof v === 'string');
         }
       }
     } catch {
       // Ignore unavailable storage
     }
+    return [];
+  });
+  const [syncedDb, setSyncedDb] = useState(false);
+
+  useEffect(() => {
+    let active = true;
 
     fetch('/api/student/assembly/pledge')
       .then((res) => (res.ok ? res.json() : null))

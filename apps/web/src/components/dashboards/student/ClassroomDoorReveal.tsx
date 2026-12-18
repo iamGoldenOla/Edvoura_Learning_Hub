@@ -18,30 +18,24 @@ export function ClassroomDoorReveal({
   storageKey = 'edvoura_door_unlocked',
   onUnlocked,
 }: ClassroomDoorRevealProps) {
-  const [visible, setVisible] = useState(alwaysPlay);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return alwaysPlay;
+    if (!alwaysPlay && sessionStorage.getItem(storageKey) === '1') return false;
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !prefersReduced;
+  });
   const [progress, setProgress] = useState(12);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!alwaysPlay && sessionStorage.getItem(storageKey) === '1') {
+    if (!visible) {
       onUnlocked?.();
       return;
     }
 
-    const prefersReduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      if (!alwaysPlay) sessionStorage.setItem(storageKey, '1');
-      setVisible(false);
-      onUnlocked?.();
-      return;
-    }
-
-    setVisible(true);
-    setOpening(false);
-    setProgress(12);
     const t1 = setTimeout(() => setProgress(64), 240);
     const t2 = setTimeout(() => {
       setProgress(100);
@@ -58,7 +52,7 @@ export function ClassroomDoorReveal({
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [alwaysPlay, storageKey, gradeLabel, onUnlocked]);
+  }, [alwaysPlay, storageKey, visible, onUnlocked]);
 
   if (!visible) return null;
 

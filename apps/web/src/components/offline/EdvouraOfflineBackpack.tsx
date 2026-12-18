@@ -30,7 +30,7 @@ interface EdvouraOfflineBackpackProps {
 
 export function EdvouraOfflineBackpack({
   grade = 'grade-4',
-  region = 'NG',
+  region = 'GLOBAL',
 }: EdvouraOfflineBackpackProps) {
   const [summary, setSummary] = useState<{
     packedAt: number | null;

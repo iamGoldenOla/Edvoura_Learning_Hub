@@ -44,12 +44,23 @@ const formatPercent = (value: string | null) => {
   return `${Number(value).toFixed(0)}%`;
 };
 
+const CURRENCY_LOCALES: Record<string, string> = {
+  USD: 'en-US',
+  GBP: 'en-GB',
+  EUR: 'en-IE',
+  CAD: 'en-CA',
+  AUD: 'en-AU',
+  NGN: 'en-NG',
+};
+
 const formatMoney = (amountMinor: number | null, currencyCode: string | null) => {
   if (amountMinor === null || !currencyCode) return 'Not set';
+  const upper = currencyCode.toUpperCase();
+  const locale = CURRENCY_LOCALES[upper] || 'en-US';
 
-  return new Intl.NumberFormat('en-NG', {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: currencyCode,
+    currency: upper,
     maximumFractionDigits: 0,
   }).format(amountMinor / 100);
 };
@@ -1099,7 +1110,7 @@ export default function StudentBandClientWrapper({
             </button>
             {showMoreExplorer && (
               <div className="mt-4 space-y-5">
-                <EdvouraOfflineBackpack grade={backpackGradeSlug} region="NG" />
+                <EdvouraOfflineBackpack grade={backpackGradeSlug} region="GLOBAL" />
                 <DashboardFeedWidget
                   title="Learning Lanes"
                   subtitle="Updates across your classes, tasks, and school announcements."
