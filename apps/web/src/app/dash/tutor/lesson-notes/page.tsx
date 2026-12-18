@@ -202,6 +202,66 @@ export default function TutorLessonNotesPage() {
     loadPublishedNotesFromDb();
   }, []);
 
+  // Load persisted teacher weekly pacing unlocks from Supabase
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/tutor/curriculum-unlock?gradeCode=${encodeURIComponent(selectedGradeFilter)}`
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          unlocks?: Record<string, { unlockedWeek: number }>;
+        };
+        if (!cancelled && json.unlocks) {
+          const nextWeeks: Record<string, number> = {};
+          for (const [nId, info] of Object.entries(json.unlocks)) {
+            nextWeeks[nId] = info.unlockedWeek;
+          }
+          setUnlockedNoteWeeks((prev) => ({ ...prev, ...nextWeeks }));
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedGradeFilter]);
+
+  const persistWeeklyUnlock = async (
+    note: OfficialCurriculumNote,
+    newWeek: number,
+    notifyClass = false
+  ) => {
+    setUnlockedNoteWeeks((prev) => ({ ...prev, [note.id]: newWeek }));
+    setFeedback(`Saving weekly unlock (Week ${newWeek}) for "${note.subjectName}"...`);
+    try {
+      const res = await fetch('/api/tutor/curriculum-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          noteId: note.id,
+          gradeCode: note.gradeCode,
+          subjectName: note.subjectName,
+          title: note.title,
+          unlockedWeek: newWeek,
+          notifyClass,
+        }),
+      });
+      if (res.ok) {
+        const term = newWeek <= 12 ? 1 : newWeek <= 24 ? 2 : 3;
+        const wk = ((newWeek - 1) % 12) + 1;
+        setFeedback(
+          `Saved! ${note.subjectName} (${note.gradeName}) unlocked up to Term ${term}, Week ${wk}${notifyClass ? ' and students notified for Virtual Class pre-reading!' : '.'}`
+        );
+      }
+    } catch {
+      setFeedback(`Updated locally for "${note.title}".`);
+    }
+  };
+
   const toggleOfficialNotePublish = async (
     noteId: string,
     opts?: { selectedStudents?: string[]; notifyParents?: boolean },
@@ -623,8 +683,7 @@ export default function TutorLessonNotesPage() {
                           value={unlockedNoteWeeks[note.id] || 1}
                           onChange={(e) => {
                             const w = Number(e.target.value);
-                            setUnlockedNoteWeeks((prev) => ({ ...prev, [note.id]: w }));
-                            setFeedback(`Pacing lock updated for "${note.title}": Unlocked up to Week ${w}.`);
+                            void persistWeeklyUnlock(note, w, true);
                           }}
                           className="w-full py-1.5 px-2 bg-white border-[1.5px] border-dark rounded-lg text-[10px] font-black text-dark outline-none cursor-pointer"
                         >

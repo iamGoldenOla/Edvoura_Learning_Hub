@@ -9,6 +9,9 @@ interface PageProps {
   searchParams?: Promise<{
     topic?: string;
     subject?: string;
+    noteId?: string;
+    term?: string;
+    week?: string;
   }>;
 }
 
@@ -46,6 +49,9 @@ export default async function StudentVirtualClassPage(props: PageProps) {
       <EdinaVirtualClassroom
         initialTopic={searchParams.topic || ''}
         initialSubject={searchParams.subject || 'General Studies'}
+        initialNoteId={searchParams.noteId || ''}
+        initialTerm={searchParams.term ? Number(searchParams.term) : undefined}
+        initialWeek={searchParams.week ? Number(searchParams.week) : undefined}
         studentName={studentName}
         studentAvatarSrc={studentAvatarSrc}
         gradeLevel={gradeLevel}

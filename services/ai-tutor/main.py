@@ -143,14 +143,27 @@ def edina_teach(req: EdinaTeachRequest):
             "phonics": info,
         }
 
+    grade_lower = req.grade_label.lower()
+    is_early = any(k in grade_lower for k in ("grade 1", "grade 2", "grade 3", "primary 1", "primary 2", "primary 3"))
+    pedagogy = (
+        "Concrete-Pictorial-Abstract (Singapore Math & Montessori concrete anchors, warm encouraging child-psychology scaffolding)"
+        if is_early
+        else "21st-Century Socratic Inquiry, Bloom's Synthesis, Cognitive Retrieval Practice, and Global Exam Calibration"
+    )
     return {
         "answer": (
-            f"**Tutor Edina · {req.grade_label} ({req.subject})**\n\n"
-            f"1. **Clear Idea:** Start from the exact meaning of **{req.question.strip()}**.\n"
-            f"2. **Everyday Picture:** Connect it to something real you can see or count.\n"
-            f"3. **Step-by-Step Method:** Write one clean line per step and check your units."
+            f"**Tutor Edina · {req.grade_label} ({req.subject})**\n"
+            f"_Pedagogy Mode: {pedagogy}_\n\n"
+            f"1. **Core Concept First:** Start from the exact meaning of **{req.question.strip()}** in plain everyday language.\n"
+            f"2. **Global Real-World Picture:** Connect it to concrete objects, daily life, and systems across continents so you see why it works.\n"
+            f"3. **Guided Board Method & Check:** Write one clean line per step, test a mini check question, and summarize in your own words."
         ),
-        "spokenSummary": f"In {req.subject}, let us look at {req.question}. Break it into small clear steps and check each line.",
+        "spokenSummary": (
+            f"Welcome to class for {req.grade_label} {req.subject}. "
+            f"Today we are mastering {req.question}. "
+            f"Let us build the core idea clearly, trace step-by-step examples on the board, and check your understanding together."
+        ),
+        "pedagogy": pedagogy,
     }
 
 

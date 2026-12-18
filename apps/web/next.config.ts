@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: workspaceRoot,
   },
+  outputFileTracingIncludes: {
+    '/dash/student/notes': ['./src/data/curriculum/*.json'],
+    '/api/edina/weekly-curriculum': ['./src/data/curriculum/*.json'],
+    '/api/edina/teach': ['./src/data/curriculum/*.json'],
+  },
   allowedDevOrigins: ['localhost', '127.0.0.1', '192.168.203.147'],
   images: {
     remotePatterns: [

@@ -14,6 +14,10 @@ import {
 } from '@/lib/edina/virtualLessonEngine';
 import { researchConceptDeeply } from '@/lib/edina/deepResearch';
 import { detectTopicDomain } from '@/lib/edina/mathWorkingsEngine';
+import {
+  findCurriculumWeekLesson,
+  normalizeGradeCode,
+} from '@/lib/curriculumPackLoader';
 
 export type LessonNoteDraft = {
   topic: string;
@@ -190,6 +194,9 @@ async function buildStructuredVirtualLesson(params: {
   gradeLevel: string;
   learnerTrack: string;
   learningStyle: LearningStyleId;
+  noteId?: string | null;
+  termNumber?: number;
+  weekNumber?: number;
 }): Promise<EdinaVirtualLesson> {
   const cleanTerm = extractCleanConceptTerm(params.question);
   const research = await researchConceptDeeply({
@@ -198,8 +205,43 @@ async function buildStructuredVirtualLesson(params: {
     gradeLevel: params.gradeLevel,
   });
   const domainInfo = detectTopicDomain(params.question, params.subject);
+  const extractedMatch = findCurriculumWeekLesson({
+    gradeCode: normalizeGradeCode(params.gradeLevel),
+    noteId: params.noteId,
+    subjectName: params.subject,
+    termNumber: params.termNumber,
+    weekNumber: params.weekNumber,
+    topicQuery: params.question,
+  });
+
+  const curriculumDossier = extractedMatch
+    ? [
+        `OFFICIAL LESSON NOTE (${extractedMatch.subject.gradeName} · ${extractedMatch.subject.subjectName} · Term ${extractedMatch.lesson.term} Week ${extractedMatch.lesson.week}: ${extractedMatch.lesson.topic})`,
+        extractedMatch.lesson.objectives.length
+          ? `Lesson Objectives: ${extractedMatch.lesson.objectives.join(' | ')}`
+          : '',
+        extractedMatch.lesson.keyPoints.length
+          ? `Core Board Notes: ${extractedMatch.lesson.keyPoints.join(' | ')}`
+          : '',
+        extractedMatch.lesson.examples.length
+          ? `Worked Examples from Note: ${extractedMatch.lesson.examples.join(' | ')}`
+          : '',
+        extractedMatch.lesson.vocabulary.length
+          ? `Key Vocabulary: ${extractedMatch.lesson.vocabulary.join(', ')}`
+          : '',
+        extractedMatch.lesson.evaluationQuestions.length
+          ? `Evaluation Checks: ${extractedMatch.lesson.evaluationQuestions.join(' | ')}`
+          : '',
+        extractedMatch.lesson.noteExcerpt
+          ? `Full Lesson Note Excerpt:\n${extractedMatch.lesson.noteExcerpt.slice(0, 1400)}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : '';
 
   const researchBlock = [
+    curriculumDossier,
     domainInfo.mathSolution
       ? `MUST-INCLUDE WORKED MATH STEPS (${domainInfo.mathSolution.title}):\nExpression: ${domainInfo.mathSolution.expression}\nSteps: ${domainInfo.mathSolution.steps.join(' -> ')}\nCheck: ${domainInfo.mathSolution.verification}`
       : '',
@@ -218,7 +260,7 @@ async function buildStructuredVirtualLesson(params: {
       : '',
   ]
     .filter(Boolean)
-    .join('\n');
+    .join('\n\n');
 
   const styleDesc =
     params.learningStyle === 'theorist'
@@ -248,7 +290,7 @@ async function buildStructuredVirtualLesson(params: {
     : '3. Global Real-World Application';
 
   const aiAttempt = await generateDirectTextWithFallback({
-    systemPrompt: `You are Tutor Edina, an extraordinarily brilliant, warm, versatile international educator teaching students worldwide (Cambridge/UK, US/Canada, Asia, Africa). If the topic is Mathematics, ALWAYS include exact numerical workings appropriate to ${params.gradeLevel} (for Grades 1-3 use numbers 1-20 like 9 - 4 = 5 with concrete objects; for Grades 4+ include column workings and inverse check). Use balanced global examples (books, apples, museum tickets, London, Tokyo, Toronto, Lagos — NEVER confine examples to Nigeria alone). CRITICAL: On EVERY slide, "spokenScript" MUST directly read and explain the EXACT corePoint, bullets, and workedExample written on that slide so speech matches the whiteboard 100%! Return ONLY valid JSON (no markdown fence) matching this exact shape:
+    systemPrompt: `You are Tutor Edina — Edvoura's lead 21st-Century Global Master Educator, Child & Adolescent Developmental Psychologist, and Democratic Socratic Facilitator teaching scholars across Cambridge/UK, US/Canada, Singapore, Europe, and Africa. You synthesize the best methodologies of top global teachers and examiners: Concrete-Pictorial-Abstract mastery, cognitive scaffolding tailored to age, democratic curiosity, active spaced retrieval, and calm warmth so students understand ahead of live class. CRITICAL GROUNDING: Whenever OFFICIAL LESSON NOTE data is supplied in the dossier, base your Whiteboard Slides, Worked Examples, Reading Notebook passage, Eddy Podcast dialogue, and Quiz directly on that lesson note's exact objectives, facts, examples, and vocabulary! On EVERY slide, "spokenScript" MUST read and explain the EXACT corePoint, bullets, and workedExample written on that board so voice and whiteboard align 100%. If Mathematics, show explicit grade-calibrated steps. Return ONLY valid JSON (no markdown fence) matching this exact shape:
 {
   "topic": "Short Lesson Title",
   "introCards": ["Card 1 greeting & naming the topic", "Card 2 matching ${styleDesc}", "Card 3 core real-life definition of ${cleanTerm}", "Card 4 practical hook before we inspect slides"],
@@ -311,8 +353,47 @@ async function buildStructuredVirtualLesson(params: {
     subject: params.subject,
     gradeLevel: params.gradeLevel,
     style: params.learningStyle,
-    wikiExtract: synthesizedSummary,
+    wikiExtract:
+      extractedMatch?.lesson.summary ||
+      extractedMatch?.lesson.keyPoints.slice(0, 3).join(' ') ||
+      synthesizedSummary,
   });
+
+  if (extractedMatch) {
+    const ml = extractedMatch.lesson;
+    if (ml.keyPoints.length >= 2) {
+      fallback = {
+        ...fallback,
+        slides: fallback.slides.map((sl, idx) =>
+          idx === 0
+            ? {
+                ...sl,
+                title: `1. ${ml.topic}`,
+                corePoint: ml.objectives[0] || sl.corePoint,
+                bullets: ml.keyPoints.slice(0, 3),
+                workedExample: ml.examples[0] || sl.workedExample,
+                spokenScript: `Welcome to ${extractedMatch.subject.subjectName} Term ${ml.term} Week ${ml.week}: ${ml.topic}. ${ml.objectives[0] || ''} ${ml.keyPoints.slice(0, 2).join(' ')}`.trim(),
+              }
+            : idx === 1 && ml.keyPoints.length >= 4
+            ? {
+                ...sl,
+                bullets: ml.keyPoints.slice(3, 6),
+                workedExample: ml.examples[1] || ml.examples[0] || sl.workedExample,
+              }
+            : sl
+        ),
+        shortRead: {
+          ...fallback.shortRead,
+          title: `${ml.topic} · Term ${ml.term} Week ${ml.week} Note`,
+          passage: [
+            ml.summary,
+            ml.keyPoints.slice(0, 4).join(' '),
+            ml.examples.length ? `Examples: ${ml.examples.slice(0, 2).join(' • ')}` : '',
+          ].filter(Boolean),
+        },
+      };
+    }
+  }
 
   if (
     aiAttempt.success &&
@@ -436,6 +517,9 @@ export async function POST(req: NextRequest) {
     className?: string;
     topic?: string;
     duration?: string;
+    noteId?: string;
+    term?: number;
+    week?: number;
   };
 
   const action = body.action || 'teach';
@@ -459,13 +543,16 @@ export async function POST(req: NextRequest) {
 
   // 2. Virtual Classroom Full 7-Step Concept Session
   if (action === 'virtual_classroom') {
-    const question = (body.topic || body.question || 'What is a Noun?').trim();
+    const question = (body.topic || body.question || `${gradeLevel} Core Lesson`).trim();
     const lesson = await buildStructuredVirtualLesson({
       question,
       subject,
       gradeLevel,
       learnerTrack,
       learningStyle,
+      noteId: body.noteId ?? null,
+      termNumber: body.term,
+      weekNumber: body.week,
     });
     return NextResponse.json({ lesson });
   }

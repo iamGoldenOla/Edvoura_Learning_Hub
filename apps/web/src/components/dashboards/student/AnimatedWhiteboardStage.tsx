@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RotateCcw, Sparkles } from 'lucide-react';
+import { BookOpen, RotateCcw, Sparkles } from 'lucide-react';
 import type { EdinaVirtualLesson } from '@/lib/edina/virtualLessonEngine';
+import AnimatedTutorAvatar from './AnimatedTutorAvatar';
+import { TUTOR_EDINA_AVATAR } from '@/lib/avatars';
 
 interface AnimatedWhiteboardStageProps {
   slide: EdinaVirtualLesson['slides'][number] | undefined;
@@ -12,6 +14,8 @@ interface AnimatedWhiteboardStageProps {
   isSpeaking: boolean;
   spokenWordIdx?: number;
   spokenText?: string;
+  curriculumLabel?: string;
+  keyVocabulary?: string[];
 }
 
 function MarkerNib() {
@@ -48,6 +52,8 @@ export default function AnimatedWhiteboardStage({
   isSpeaking,
   spokenWordIdx = 0,
   spokenText = '',
+  curriculumLabel,
+  keyVocabulary = [],
 }: AnimatedWhiteboardStageProps) {
   const titleText = (slide?.title || topic).replace(/^\d+\.\s*/, '');
   const coreText = slide?.corePoint || '';
@@ -149,9 +155,55 @@ export default function AnimatedWhiteboardStage({
   const isWriting = charStep < totalChars;
 
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      {/* 3D Whiteboard Frame with Subtle Classroom Stage Glow */}
-      <div className="relative rounded-2xl border-[3px] border-slate-300 bg-[#FFFFFF] text-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.45),inset_0_2px_0_#FFFFFF] overflow-hidden">
+    <div className="w-full max-w-5xl mx-auto">
+      {/* Classroom Stage: Standing Tutor Edina + Interactive Dry-Erase Smartboard */}
+      <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        {/* Left Presenter Podium: Tutor Edina Standing Beside the Board */}
+        <div className="lg:col-span-3 rounded-2xl border-[2.5px] border-sky-400/50 bg-gradient-to-b from-[#0C2756] via-[#0B1E42] to-[#08132B] text-white p-3.5 flex flex-col items-center justify-between gap-2.5 shadow-[0_14px_32px_rgba(0,0,0,0.45)]">
+          <div className="w-full flex items-center justify-between text-[9px] font-black uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-emerald-300">
+              <span className={`w-1.5 h-1.5 rounded-full ${isSpeaking ? 'bg-emerald-400 animate-ping' : 'bg-emerald-400'}`} />
+              {isSpeaking ? 'Teaching Board' : 'Standing By'}
+            </span>
+            <span className="text-amber-300">Board →</span>
+          </div>
+
+          <div className="relative flex flex-col items-center">
+            <AnimatedTutorAvatar
+              src={TUTOR_EDINA_AVATAR.src}
+              alt="Tutor Edina at Classroom Board"
+              voiceRole="edina"
+              isSpeaking={isSpeaking}
+              wordProgress={spokenWordIdx}
+              activeText={spokenText || slide?.spokenScript || topic}
+              sizeClass="w-24 h-24 sm:w-28 sm:h-28"
+              roundedClass="rounded-2xl"
+              showEqualizer
+            />
+            <div className="mt-2 text-center">
+              <p className="text-xs font-black text-white">Tutor Edina</p>
+              <p className="text-[10px] font-bold text-sky-300">21st-Century Lead Educator</p>
+            </div>
+          </div>
+
+          {curriculumLabel ? (
+            <div className="w-full rounded-xl border border-white/15 bg-white/5 px-2.5 py-2 text-center">
+              <p className="text-[9px] font-black uppercase tracking-wider text-amber-300">
+                Curriculum Lesson
+              </p>
+              <p className="text-[10px] font-bold text-slate-200 mt-0.5 leading-snug">
+                {curriculumLabel}
+              </p>
+            </div>
+          ) : (
+            <div className="w-full rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-center text-[10px] font-semibold text-slate-300">
+              Explaining concept step-by-step directly on the board.
+            </div>
+          )}
+        </div>
+
+        {/* Right Interactive Dry-Erase Smartboard */}
+        <div className="lg:col-span-9 relative rounded-2xl border-[3px] border-slate-300 bg-[#FFFFFF] text-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.45),inset_0_2px_0_#FFFFFF] overflow-hidden">
         {/* Eraser Wipe Sweep Transition */}
         {wipeActive && (
           <div
@@ -237,15 +289,32 @@ export default function AnimatedWhiteboardStage({
             )}
           </div>
 
-          {/* Right Side: Live Concept / Working Diagram */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
+          {/* Right Side: Live Concept Diagram + Key Lesson Vocabulary */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-center gap-2.5">
             <div className="w-full rounded-xl border-2 border-slate-200 bg-white p-2 shadow-sm">
               <img
                 src={slideImageUrl}
                 alt={titleText}
-                className="w-full h-auto max-h-[215px] object-contain mx-auto rounded-lg"
+                className="w-full h-auto max-h-[195px] object-contain mx-auto rounded-lg"
               />
             </div>
+            {keyVocabulary.length > 0 && (
+              <div className="w-full rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-left">
+                <p className="text-[9px] font-black uppercase tracking-wider text-sky-800 flex items-center gap-1">
+                  <BookOpen className="w-3 h-3" /> Lesson Key Terms
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {keyVocabulary.slice(0, 5).map((term) => (
+                    <span
+                      key={term}
+                      className="rounded-md bg-white border border-sky-200 px-2 py-0.5 text-[10px] font-bold text-slate-800"
+                    >
+                      {term}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -258,6 +327,7 @@ export default function AnimatedWhiteboardStage({
             <span className="inline-block w-8 h-2 rounded-sm bg-slate-800 border border-slate-600 ml-2" />
           </div>
           <span>{isWriting ? 'Tutor Edina is writing cleanly...' : 'Board notes complete'}</span>
+        </div>
         </div>
       </div>
     </div>

@@ -3,6 +3,8 @@ import { getStudentDashboardData, requireAppViewer } from '@/lib/app-context';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import StudentNotesWorkspace from './StudentNotesWorkspace';
 import { filterPublishedContentForStudentAudience } from '@/lib/dashboard/studentAudience';
+import { loadGradeCurriculumPack } from '@/lib/curriculumPackLoader';
+import { loadCurriculumUnlockMap } from '@/lib/curriculumUnlockStore';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -174,6 +176,9 @@ export default async function NotesPage() {
     createdAt: note.created_at,
   }));
 
+  const curriculumPack = loadGradeCurriculumPack(studentGradeCode);
+  const curriculumUnlocks = await loadCurriculumUnlockMap(studentGradeCode);
+
   return (
     <StudentNotesWorkspace
       resources={resources}
@@ -181,6 +186,8 @@ export default async function NotesPage() {
       aiLessonNotes={dbLessonNotes}
       studentGradeCode={studentGradeCode}
       studentGradeName={studentGradeName}
+      curriculumSubjects={curriculumPack?.subjects ?? []}
+      curriculumUnlocks={curriculumUnlocks}
     />
   );
 }

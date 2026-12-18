@@ -123,6 +123,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Explorer Core',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
+        { href: '/dash/student/notes', icon: BookOpen, label: 'Curriculum & Notes' },
         { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/homework', icon: ClipboardList, label: 'Homework' },
@@ -156,6 +157,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Learn & Classes',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
+        { href: '/dash/student/notes', icon: BookOpen, label: 'Curriculum & Notes' },
         { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },
@@ -192,6 +194,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
       title: 'Academic & Exams',
       items: [
         { href: '/dash/student', icon: Layout, label: 'Home', exact: true },
+        { href: '/dash/student/notes', icon: BookOpen, label: 'Curriculum & Notes' },
         { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/subjects', icon: GraduationCap, label: 'Classes & Subjects' },

@@ -1,0 +1,1090 @@
+{
+  "totalSubjects": 205,
+  "grades": {
+    "grade_1": {
+      "subjectCount": 9,
+      "subjects": [
+        {
+          "noteId": "p1_basic_science",
+          "subjectName": "Basic Science",
+          "totalPages": 91
+        },
+        {
+          "noteId": "p1_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 85
+        },
+        {
+          "noteId": "p1_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 87
+        },
+        {
+          "noteId": "p1_english",
+          "subjectName": "English Language",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p1_irs",
+          "subjectName": "Islamic Studies",
+          "totalPages": 79
+        },
+        {
+          "noteId": "p1_mathematics",
+          "subjectName": "Mathematics",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p1_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 81
+        },
+        {
+          "noteId": "p1_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p1_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 91
+        }
+      ]
+    },
+    "grade_2": {
+      "subjectCount": 9,
+      "subjects": [
+        {
+          "noteId": "p2_basic_science",
+          "subjectName": "Basic Science",
+          "totalPages": 85
+        },
+        {
+          "noteId": "p2_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 95
+        },
+        {
+          "noteId": "p2_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 87
+        },
+        {
+          "noteId": "p2_english",
+          "subjectName": "English Language",
+          "totalPages": 101
+        },
+        {
+          "noteId": "p2_irs",
+          "subjectName": "Islamic Studies",
+          "totalPages": 75
+        },
+        {
+          "noteId": "p2_mathematics",
+          "subjectName": "Mathematics",
+          "totalPages": 80
+        },
+        {
+          "noteId": "p2_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 91
+        },
+        {
+          "noteId": "p2_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 94
+        },
+        {
+          "noteId": "p2_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 96
+        }
+      ]
+    },
+    "grade_3": {
+      "subjectCount": 9,
+      "subjects": [
+        {
+          "noteId": "p3_basic_science",
+          "subjectName": "Basic Science",
+          "totalPages": 89
+        },
+        {
+          "noteId": "p3_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 90
+        },
+        {
+          "noteId": "p3_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 93
+        },
+        {
+          "noteId": "p3_english",
+          "subjectName": "English Language",
+          "totalPages": 81
+        },
+        {
+          "noteId": "p3_irs",
+          "subjectName": "Islamic Studies",
+          "totalPages": 96
+        },
+        {
+          "noteId": "p3_mathematics",
+          "subjectName": "Mathematics",
+          "totalPages": 86
+        },
+        {
+          "noteId": "p3_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 89
+        },
+        {
+          "noteId": "p3_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 82
+        },
+        {
+          "noteId": "p3_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 88
+        }
+      ]
+    },
+    "grade_4": {
+      "subjectCount": 12,
+      "subjects": [
+        {
+          "noteId": "p4_digital_literacy",
+          "subjectName": "Basic Digital Literacy",
+          "totalPages": 95
+        },
+        {
+          "noteId": "p4_basic_science",
+          "subjectName": "Basic Science & Technology",
+          "totalPages": 91
+        },
+        {
+          "noteId": "p4_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 85
+        },
+        {
+          "noteId": "p4_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 83
+        },
+        {
+          "noteId": "p4_english",
+          "subjectName": "English Language",
+          "totalPages": 86
+        },
+        {
+          "noteId": "p4_french",
+          "subjectName": "French Language",
+          "totalPages": 90
+        },
+        {
+          "noteId": "p4_irs",
+          "subjectName": "Islamic Religious Studies",
+          "totalPages": 99
+        },
+        {
+          "noteId": "p4_mathematics",
+          "subjectName": "Mathematics",
+          "totalPages": 96
+        },
+        {
+          "noteId": "p4_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 81
+        },
+        {
+          "noteId": "p4_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 84
+        },
+        {
+          "noteId": "p4_prevocational",
+          "subjectName": "Pre-Vocational Studies",
+          "totalPages": 80
+        },
+        {
+          "noteId": "p4_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 82
+        }
+      ]
+    },
+    "grade_5": {
+      "subjectCount": 12,
+      "subjects": [
+        {
+          "noteId": "p5_digital_literacy",
+          "subjectName": "Basic Digital Literacy",
+          "totalPages": 91
+        },
+        {
+          "noteId": "p5_basic_science",
+          "subjectName": "Basic Science & Technology",
+          "totalPages": 103
+        },
+        {
+          "noteId": "p5_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 83
+        },
+        {
+          "noteId": "p5_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 89
+        },
+        {
+          "noteId": "p5_english",
+          "subjectName": "English Language",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p5_french",
+          "subjectName": "French Language",
+          "totalPages": 73
+        },
+        {
+          "noteId": "p5_irs",
+          "subjectName": "Islamic Studies",
+          "totalPages": 81
+        },
+        {
+          "noteId": "p5_mathematics",
+          "subjectName": "Mathematics",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p5_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 76
+        },
+        {
+          "noteId": "p5_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 88
+        },
+        {
+          "noteId": "p5_prevocational",
+          "subjectName": "Pre-Vocational Studies",
+          "totalPages": 96
+        },
+        {
+          "noteId": "p5_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 92
+        }
+      ]
+    },
+    "grade_6": {
+      "subjectCount": 12,
+      "subjects": [
+        {
+          "noteId": "p6_basic_science",
+          "subjectName": "Basic Science & Technology",
+          "totalPages": 90
+        },
+        {
+          "noteId": "p6_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p6_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 96
+        },
+        {
+          "noteId": "p6_digital_literacy",
+          "subjectName": "Digital Literacy",
+          "totalPages": 95
+        },
+        {
+          "noteId": "p6_english",
+          "subjectName": "English Language",
+          "totalPages": 92
+        },
+        {
+          "noteId": "p6_french",
+          "subjectName": "French Language",
+          "totalPages": 84
+        },
+        {
+          "noteId": "p6_irs",
+          "subjectName": "Islamic Studies",
+          "totalPages": 91
+        },
+        {
+          "noteId": "p6_mathematics",
+          "subjectName": "Mathematics",
+          "totalPages": 94
+        },
+        {
+          "noteId": "p6_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 96
+        },
+        {
+          "noteId": "p6_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 86
+        },
+        {
+          "noteId": "p6_prevocational",
+          "subjectName": "Pre-Vocational Studies",
+          "totalPages": 105
+        },
+        {
+          "noteId": "p6_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 86
+        }
+      ]
+    },
+    "grade_7": {
+      "subjectCount": 20,
+      "subjects": [
+        {
+          "noteId": "jss1_beauty",
+          "subjectName": "Beauty & Cosmetology",
+          "totalPages": 144
+        },
+        {
+          "noteId": "jss1_business",
+          "subjectName": "Business Studies",
+          "totalPages": 106
+        },
+        {
+          "noteId": "jss1_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 91
+        },
+        {
+          "noteId": "jss1_computer_repair",
+          "subjectName": "Computer Hardware & Repairs",
+          "totalPages": 174
+        },
+        {
+          "noteId": "jss1_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 78
+        },
+        {
+          "noteId": "jss1_digital_tech",
+          "subjectName": "Digital Technologies",
+          "totalPages": 172
+        },
+        {
+          "noteId": "jss1_english",
+          "subjectName": "English Studies",
+          "totalPages": 667
+        },
+        {
+          "noteId": "jss_1_english_studies_lesson_notes_1_pdf",
+          "subjectName": "English Studies Lesson Notes(1).Pdf",
+          "totalPages": 667
+        },
+        {
+          "noteId": "jss1_fashion",
+          "subjectName": "Fashion Design & Garment Making",
+          "totalPages": 148
+        },
+        {
+          "noteId": "jss1_french",
+          "subjectName": "French Language",
+          "totalPages": 91
+        },
+        {
+          "noteId": "jss1_horticulture",
+          "subjectName": "Horticulture & Crop Production",
+          "totalPages": 175
+        },
+        {
+          "noteId": "jss_1_horticulture_and_crop_production_lesson_notes_1_pdf",
+          "subjectName": "Horticulture And Crop Production Lesson Notes(1).Pdf",
+          "totalPages": 175
+        },
+        {
+          "noteId": "jss1_science",
+          "subjectName": "Intermediate Science",
+          "totalPages": 220
+        },
+        {
+          "noteId": "jss1_irs",
+          "subjectName": "Islamic Studies (IRS)",
+          "totalPages": 59
+        },
+        {
+          "noteId": "jss1_livestock",
+          "subjectName": "Livestock Farming",
+          "totalPages": 151
+        },
+        {
+          "noteId": "jss1_math",
+          "subjectName": "Mathematics",
+          "totalPages": 207
+        },
+        {
+          "noteId": "jss1_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 107
+        },
+        {
+          "noteId": "jss1_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 93
+        },
+        {
+          "noteId": "jss1_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 153
+        },
+        {
+          "noteId": "jss1_solar",
+          "subjectName": "Solar PV Installation",
+          "totalPages": 128
+        }
+      ]
+    },
+    "grade_8": {
+      "subjectCount": 20,
+      "subjects": [
+        {
+          "noteId": "jss2_beauty",
+          "subjectName": "Beauty & Cosmetology",
+          "totalPages": 107
+        },
+        {
+          "noteId": "jss2_business",
+          "subjectName": "Business Studies",
+          "totalPages": 107
+        },
+        {
+          "noteId": "jss2_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 107
+        },
+        {
+          "noteId": "jss_2_christian_religious_studies_notes_1_pdf",
+          "subjectName": "Christian Religious Studies Notes(1).Pdf",
+          "totalPages": 107
+        },
+        {
+          "noteId": "jss2_hardware_repair",
+          "subjectName": "Computer Hardware & GSM Repairs",
+          "totalPages": 103
+        },
+        {
+          "noteId": "jss2_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 107
+        },
+        {
+          "noteId": "jss2_digital_tech",
+          "subjectName": "Digital Technologies",
+          "totalPages": 100
+        },
+        {
+          "noteId": "jss_2_english_language_lesson_notes_1_pdf",
+          "subjectName": "English Language Lesson Notes(1).Pdf",
+          "totalPages": 376
+        },
+        {
+          "noteId": "jss2_english",
+          "subjectName": "English Studies",
+          "totalPages": 376
+        },
+        {
+          "noteId": "jss2_fashion",
+          "subjectName": "Fashion Design & Garment Making",
+          "totalPages": 109
+        },
+        {
+          "noteId": "jss2_french",
+          "subjectName": "French Language",
+          "totalPages": 95
+        },
+        {
+          "noteId": "jss2_horticulture",
+          "subjectName": "Horticulture & Crop Production",
+          "totalPages": 104
+        },
+        {
+          "noteId": "jss2_science",
+          "subjectName": "Intermediate Science",
+          "totalPages": 118
+        },
+        {
+          "noteId": "jss2_irs",
+          "subjectName": "Islamic Studies (IRS)",
+          "totalPages": 87
+        },
+        {
+          "noteId": "jss2_livestock",
+          "subjectName": "Livestock Farming",
+          "totalPages": 110
+        },
+        {
+          "noteId": "jss2_math",
+          "subjectName": "Mathematics",
+          "totalPages": 454
+        },
+        {
+          "noteId": "jss2_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 85
+        },
+        {
+          "noteId": "jss2_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 110
+        },
+        {
+          "noteId": "jss2_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 103
+        },
+        {
+          "noteId": "jss2_solar",
+          "subjectName": "Solar PV Installation & Maintenance",
+          "totalPages": 108
+        }
+      ]
+    },
+    "grade_9": {
+      "subjectCount": 19,
+      "subjects": [
+        {
+          "noteId": "jss3_beauty",
+          "subjectName": "Beauty & Cosmetology",
+          "totalPages": 103
+        },
+        {
+          "noteId": "jss3_business",
+          "subjectName": "Business Studies",
+          "totalPages": 103
+        },
+        {
+          "noteId": "jss3_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 67
+        },
+        {
+          "noteId": "jss3_hardware_repair",
+          "subjectName": "Computer Hardware & GSM Repairs",
+          "totalPages": 78
+        },
+        {
+          "noteId": "jss3_arts",
+          "subjectName": "Cultural & Creative Arts",
+          "totalPages": 86
+        },
+        {
+          "noteId": "jss3_digital_tech",
+          "subjectName": "Digital Technologies",
+          "totalPages": 109
+        },
+        {
+          "noteId": "jss3_english",
+          "subjectName": "English Studies",
+          "totalPages": 288
+        },
+        {
+          "noteId": "jss_3_english_studies_lesson_notes_1_pdf",
+          "subjectName": "English Studies Lesson Notes(1).Pdf",
+          "totalPages": 288
+        },
+        {
+          "noteId": "jss3_fashion",
+          "subjectName": "Fashion Design & Garment Making",
+          "totalPages": 95
+        },
+        {
+          "noteId": "jss3_french",
+          "subjectName": "French Language",
+          "totalPages": 78
+        },
+        {
+          "noteId": "jss3_horticulture",
+          "subjectName": "Horticulture & Crop Production",
+          "totalPages": 115
+        },
+        {
+          "noteId": "jss3_science",
+          "subjectName": "Intermediate Science",
+          "totalPages": 112
+        },
+        {
+          "noteId": "jss3_irs",
+          "subjectName": "Islamic Studies",
+          "totalPages": 103
+        },
+        {
+          "noteId": "jss3_livestock",
+          "subjectName": "Livestock Farming",
+          "totalPages": 88
+        },
+        {
+          "noteId": "jss3_math",
+          "subjectName": "Mathematics",
+          "totalPages": 248
+        },
+        {
+          "noteId": "jss3_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 94
+        },
+        {
+          "noteId": "jss3_phe",
+          "subjectName": "Physical & Health Education",
+          "totalPages": 108
+        },
+        {
+          "noteId": "jss3_social",
+          "subjectName": "Social & Citizenship Studies",
+          "totalPages": 97
+        },
+        {
+          "noteId": "jss3_solar",
+          "subjectName": "Solar PV Installation & Maintenance",
+          "totalPages": 113
+        }
+      ]
+    },
+    "grade_10": {
+      "subjectCount": 28,
+      "subjects": [
+        {
+          "noteId": "ss1_agric",
+          "subjectName": "Agricultural Science",
+          "totalPages": 162
+        },
+        {
+          "noteId": "ss1_beauty",
+          "subjectName": "Beauty & Cosmetology",
+          "totalPages": 110
+        },
+        {
+          "noteId": "ss1_biology",
+          "subjectName": "Biology",
+          "totalPages": 144
+        },
+        {
+          "noteId": "ss1_catering",
+          "subjectName": "Catering & Craft Practice",
+          "totalPages": 122
+        },
+        {
+          "noteId": "ss1_chemistry",
+          "subjectName": "Chemistry",
+          "totalPages": 184
+        },
+        {
+          "noteId": "ss1_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 101
+        },
+        {
+          "noteId": "ss1_citizenship",
+          "subjectName": "Citizenship & Heritage Studies",
+          "totalPages": 83
+        },
+        {
+          "noteId": "ss1_commerce",
+          "subjectName": "Commerce",
+          "totalPages": 68
+        },
+        {
+          "noteId": "ss1_hardware_repair",
+          "subjectName": "Computer Hardware & GSM Repairs",
+          "totalPages": 113
+        },
+        {
+          "noteId": "ss1_digital_tech",
+          "subjectName": "Digital Technologies",
+          "totalPages": 99
+        },
+        {
+          "noteId": "ss1_economics",
+          "subjectName": "Economics",
+          "totalPages": 147
+        },
+        {
+          "noteId": "ss1_english",
+          "subjectName": "English Studies",
+          "totalPages": 137
+        },
+        {
+          "noteId": "ss1_fashion",
+          "subjectName": "Fashion Design & Garment Making",
+          "totalPages": 117
+        },
+        {
+          "noteId": "ss1_accounting",
+          "subjectName": "Financial Accounting",
+          "totalPages": 240
+        },
+        {
+          "noteId": "ss1_food_nutrition",
+          "subjectName": "Food & Nutrition",
+          "totalPages": 116
+        },
+        {
+          "noteId": "ss1_further_math",
+          "subjectName": "Further Mathematics",
+          "totalPages": 112
+        },
+        {
+          "noteId": "ss1_geography",
+          "subjectName": "Geography",
+          "totalPages": 79
+        },
+        {
+          "noteId": "ss1_government",
+          "subjectName": "Government",
+          "totalPages": 144
+        },
+        {
+          "noteId": "ss1_horticulture",
+          "subjectName": "Horticulture & Crop Production",
+          "totalPages": 128
+        },
+        {
+          "noteId": "ss1_literature",
+          "subjectName": "Literature-in-English",
+          "totalPages": 81
+        },
+        {
+          "noteId": "ss1_livestock",
+          "subjectName": "Livestock Farming",
+          "totalPages": 113
+        },
+        {
+          "noteId": "ss1_marketing",
+          "subjectName": "Marketing",
+          "totalPages": 115
+        },
+        {
+          "noteId": "ss1_math",
+          "subjectName": "Mathematics",
+          "totalPages": 297
+        },
+        {
+          "noteId": "ss1_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 104
+        },
+        {
+          "noteId": "ss1_physics",
+          "subjectName": "Physics",
+          "totalPages": 117
+        },
+        {
+          "noteId": "ss1_solar",
+          "subjectName": "Solar Photovoltaic (PV) Installation",
+          "totalPages": 110
+        },
+        {
+          "noteId": "ss1_technical_drawing",
+          "subjectName": "Technical Drawing",
+          "totalPages": 198
+        },
+        {
+          "noteId": "ss1_visual_arts",
+          "subjectName": "Visual Arts",
+          "totalPages": 169
+        }
+      ]
+    },
+    "grade_11": {
+      "subjectCount": 28,
+      "subjects": [
+        {
+          "noteId": "ss2_agric",
+          "subjectName": "Agricultural Science",
+          "totalPages": 168
+        },
+        {
+          "noteId": "ss2_beauty",
+          "subjectName": "Beauty & Cosmetology",
+          "totalPages": 98
+        },
+        {
+          "noteId": "ss2_biology",
+          "subjectName": "Biology",
+          "totalPages": 147
+        },
+        {
+          "noteId": "ss2_catering",
+          "subjectName": "Catering & Craft Practice",
+          "totalPages": 101
+        },
+        {
+          "noteId": "ss2_chemistry",
+          "subjectName": "Chemistry",
+          "totalPages": 184
+        },
+        {
+          "noteId": "ss2_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 85
+        },
+        {
+          "noteId": "ss2_citizenship",
+          "subjectName": "Citizenship & Heritage Studies",
+          "totalPages": 121
+        },
+        {
+          "noteId": "ss2_commerce",
+          "subjectName": "Commerce",
+          "totalPages": 79
+        },
+        {
+          "noteId": "ss2_hardware_repair",
+          "subjectName": "Computer Hardware & GSM Repairs",
+          "totalPages": 95
+        },
+        {
+          "noteId": "ss2_digital_tech",
+          "subjectName": "Digital Technologies",
+          "totalPages": 114
+        },
+        {
+          "noteId": "ss2_economics",
+          "subjectName": "Economics",
+          "totalPages": 118
+        },
+        {
+          "noteId": "ss2_english",
+          "subjectName": "English Language",
+          "totalPages": 243
+        },
+        {
+          "noteId": "ss2_fashion",
+          "subjectName": "Fashion Design & Garment Making",
+          "totalPages": 98
+        },
+        {
+          "noteId": "ss2_accounting",
+          "subjectName": "Financial Accounting",
+          "totalPages": 89
+        },
+        {
+          "noteId": "ss2_food_nutrition",
+          "subjectName": "Food & Nutrition",
+          "totalPages": 123
+        },
+        {
+          "noteId": "ss2_further_math",
+          "subjectName": "Further Mathematics",
+          "totalPages": 144
+        },
+        {
+          "noteId": "ss2_geography",
+          "subjectName": "Geography",
+          "totalPages": 122
+        },
+        {
+          "noteId": "ss2_government",
+          "subjectName": "Government",
+          "totalPages": 163
+        },
+        {
+          "noteId": "ss2_horticulture",
+          "subjectName": "Horticulture & Crop Production",
+          "totalPages": 92
+        },
+        {
+          "noteId": "ss2_literature",
+          "subjectName": "Literature-in-English",
+          "totalPages": 82
+        },
+        {
+          "noteId": "ss2_livestock",
+          "subjectName": "Livestock Farming",
+          "totalPages": 100
+        },
+        {
+          "noteId": "ss2_marketing",
+          "subjectName": "Marketing",
+          "totalPages": 163
+        },
+        {
+          "noteId": "ss2_math",
+          "subjectName": "Mathematics",
+          "totalPages": 456
+        },
+        {
+          "noteId": "ss2_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 103
+        },
+        {
+          "noteId": "ss2_physics",
+          "subjectName": "Physics",
+          "totalPages": 126
+        },
+        {
+          "noteId": "ss2_solar",
+          "subjectName": "Solar Photovoltaic (PV) Installation",
+          "totalPages": 100
+        },
+        {
+          "noteId": "ss2_technical_drawing",
+          "subjectName": "Technical Drawing",
+          "totalPages": 157
+        },
+        {
+          "noteId": "ss2_visual_arts",
+          "subjectName": "Visual Arts",
+          "totalPages": 91
+        }
+      ]
+    },
+    "grade_12": {
+      "subjectCount": 27,
+      "subjects": [
+        {
+          "noteId": "ss3_agric",
+          "subjectName": "Agricultural Science",
+          "totalPages": 62
+        },
+        {
+          "noteId": "ss3_beauty",
+          "subjectName": "Beauty & Cosmetology",
+          "totalPages": 71
+        },
+        {
+          "noteId": "ss3_biology",
+          "subjectName": "Biology",
+          "totalPages": 134
+        },
+        {
+          "noteId": "ss3_catering",
+          "subjectName": "Catering & Craft Practice",
+          "totalPages": 43
+        },
+        {
+          "noteId": "ss3_chemistry",
+          "subjectName": "Chemistry",
+          "totalPages": 36
+        },
+        {
+          "noteId": "ss3_crs",
+          "subjectName": "Christian Religious Studies",
+          "totalPages": 30
+        },
+        {
+          "noteId": "ss3_citizenship",
+          "subjectName": "Citizenship & Heritage Studies",
+          "totalPages": 82
+        },
+        {
+          "noteId": "ss3_commerce",
+          "subjectName": "Commerce",
+          "totalPages": 29
+        },
+        {
+          "noteId": "ss3_hardware_repair",
+          "subjectName": "Computer Hardware & GSM Repairs",
+          "totalPages": 75
+        },
+        {
+          "noteId": "ss3_digital_tech",
+          "subjectName": "Digital Technologies",
+          "totalPages": 78
+        },
+        {
+          "noteId": "ss3_economics",
+          "subjectName": "Economics",
+          "totalPages": 72
+        },
+        {
+          "noteId": "ss3_english",
+          "subjectName": "English Language",
+          "totalPages": 103
+        },
+        {
+          "noteId": "ss3_fashion",
+          "subjectName": "Fashion Design & Garment Making",
+          "totalPages": 57
+        },
+        {
+          "noteId": "ss3_accounting",
+          "subjectName": "Financial Accounting",
+          "totalPages": 30
+        },
+        {
+          "noteId": "ss3_food_nutrition",
+          "subjectName": "Food & Nutrition",
+          "totalPages": 69
+        },
+        {
+          "noteId": "ss3_further_math",
+          "subjectName": "Further Mathematics",
+          "totalPages": 105
+        },
+        {
+          "noteId": "ss3_geography",
+          "subjectName": "Geography",
+          "totalPages": 51
+        },
+        {
+          "noteId": "ss3_horticulture",
+          "subjectName": "Horticulture & Crop Production",
+          "totalPages": 78
+        },
+        {
+          "noteId": "ss3_literature",
+          "subjectName": "Literature-in-English",
+          "totalPages": 52
+        },
+        {
+          "noteId": "ss3_livestock",
+          "subjectName": "Livestock Farming",
+          "totalPages": 84
+        },
+        {
+          "noteId": "ss3_marketing",
+          "subjectName": "Marketing",
+          "totalPages": 52
+        },
+        {
+          "noteId": "ss3_math",
+          "subjectName": "Mathematics",
+          "totalPages": 195
+        },
+        {
+          "noteId": "ss3_history",
+          "subjectName": "Nigerian History",
+          "totalPages": 94
+        },
+        {
+          "noteId": "ss3_physics",
+          "subjectName": "Physics",
+          "totalPages": 40
+        },
+        {
+          "noteId": "ss3_solar",
+          "subjectName": "Solar Photovoltaic (PV) Installation",
+          "totalPages": 67
+        },
+        {
+          "noteId": "ss3_technical_drawing",
+          "subjectName": "Technical Drawing",
+          "totalPages": 316
+        },
+        {
+          "noteId": "ss3_visual_arts",
+          "subjectName": "Visual Arts",
+          "totalPages": 64
+        }
+      ]
+    }
+  }
+}

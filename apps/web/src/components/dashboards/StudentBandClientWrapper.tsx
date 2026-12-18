@@ -229,6 +229,13 @@ export default function StudentBandClientWrapper({
                   : `Submit Assignment (${pendingAssignments.length})`}
               </Link>
               <Link
+                href="/dash/student/notes"
+                className="inline-flex items-center gap-2 rounded-2xl border-[3px] border-dark bg-white text-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-slate-50"
+              >
+                <BookOpen className="w-4 h-4 text-blue-700" />
+                Curriculum Terms 1–3
+              </Link>
+              <Link
                 href="/dash/student/3d-lab"
                 className="inline-flex items-center gap-2 rounded-2xl border-[3px] border-dark bg-white text-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-slate-50"
               >
@@ -683,6 +690,13 @@ export default function StudentBandClientWrapper({
             >
               <Upload className="w-4 h-4" />
               {readOnlyPreview ? 'Submit Assignment (View-Only)' : `Submit Assignment (${dashboard.stats.pendingAssignments})`}
+            </Link>
+            <Link
+              href="/dash/student/notes"
+              className="inline-flex items-center gap-2 rounded-xl border-[3px] border-dark bg-white text-dark px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_#060E1C] hover:bg-slate-50"
+            >
+              <BookOpen className="w-4 h-4 text-blue-700" />
+              Curriculum Terms 1–3
             </Link>
             <Link
               href="/dash/student/3d-lab"

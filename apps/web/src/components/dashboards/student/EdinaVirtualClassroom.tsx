@@ -254,6 +254,9 @@ function RatingBars({ value, barColor }: { value: number; barColor: string }) {
 export default function EdinaVirtualClassroom({
   initialTopic,
   initialSubject,
+  initialNoteId = '',
+  initialTerm,
+  initialWeek,
   studentName,
   studentAvatarSrc,
   gradeLevel,
@@ -263,6 +266,9 @@ export default function EdinaVirtualClassroom({
 }: {
   initialTopic: string;
   initialSubject: string;
+  initialNoteId?: string;
+  initialTerm?: number;
+  initialWeek?: number;
   studentName: string;
   studentAvatarSrc?: string | null;
   gradeLevel: string;
@@ -276,14 +282,19 @@ export default function EdinaVirtualClassroom({
   const [topicInput, setTopicInput] = useState(cleanInitialTopic);
   const [activeTopicQuery, setActiveTopicQuery] = useState(cleanInitialTopic);
   const [activeSubject, setActiveSubject] = useState(initialSubject.trim() || 'General Studies');
+  const [activeNoteId, setActiveNoteId] = useState(initialNoteId.trim());
 
   const [gate, setGate] = useState<ScreenGate>('style_pick');
   const [selectedStyle, setSelectedStyle] = useState<LearningStyleId>('builder');
   const [showWhyClass, setShowWhyClass] = useState(false);
 
   // Synced 205+ Official Weekly Curriculum & Tutor Lesson Notes state
-  const [selectedTerm, setSelectedTerm] = useState(1);
-  const [selectedWeek, setSelectedWeek] = useState(1);
+  const [selectedTerm, setSelectedTerm] = useState(
+    initialTerm && initialTerm >= 1 && initialTerm <= 3 ? initialTerm : 1
+  );
+  const [selectedWeek, setSelectedWeek] = useState(
+    initialWeek && initialWeek >= 1 && initialWeek <= 12 ? initialWeek : 1
+  );
   const [weeklyLessons, setWeeklyLessons] = useState<WeeklyCurriculumItem[]>([]);
   const [weeklyLoading, setWeeklyLoading] = useState(false);
   const [activePdfSliceUrl, setActivePdfSliceUrl] = useState<string | null>(null);
@@ -502,9 +513,12 @@ export default function EdinaVirtualClassroom({
         if (!cancelled && Array.isArray(data.items)) {
           setWeeklyLessons(data.items);
           if (!hasExplicitTopic && data.items.length > 0) {
-            const first = data.items[0];
+            const first =
+              data.items.find((it) => (it as { isUnlocked?: boolean }).isUnlocked !== false) ||
+              data.items[0];
             const firstTopic = first.weeklyTopic || first.title;
             if (firstTopic) {
+              setActiveNoteId(first.id);
               setActiveSubject(first.subjectName);
               setActiveTopicQuery(firstTopic);
               setActivePdfSliceUrl(first.pdfSliceUrl);
@@ -726,7 +740,8 @@ export default function EdinaVirtualClassroom({
   const loadVirtualLesson = async (
     topicStr: string,
     subjectStr: string,
-    styleId: LearningStyleId
+    styleId: LearningStyleId,
+    noteIdOverride?: string
   ) => {
     setLessonLoading(true);
     const localBuilt = buildCuratedVirtualLesson({
@@ -751,6 +766,9 @@ export default function EdinaVirtualClassroom({
           gradeLevel,
           learnerTrack: learnerTrack || 'k12_ward',
           learningStyle: styleId,
+          noteId: noteIdOverride ?? (activeNoteId || undefined),
+          term: selectedTerm,
+          week: selectedWeek,
         }),
       });
       if (res.ok) {
@@ -1289,27 +1307,35 @@ export default function EdinaVirtualClassroom({
               <p className="text-[11px] text-slate-400">Syncing weekly lesson notes...</p>
             ) : (
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                {weeklyLessons.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      const nextTopic = item.weeklyTopic || item.title;
-                      setHasExplicitTopic(true);
-                      setActiveSubject(item.subjectName);
-                      setTopicInput(nextTopic);
-                      setActiveTopicQuery(nextTopic);
-                      setActivePdfSliceUrl(item.pdfSliceUrl);
-                    }}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                      activeTopicQuery.toLowerCase() === (item.weeklyTopic || item.title).toLowerCase()
-                        ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                        : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    {item.subjectName}: {item.weeklyTopic}
-                  </button>
-                ))}
+                {weeklyLessons.map((item) => {
+                  const itemUnlocked = (item as { isUnlocked?: boolean }).isUnlocked !== false;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={!itemUnlocked}
+                      onClick={() => {
+                        if (!itemUnlocked) return;
+                        const nextTopic = item.weeklyTopic || item.title;
+                        setHasExplicitTopic(true);
+                        setActiveNoteId(item.id);
+                        setActiveSubject(item.subjectName);
+                        setTopicInput(nextTopic);
+                        setActiveTopicQuery(nextTopic);
+                        setActivePdfSliceUrl(item.pdfSliceUrl);
+                      }}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        !itemUnlocked
+                          ? 'border-white/10 bg-white/[0.02] text-slate-500 cursor-not-allowed'
+                          : activeTopicQuery.toLowerCase() === (item.weeklyTopic || item.title).toLowerCase()
+                          ? 'border-amber-400 bg-amber-400/20 text-amber-200 cursor-pointer'
+                          : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer'
+                      }`}
+                    >
+                      {!itemUnlocked ? '🔒 ' : ''}{item.subjectName}: {item.weeklyTopic}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -2014,6 +2040,11 @@ export default function EdinaVirtualClassroom({
                       isSpeaking={isSpeaking}
                       spokenWordIdx={spokenWordIdx}
                       spokenText={liveCaption || currentSlide?.spokenScript || ''}
+                      curriculumLabel={`Term ${selectedTerm} · Week ${selectedWeek} · ${activeSubject}`}
+                      keyVocabulary={
+                        (weeklyLessons.find((w) => w.id === activeNoteId) as { vocabulary?: string[] } | undefined)
+                          ?.vocabulary || []
+                      }
                     />
                     {domainInfo.isSpellingOrLanguage && domainInfo.spellingInfo && (
                       <div className="w-full max-w-4xl rounded-2xl border border-indigo-400/40 bg-[#111A30] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
