@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   ArrowLeft,
   ArrowRight,
@@ -43,33 +44,96 @@ interface Classroom360TourProps {
 
 type ClassroomHotspot = 'meet' | 'vr_games' | 'library' | 'desk';
 
-function createWoodFloorTexture(): THREE.CanvasTexture {
+function createWoodFloorTextures(): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#9e6b43';
+
+  const b = document.createElement('canvas');
+  b.width = 512;
+  b.height = 512;
+  const bCtx = b.getContext('2d');
+
+  if (ctx && bCtx) {
+    ctx.fillStyle = '#a47047';
     ctx.fillRect(0, 0, 512, 512);
+    bCtx.fillStyle = '#d4d4d4';
+    bCtx.fillRect(0, 0, 512, 512);
+
     const plankH = 32;
-    const tones = ['#a57249', '#99673f', '#ad7950', '#92613b'];
+    const tones = ['#ac784e', '#9e6b43', '#b37f54', '#97643d', '#a67248'];
     for (let row = 0; row < 16; row++) {
       const y = row * plankH;
-      const offset = (row % 2) * 90;
-      for (let x = -128; x < 512; x += 180) {
-        ctx.fillStyle = tones[(row * 3 + Math.abs(x)) % tones.length];
-        ctx.fillRect(x + offset, y + 1, 178, plankH - 2);
-        ctx.fillStyle = 'rgba(42,20,6,0.16)';
-        ctx.fillRect(x + offset, y, 180, 1.5);
-        ctx.fillRect(x + offset, y, 1.5, plankH);
+      const offset = ((row * 73) % 140) - 70;
+      for (let x = -160; x < 512; x += 170) {
+        ctx.fillStyle = tones[(row * 5 + Math.abs(x)) % tones.length];
+        ctx.fillRect(x + offset + 1, y + 1, 168, plankH - 2);
+        // Subtle fine oak grain lines
+        ctx.fillStyle = 'rgba(68,36,12,0.11)';
+        for (let g = 0; g < 4; g++) {
+          ctx.fillRect(x + offset + 8, y + 5 + g * 6, 150, 1.2);
+        }
+        // Dark chamfered plank seams + matching bump groove
+        ctx.fillStyle = 'rgba(38,18,6,0.28)';
+        ctx.fillRect(x + offset, y, 170, 1.8);
+        ctx.fillRect(x + offset, y, 1.8, plankH);
+
+        bCtx.fillStyle = '#555555';
+        bCtx.fillRect(x + offset, y, 170, 2);
+        bCtx.fillRect(x + offset, y, 2, plankH);
       }
     }
   }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(5, 6);
+  map.anisotropy = 4;
+
+  const bumpMap = new THREE.CanvasTexture(b);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(5, 6);
+
+  return { map, bumpMap };
+}
+
+function createLaptopScreenTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#0B162C';
+    ctx.fillRect(0, 0, 256, 160);
+    ctx.fillStyle = '#1E3A8A';
+    ctx.fillRect(8, 8, 240, 24);
+    ctx.fillStyle = '#F5C518';
+    ctx.fillRect(16, 16, 68, 8);
+    ctx.fillStyle = '#16284C';
+    ctx.fillRect(8, 38, 148, 110);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(18, 52, 92, 8);
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(18, 70, 118, 6);
+    ctx.fillRect(18, 84, 102, 6);
+    ctx.fillRect(18, 98, 124, 6);
+    ctx.fillStyle = '#22C55E';
+    ctx.fillRect(18, 118, 56, 16);
+    ctx.fillStyle = '#132445';
+    ctx.fillRect(164, 38, 84, 110);
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.arc(206, 92, 24, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 5);
   return tex;
 }
 
@@ -119,27 +183,29 @@ function createClassroomAvatarSprite(opts: {
 }) {
   const c = document.createElement('canvas');
   c.width = 320;
-  c.height = 220;
+  c.height = 96;
   const ctx = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
 
   const paint = (img?: HTMLImageElement) => {
     if (!ctx) return;
-    ctx.clearRect(0, 0, 320, 220);
-    const cx = 160;
-    const cy = 68;
-    const r = 50;
+    ctx.clearRect(0, 0, 320, 96);
 
-    ctx.save();
+    // Compact glassmorphism seat pill (zero oversized floating blocks!)
+    ctx.fillStyle = 'rgba(10, 22, 40, 0.88)';
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
-    ctx.fillStyle = opts.isTutor ? '#F5C518' : '#FFFFFF';
+    ctx.roundRect(14, 14, 292, 68, 34);
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#0A1628';
+    ctx.strokeStyle = opts.isTutor ? '#F5C518' : 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 3;
     ctx.stroke();
 
+    // Small circular avatar portrait inside pill
+    const cx = 52;
+    const cy = 48;
+    const r = 24;
+    ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
@@ -150,23 +216,20 @@ function createClassroomAvatarSprite(opts: {
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
     ctx.restore();
-
-    ctx.fillStyle = opts.isTutor ? '#0A1628' : '#0A1628';
+    ctx.strokeStyle = opts.isTutor ? '#F5C518' : '#FFFFFF';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(42, 134, 236, 62, 16);
-    ctx.fill();
-    ctx.strokeStyle = opts.isTutor ? '#F5C518' : '#38BDF8';
-    ctx.lineWidth = 3;
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 26px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(opts.name.slice(0, 14), 160, 164);
+    ctx.font = '800 23px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(opts.name.slice(0, 14), 88, 46);
 
     ctx.fillStyle = opts.isTutor ? '#F5C518' : '#7DD3FC';
-    ctx.font = '700 15px system-ui, sans-serif';
-    ctx.fillText(opts.sublabel.slice(0, 22), 160, 186);
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText(opts.sublabel.slice(0, 22), 88, 67);
 
     tex.needsUpdate = true;
   };
@@ -179,64 +242,161 @@ function createClassroomAvatarSprite(opts: {
     img.src = opts.portraitSrc;
   }
 
-  // depthTest: true prevents distant/close sprites from exploding over the whole camera viewport
   const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true });
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(1.12, 0.77, 1);
+  sprite.scale.set(0.84, 0.25, 1);
   return { sprite, tex, spriteMat };
 }
 
+const SKIN_TONES = ['#6B3E26', '#8D5524', '#A4643A', '#C68642', '#7E4A2B'];
+
 function buildClassroomPersonMesh(
   track: <T extends { dispose: () => void }>(d: T) => T,
-  opts: { shirtHex: string; hairHex: string; portraitSrc: string; isTutor?: boolean },
+  opts: { shirtHex: string; hairHex: string; skinHex?: string; styleVariant?: number; isTutor?: boolean },
 ) {
   const group = new THREE.Group();
-  const skinMat = track(new THREE.MeshStandardMaterial({ color: '#B87649', roughness: 0.58 }));
-  const hairMat = track(new THREE.MeshStandardMaterial({ color: opts.hairHex, roughness: 0.8 }));
-  const shirtMat = track(new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.45 }));
-  const collarMat = track(new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.5 }));
+  const v = opts.styleVariant ?? 0;
+  const skinMat = track(
+    new THREE.MeshStandardMaterial({
+      color: opts.skinHex || SKIN_TONES[v % SKIN_TONES.length],
+      roughness: 0.52,
+      metalness: 0.04,
+    }),
+  );
+  const hairMat = track(new THREE.MeshStandardMaterial({ color: opts.hairHex, roughness: 0.72 }));
+  const blazerMat = track(new THREE.MeshStandardMaterial({ color: opts.shirtHex, roughness: 0.55 }));
+  const collarMat = track(new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.48 }));
+  const tieMat = track(new THREE.MeshStandardMaterial({ color: '#F5C518', roughness: 0.45 }));
   const pantsMat = track(new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.72 }));
+  const eyeWhiteMat = track(new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.25 }));
+  const eyePupilMat = track(new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.15 }));
 
-  const torso = new THREE.Mesh(track(new THREE.CylinderGeometry(0.19, 0.22, 0.52, 14)), shirtMat);
-  torso.position.y = opts.isTutor ? 1.04 : 0.78;
+  const baseHipY = opts.isTutor ? 0.76 : 0.48;
+
+  // Sculpted torso blazer with rounded shoulders
+  const torso = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.165, 0.28, 8, 16)), blazerMat);
+  torso.scale.set(1.12, 1.0, 0.78);
+  torso.position.y = baseHipY + 0.26;
+  torso.castShadow = true;
   group.add(torso);
 
-  const collar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.16, 0.08, 12)), collarMat);
-  collar.position.y = opts.isTutor ? 1.29 : 1.03;
+  const shoulderPad = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.085, 0.28, 6, 12)), blazerMat);
+  shoulderPad.rotation.z = Math.PI / 2;
+  shoulderPad.position.y = baseHipY + 0.42;
+  shoulderPad.castShadow = true;
+  group.add(shoulderPad);
+
+  // Crisp white shirt collar + academy tie accent facing front (+Z in local rig)
+  const collar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.085, 0.105, 0.09, 14)), collarMat);
+  collar.position.y = baseHipY + 0.49;
   group.add(collar);
+  const tie = new THREE.Mesh(track(new THREE.BoxGeometry(0.045, 0.2, 0.03)), tieMat);
+  tie.position.set(0, baseHipY + 0.35, 0.13);
+  group.add(tie);
 
-  const head = new THREE.Mesh(track(new THREE.SphereGeometry(0.18, 18, 16)), skinMat);
-  head.position.y = opts.isTutor ? 1.48 : 1.22;
-  group.add(head);
+  // Neck + Sculpted Head Group (allows subtle attentive head glance animation!)
+  const headPivot = new THREE.Group();
+  headPivot.name = 'headPivot';
+  headPivot.position.set(0, baseHipY + 0.56, 0);
 
-  const hair = new THREE.Mesh(
-    track(new THREE.SphereGeometry(0.195, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+  const neck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.055, 0.065, 0.09, 12)), skinMat);
+  neck.position.y = 0.02;
+  headPivot.add(neck);
+
+  const cranium = new THREE.Mesh(track(new THREE.SphereGeometry(0.155, 22, 18)), skinMat);
+  cranium.scale.set(0.95, 1.08, 0.98);
+  cranium.position.y = 0.165;
+  cranium.castShadow = true;
+  headPivot.add(cranium);
+
+  // Expressive sculpted eyes + brows + ears
+  for (const ex of [-0.052, 0.052]) {
+    const sclera = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 10, 10)), eyeWhiteMat);
+    sclera.position.set(ex, 0.175, 0.136);
+    const iris = new THREE.Mesh(track(new THREE.SphereGeometry(0.013, 10, 10)), eyePupilMat);
+    iris.position.set(ex, 0.175, 0.15);
+    const brow = new THREE.Mesh(track(new THREE.BoxGeometry(0.042, 0.01, 0.015)), hairMat);
+    brow.position.set(ex, 0.205, 0.142);
+    headPivot.add(sclera, iris, brow);
+  }
+  for (const earX of [-0.148, 0.148]) {
+    const ear = new THREE.Mesh(track(new THREE.SphereGeometry(0.028, 10, 10)), skinMat);
+    ear.scale.set(0.55, 1.1, 0.8);
+    ear.position.set(earX, 0.16, 0.0);
+    headPivot.add(ear);
+  }
+
+  // Sculpted 3D Hair Variations (Curls / Afro Puffs / Braids / Taper Fade)
+  const hairCap = new THREE.Mesh(
+    track(new THREE.SphereGeometry(0.162, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6)),
     hairMat,
   );
-  hair.position.y = opts.isTutor ? 1.52 : 1.26;
-  group.add(hair);
+  hairCap.scale.set(0.98, 1.08, 1.02);
+  hairCap.position.set(0, 0.18, -0.015);
+  hairCap.castShadow = true;
+  headPivot.add(hairCap);
 
-  // Sculpted real-portrait medallion emblem right on front of the avatar so student faces pop from any angle
-  const faceTex = track(new THREE.TextureLoader().load(opts.portraitSrc));
-  faceTex.colorSpace = THREE.SRGBColorSpace;
-  const badgeMat = track(new THREE.MeshBasicMaterial({ map: faceTex, side: THREE.DoubleSide }));
-  const portraitDisk = new THREE.Mesh(track(new THREE.CircleGeometry(0.16, 20)), badgeMat);
-  portraitDisk.position.set(0, opts.isTutor ? 1.48 : 1.22, 0.185);
-  group.add(portraitDisk);
+  if (v % 3 === 0) {
+    // Double top afro puffs / buns
+    for (const bx of [-0.11, 0.11]) {
+      const puff = new THREE.Mesh(track(new THREE.SphereGeometry(0.075, 14, 12)), hairMat);
+      puff.position.set(bx, 0.31, -0.04);
+      headPivot.add(puff);
+    }
+  } else if (v % 3 === 1) {
+    // Neat swept curls at crown & nape
+    const crown = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.08, 0.12, 6, 12)), hairMat);
+    crown.rotation.z = Math.PI / 2;
+    crown.position.set(0, 0.31, 0.01);
+    headPivot.add(crown);
+  } else {
+    // Sleek back ponytail / bun
+    const bun = new THREE.Mesh(track(new THREE.SphereGeometry(0.068, 12, 12)), hairMat);
+    bun.position.set(0, 0.21, -0.175);
+    headPivot.add(bun);
+  }
 
-  const leftArm = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.055, 0.28, 6, 10)), shirtMat);
-  leftArm.position.set(-0.27, opts.isTutor ? 1.02 : 0.78, 0.04);
-  const rightArm = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.055, 0.28, 6, 10)), shirtMat);
-  rightArm.position.set(0.27, opts.isTutor ? 1.02 : 0.78, 0.04);
+  group.add(headPivot);
+
+  // Articulated Arms (angled forward when seated at laptop desk)
+  const armBaseY = baseHipY + 0.41;
+  const makeArm = (side: -1 | 1) => {
+    const armPivot = new THREE.Group();
+    armPivot.position.set(side * 0.21, armBaseY, 0.02);
+    const upper = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.046, 0.18, 6, 10)), blazerMat);
+    upper.position.set(0, -0.11, 0.04);
+    upper.rotation.x = opts.isTutor ? -0.15 : -0.68;
+    const fore = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.04, 0.18, 6, 10)), blazerMat);
+    fore.position.set(side * -0.03, -0.21, 0.21);
+    fore.rotation.x = opts.isTutor ? -0.35 : -1.38;
+    const hand = new THREE.Mesh(track(new THREE.SphereGeometry(0.042, 10, 10)), skinMat);
+    hand.position.set(side * -0.05, -0.22, 0.32);
+    armPivot.add(upper, fore, hand);
+    return armPivot;
+  };
+
+  const leftArm = makeArm(-1);
+  leftArm.name = 'leftArm';
+  const rightArm = makeArm(1);
   rightArm.name = 'rightArm';
   group.add(leftArm, rightArm);
 
   if (opts.isTutor) {
-    const legL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.075, 0.07, 0.76, 10)), pantsMat);
-    legL.position.set(-0.11, 0.38, 0);
-    const legR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.075, 0.07, 0.76, 10)), pantsMat);
-    legR.position.set(0.11, 0.38, 0);
+    const legL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.068, 0.06, 0.76, 12)), pantsMat);
+    legL.position.set(-0.09, 0.38, 0);
+    const legR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.068, 0.06, 0.76, 12)), pantsMat);
+    legR.position.set(0.09, 0.38, 0);
     group.add(legL, legR);
+  } else {
+    // Seated thighs forward + shins down
+    for (const lx of [-0.085, 0.085]) {
+      const thigh = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.058, 0.24, 6, 10)), pantsMat);
+      thigh.rotation.x = Math.PI / 2;
+      thigh.position.set(lx, baseHipY - 0.02, 0.14);
+      const shin = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.05, 0.28, 6, 10)), pantsMat);
+      shin.position.set(lx, baseHipY - 0.22, 0.26);
+      group.add(thigh, shin);
+    }
   }
 
   return group;
@@ -380,9 +540,12 @@ export default function Classroom360Tour({
   const playedWelcomeRef = useRef(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      setInfoCardOpen(false);
-    }
+    const id = window.requestAnimationFrame(() => {
+      if (window.innerWidth < 768) {
+        setInfoCardOpen(false);
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
   }, []);
 
   const complexGrades = useMemo(
@@ -568,10 +731,12 @@ export default function Classroom360Tour({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -586,40 +751,97 @@ export default function Classroom360Tour({
     };
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#dfe8e4');
+    scene.background = new THREE.Color('#dbe6e2');
 
-    // Camera stands elevated behind back aisle with full unobstructed Back View toward Smart Board, Tutor Edina & pupils
-    const camera = new THREE.PerspectiveCamera(width < 768 ? 68 : 58, width / height, 0.1, 80);
-    camera.position.set(0.35, 2.55, 5.45);
+    // Architectural IBL Studio Reflections for realistic chrome, glass & polished oak sheen
+    const pmrem = track(new THREE.PMREMGenerator(renderer));
+    const roomEnv = track(pmrem.fromScene(new RoomEnvironment(), 0.04));
+    scene.environment = roomEnv.texture;
 
-    // Bright cheerful daylight ceiling & window lighting (zero dark shadows)
-    const hemi = new THREE.HemisphereLight(0xfffdf8, 0xc4a484, 1.55);
+    // Camera positioned behind back aisle with wide unobstructed view of Smart Board, Tutor Edina & pupils
+    const camera = new THREE.PerspectiveCamera(width < 768 ? 66 : 56, width / height, 0.1, 80);
+    camera.position.set(0.25, 2.48, 5.55);
+
+    // Multi-tier Architectural Lighting + Soft Window Shadows
+    const hemi = new THREE.HemisphereLight(0xfdfbf7, 0xb89572, 1.15);
     scene.add(hemi);
-    const sunBeam = new THREE.DirectionalLight(0xfff8e6, 1.85);
-    sunBeam.position.set(5, 6, 4);
+    const sunBeam = new THREE.DirectionalLight(0xfff5dc, 2.1);
+    sunBeam.position.set(6.5, 5.8, 3.2);
+    sunBeam.castShadow = true;
+    sunBeam.shadow.mapSize.set(1024, 1024);
+    sunBeam.shadow.camera.near = 1;
+    sunBeam.shadow.camera.far = 22;
+    sunBeam.shadow.camera.left = -8;
+    sunBeam.shadow.camera.right = 8;
+    sunBeam.shadow.camera.top = 7;
+    sunBeam.shadow.camera.bottom = -7;
+    sunBeam.shadow.bias = -0.0005;
     scene.add(sunBeam);
-    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.95);
-    fillLight.position.set(-5, 4, 3);
-    scene.add(fillLight);
-    const ceilingLightMid = new THREE.PointLight(0xfffdf5, 1.4, 24);
-    ceilingLightMid.position.set(0, 3.15, 0.5);
-    scene.add(ceilingLightMid);
-    const ceilingLightFront = new THREE.PointLight(0xfffdf5, 1.25, 20);
-    ceilingLightFront.position.set(0, 3.0, -4.2);
-    scene.add(ceilingLightFront);
 
-    const wallMat = track(new THREE.MeshStandardMaterial({ color: '#ede7db', roughness: 0.88 }));
-    const ceilingMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 }));
-    const floorTex = track(createWoodFloorTexture());
-    const floorMat = track(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.62 }));
-    const sunPatchMat = track(new THREE.MeshBasicMaterial({ color: '#fde68a', transparent: true, opacity: 0.28 }));
-    const oakMat = track(new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.62 }));
-    const metalMat = track(new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.5 }));
-    const darkNavyMat = track(new THREE.MeshStandardMaterial({ color: '#0a1628', roughness: 0.5 }));
-    const globeSeaMat = track(new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.45 }));
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.75);
+    fillLight.position.set(-5.5, 4.2, 2.5);
+    scene.add(fillLight);
+
+    const ceilingLightMid = new THREE.PointLight(0xfff9ec, 1.1, 20);
+    ceilingLightMid.position.set(0, 3.2, 0.4);
+    scene.add(ceilingLightMid);
+
+    const stageSpot = new THREE.PointLight(0xfffbeb, 1.35, 14);
+    stageSpot.position.set(-2.0, 2.95, -4.6);
+    scene.add(stageSpot);
+
+    const wallMat = track(new THREE.MeshStandardMaterial({ color: '#efeae0', roughness: 0.9, metalness: 0.02 }));
+    const ceilingMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.92 }));
+    const { map: floorTex, bumpMap: floorBump } = createWoodFloorTextures();
+    track(floorTex);
+    track(floorBump);
+    const floorMat = track(
+      new THREE.MeshStandardMaterial({
+        map: floorTex,
+        bumpMap: floorBump,
+        bumpScale: 0.015,
+        roughness: 0.46,
+        metalness: 0.06,
+      }),
+    );
+    const sunPatchMat = track(new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.16, depthWrite: false }));
+    const oakMat = track(new THREE.MeshStandardMaterial({ color: '#9c663b', roughness: 0.48, metalness: 0.05 }));
+    const darkOakMat = track(new THREE.MeshStandardMaterial({ color: '#6b4223', roughness: 0.56, metalness: 0.05 }));
+    const chromeMat = track(new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.85 }));
+    const metalMat = track(new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.38, metalness: 0.65 }));
+    const cushionMat = track(new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.78 }));
+    const darkNavyMat = track(new THREE.MeshStandardMaterial({ color: '#0a1628', roughness: 0.45, metalness: 0.2 }));
+    const globeSeaMat = track(new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.35, metalness: 0.1 }));
     const globeLandMat = track(new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.6 }));
-    const windowSkyMat = track(new THREE.MeshBasicMaterial({ color: '#bae6fd' }));
-    const lightPanelMat = track(new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+    const windowGlassMat = track(
+      new THREE.MeshPhysicalMaterial({
+        color: '#bae6fd',
+        roughness: 0.1,
+        metalness: 0.05,
+        transmission: 0.35,
+        transparent: true,
+        opacity: 0.88,
+      }),
+    );
+    const lightPanelMat = track(
+      new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        emissive: '#fff9db',
+        emissiveIntensity: 1.15,
+        roughness: 0.2,
+      }),
+    );
+    const laptopTex = track(createLaptopScreenTexture());
+    const studentScreenMat = track(
+      new THREE.MeshStandardMaterial({
+        map: laptopTex,
+        emissiveMap: laptopTex,
+        emissive: '#ffffff',
+        emissiveIntensity: 0.55,
+        roughness: 0.22,
+      }),
+    );
+    const paperMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.85 }));
 
     const hotspotMeshes: THREE.Object3D[] = [];
     const makeBox = (
@@ -631,9 +853,13 @@ export default function Classroom360Tour({
       y: number,
       z: number,
       hotspot?: ClassroomHotspot,
+      castShadow = false,
+      receiveShadow = true,
     ) => {
       const m = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
       m.position.set(x, y, z);
+      m.castShadow = castShadow;
+      m.receiveShadow = receiveShadow;
       if (hotspot) {
         m.userData.hotspot = hotspot;
         hotspotMeshes.push(m);
@@ -642,26 +868,51 @@ export default function Classroom360Tour({
       return m;
     };
 
-    // Room Shell (12m wide x 3.6m high x 14m deep)
-    makeBox(12, 0.1, 14, floorMat, 0, -0.05, 0);
-    makeBox(12, 0.1, 14, ceilingMat, 0, 3.65, 0);
+    // Room Shell (12m wide x 3.6m high x 14m deep) + Oak Wainscoting & Charcoal Baseboards
+    makeBox(12, 0.1, 14, floorMat, 0, -0.05, 0, undefined, false, true);
+    makeBox(12, 0.1, 14, ceilingMat, 0, 3.65, 0, undefined, false, false);
     makeBox(12, 3.6, 0.2, wallMat, 0, 1.8, -6.9); // Front board wall
     makeBox(12, 3.6, 0.2, wallMat, 0, 1.8, 6.9);  // Back wall
     makeBox(0.2, 3.6, 14, wallMat, -5.9, 1.8, 0); // Left bookcase wall
     makeBox(0.2, 3.6, 14, wallMat, 5.9, 1.8, 0);  // Right sunlit window wall
 
-    // Sunlight patches across oak floor
+    // Architectural Wainscoting Dado Rail & Baseboard Skirting
+    makeBox(11.8, 0.96, 0.04, darkOakMat, 0, 0.48, -6.79);
+    makeBox(11.8, 0.06, 0.08, oakMat, 0, 0.98, -6.78);
+    makeBox(11.8, 0.12, 0.05, metalMat, 0, 0.06, -6.78);
+    makeBox(0.04, 0.96, 13.8, darkOakMat, -5.79, 0.48, 0);
+    makeBox(0.08, 0.06, 13.8, oakMat, -5.78, 0.98, 0);
+    makeBox(0.04, 0.96, 13.8, darkOakMat, 5.79, 0.48, 0);
+    makeBox(0.08, 0.06, 13.8, oakMat, 5.78, 0.98, 0);
+
+    // Subtle Sunlight Patches + Soft Diagonal Sunbeams on Oak Floor
+    const rayMat = track(
+      new THREE.MeshBasicMaterial({
+        color: '#fef3c7',
+        transparent: true,
+        opacity: 0.085,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
     for (const pz of [-3.2, 0.4, 3.8]) {
-      const patch = new THREE.Mesh(track(new THREE.PlaneGeometry(3.4, 2.2)), sunPatchMat);
+      const patch = new THREE.Mesh(track(new THREE.PlaneGeometry(3.2, 2.0)), sunPatchMat);
       patch.rotation.x = -Math.PI / 2;
-      patch.position.set(2.4, 0.01, pz);
+      patch.position.set(2.45, 0.008, pz);
       scene.add(patch);
+
+      const sunRay = new THREE.Mesh(track(new THREE.PlaneGeometry(2.1, 4.4)), rayMat);
+      sunRay.position.set(4.1, 1.45, pz);
+      sunRay.rotation.y = Math.PI / 2;
+      sunRay.rotation.x = 0.62;
+      scene.add(sunRay);
     }
 
-    // Ceiling fluorescent light panels
-    for (const lz of [-4, 0, 4]) {
+    // Modern Recessed Acoustic Ceiling LED Luminaires
+    for (const lz of [-4.2, -0.2, 3.8]) {
       for (const lx of [-2.8, 2.8]) {
-        makeBox(1.5, 0.05, 0.55, lightPanelMat, lx, 3.57, lz);
+        makeBox(1.65, 0.07, 0.68, metalMat, lx, 3.57, lz, undefined, false, false);
+        makeBox(1.52, 0.04, 0.54, lightPanelMat, lx, 3.55, lz, undefined, false, false);
       }
     }
 
@@ -698,102 +949,135 @@ export default function Classroom360Tour({
     const bTex = track(new THREE.CanvasTexture(bCanvas));
     bTex.colorSpace = THREE.SRGBColorSpace;
     boardTextureRef.current = bTex;
-    // Camera bar above Smart Display (Google Meet HD Camera)
-    makeBox(0.95, 0.14, 0.18, darkNavyMat, 0, 3.06, -6.74, 'meet');
-    makeBox(0.14, 0.08, 0.2, track(new THREE.MeshBasicMaterial({ color: '#22c55e' })), 0, 3.06, -6.72, 'meet');
+
+    // Smartboard Wall Frame + Google Meet Camera Bar
+    makeBox(5.82, 2.42, 0.09, metalMat, 0, 1.92, -6.77, 'meet');
+    makeBox(0.95, 0.14, 0.18, darkNavyMat, 0, 3.21, -6.74, 'meet');
+    makeBox(0.14, 0.07, 0.2, track(new THREE.MeshBasicMaterial({ color: '#22c55e' })), 0, 3.21, -6.72, 'meet');
     const boardPlane = new THREE.Mesh(
       track(new THREE.PlaneGeometry(5.6, 2.25)),
       track(new THREE.MeshBasicMaterial({ map: bTex })),
     );
-    boardPlane.position.set(0, 1.9, -6.76);
+    boardPlane.position.set(0, 1.92, -6.71);
     boardPlane.userData.hotspot = 'meet';
     hotspotMeshes.push(boardPlane);
     scene.add(boardPlane);
 
-    // Wall Clock above chalkboard + Framed Academic World Poster right + Pinboard left
+    // Animated Brushed-Chrome Classroom Wall Clock above Smartboard
+    const clockGroup = new THREE.Group();
+    clockGroup.position.set(0, 3.39, -6.74);
+    const clockRim = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24)),
+      chromeMat,
+    );
+    clockRim.rotation.x = Math.PI / 2;
     const clockFace = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 20)),
-      track(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 })),
+      track(new THREE.CylinderGeometry(0.21, 0.21, 0.065, 24)),
+      track(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35 })),
     );
     clockFace.rotation.x = Math.PI / 2;
-    clockFace.position.set(0, 3.25, -6.76);
-    scene.add(clockFace);
-    makeBox(2.2, 1.2, 0.08, track(new THREE.MeshStandardMaterial({ color: '#d4a373', roughness: 0.85 })), -4.2, 2.0, -6.76);
+    const hourHand = new THREE.Mesh(track(new THREE.BoxGeometry(0.02, 0.1, 0.02)), metalMat);
+    hourHand.position.set(0.03, 0.03, 0.04);
+    hourHand.rotation.z = -0.6;
+    const secHandPivot = new THREE.Group();
+    secHandPivot.position.z = 0.045;
+    const secHand = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.01, 0.16, 0.01)),
+      track(new THREE.MeshBasicMaterial({ color: '#ef4444' })),
+    );
+    secHand.position.y = 0.065;
+    secHandPivot.add(secHand);
+    clockGroup.add(clockRim, clockFace, hourHand, secHandPivot);
+    scene.add(clockGroup);
+
+    // Left Pinboard + Right Framed Academic World Charter Poster
+    makeBox(2.26, 1.26, 0.06, oakMat, -4.25, 2.02, -6.77);
+    makeBox(2.12, 1.12, 0.07, track(new THREE.MeshStandardMaterial({ color: '#d6a972', roughness: 0.9 })), -4.25, 2.02, -6.76);
 
     const posterTex = track(createWallPosterTexture('Global Learning', 'EDVOURA CHARTER'));
+    makeBox(2.22, 1.5, 0.05, metalMat, 4.15, 2.0, -6.77);
     const posterMesh = new THREE.Mesh(
       track(new THREE.PlaneGeometry(2.1, 1.4)),
       track(new THREE.MeshBasicMaterial({ map: posterTex })),
     );
-    posterMesh.position.set(4.15, 2.0, -6.76);
+    posterMesh.position.set(4.15, 2.0, -6.73);
     scene.add(posterMesh);
 
-    // Teacher Desk + Spinning Globe (Hotspot: 'desk')
-    makeBox(2.4, 0.08, 1.0, oakMat, -3.2, 0.78, -5.0, 'desk');
-    makeBox(0.9, 0.74, 0.9, oakMat, -3.9, 0.37, -5.0, 'desk');
-    makeBox(0.12, 0.74, 0.9, metalMat, -2.1, 0.37, -5.0, 'desk');
+    // Sculpted Educator Lectern + Teacher Desk + Spinning Globe (Hotspot: 'desk')
+    makeBox(2.3, 0.07, 0.95, oakMat, -3.35, 0.78, -5.05, 'desk', true);
+    makeBox(0.82, 0.74, 0.86, darkOakMat, -4.02, 0.37, -5.05, 'desk', true);
+    makeBox(0.07, 0.74, 0.82, chromeMat, -2.26, 0.37, -5.05, 'desk', true);
+    // Open Laptop on Teacher Desk
+    makeBox(0.46, 0.025, 0.3, chromeMat, -3.45, 0.83, -5.02, 'desk');
+    makeBox(0.44, 0.27, 0.02, studentScreenMat, -3.45, 0.96, -4.87, 'desk');
 
     const globeGroup = new THREE.Group();
-    globeGroup.position.set(-2.45, 1.1, -5.0);
-    const globe = new THREE.Mesh(track(new THREE.SphereGeometry(0.22, 16, 16)), globeSeaMat);
+    globeGroup.position.set(-2.55, 1.09, -5.05);
+    const globe = new THREE.Mesh(track(new THREE.SphereGeometry(0.22, 20, 20)), globeSeaMat);
+    globe.castShadow = true;
     globe.userData.hotspot = 'desk';
     hotspotMeshes.push(globe);
-    const landBand = new THREE.Mesh(track(new THREE.SphereGeometry(0.223, 12, 8, 0.5, 2.2, 0.7, 1.4)), globeLandMat);
-    const stand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.12, 0.28, 10)), metalMat);
+    const landBand = new THREE.Mesh(track(new THREE.SphereGeometry(0.223, 14, 10, 0.5, 2.2, 0.7, 1.4)), globeLandMat);
+    const stand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.12, 0.28, 12)), chromeMat);
     stand.position.y = -0.18;
     globeGroup.add(globe, landBand, stand);
     scene.add(globeGroup);
 
     // Interactive 3D VR, Robotics & Games Pod (Front Right, Hotspot: 'vr_games')
     const vrScreenMat = track(
-      new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0369a1', emissiveIntensity: 0.7, roughness: 0.2 }),
+      new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0369a1', emissiveIntensity: 0.75, roughness: 0.18 }),
     );
     const vrHoloMat = track(
-      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.55, wireframe: true }),
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.65, wireframe: true }),
     );
-    makeBox(2.2, 0.08, 1.0, darkNavyMat, 3.65, 0.78, -4.9, 'vr_games');
-    makeBox(0.14, 0.74, 0.86, metalMat, 2.7, 0.37, -4.9, 'vr_games');
-    makeBox(0.14, 0.74, 0.86, metalMat, 4.6, 0.37, -4.9, 'vr_games');
-    // Curved VR Arcade / Science Dual Displays
+    makeBox(2.2, 0.08, 1.0, darkNavyMat, 3.65, 0.78, -4.9, 'vr_games', true);
+    makeBox(0.1, 0.74, 0.86, chromeMat, 2.7, 0.37, -4.9, 'vr_games', true);
+    makeBox(0.1, 0.74, 0.86, chromeMat, 4.6, 0.37, -4.9, 'vr_games', true);
     makeBox(0.95, 0.62, 0.06, darkNavyMat, 3.15, 1.18, -5.25, 'vr_games');
     makeBox(0.86, 0.52, 0.07, vrScreenMat, 3.15, 1.18, -5.23, 'vr_games');
     makeBox(0.95, 0.62, 0.06, darkNavyMat, 4.18, 1.18, -5.25, 'vr_games');
     makeBox(0.86, 0.52, 0.07, vrScreenMat, 4.18, 1.18, -5.23, 'vr_games');
-    // Floating Rotating Holographic VR Polyhedron & Atom Rings
     const vrPodGroup = new THREE.Group();
     vrPodGroup.position.set(3.65, 1.48, -4.75);
     const vrCore = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.24, 0)), vrHoloMat);
     vrCore.userData.hotspot = 'vr_games';
     hotspotMeshes.push(vrCore);
     const vrRing = new THREE.Mesh(
-      track(new THREE.TorusGeometry(0.34, 0.025, 8, 28)),
-      track(new THREE.MeshBasicMaterial({ color: '#f5c518' })),
+      track(new THREE.TorusGeometry(0.35, 0.022, 10, 32)),
+      track(new THREE.MeshStandardMaterial({ color: '#f5c518', emissive: '#d97706', emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.25 })),
     );
     vrRing.rotation.x = Math.PI / 3;
     vrPodGroup.add(vrCore, vrRing);
     scene.add(vrPodGroup);
 
-    // Student Oak Desks, Chairs & Open Digital Learning Tablets (placed clearly forward of z = 5.45 camera!)
-    const studentScreenMat = track(
-      new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.45, roughness: 0.25 }),
-    );
+    // Ergonomic Student Desks, Cushioned Chairs, Ultrabooks & Open Notebooks
     for (const rz of [-2.7, -0.5, 1.7]) {
       for (const cx of [-3.1, 0, 3.1]) {
-        makeBox(1.5, 0.07, 0.82, oakMat, cx, 0.74, rz);
-        for (const lx of [-0.65, 0.65]) {
-          for (const lz of [-0.32, 0.32]) {
-            makeBox(0.06, 0.74, 0.06, metalMat, cx + lx, 0.37, rz + lz);
+        // Oak desk top + metal modesty rim
+        makeBox(1.56, 0.06, 0.84, oakMat, cx, 0.74, rz, undefined, true);
+        makeBox(1.5, 0.04, 0.78, metalMat, cx, 0.70, rz);
+        for (const lx of [-0.66, 0.66]) {
+          for (const lz of [-0.33, 0.33]) {
+            makeBox(0.055, 0.72, 0.055, chromeMat, cx + lx, 0.36, rz + lz, undefined, true);
           }
         }
-        makeBox(0.62, 0.06, 0.58, oakMat, cx, 0.44, rz + 0.68);
-        makeBox(0.62, 0.46, 0.06, oakMat, cx, 0.69, rz + 0.94);
-        // Student laptop base + lit screen
-        makeBox(0.42, 0.03, 0.28, metalMat, cx, 0.79, rz);
-        makeBox(0.4, 0.24, 0.025, studentScreenMat, cx, 0.91, rz - 0.13);
+        // Ergonomic chair seat cushion + cushioned backrest + chrome base
+        makeBox(0.58, 0.065, 0.54, cushionMat, cx, 0.45, rz + 0.66, undefined, true);
+        makeBox(0.58, 0.42, 0.065, cushionMat, cx, 0.7, rz + 0.91, undefined, true);
+        makeBox(0.05, 0.44, 0.05, chromeMat, cx - 0.22, 0.22, rz + 0.66);
+        makeBox(0.05, 0.44, 0.05, chromeMat, cx + 0.22, 0.22, rz + 0.66);
+
+        // Ultrabook laptop + tilted screen + open spiral notebook beside laptop
+        makeBox(0.42, 0.025, 0.28, chromeMat, cx - 0.14, 0.785, rz + 0.02);
+        const screenTilt = new THREE.Mesh(track(new THREE.BoxGeometry(0.41, 0.25, 0.02)), studentScreenMat);
+        screenTilt.position.set(cx - 0.14, 0.9, rz - 0.13);
+        screenTilt.rotation.x = -0.18;
+        scene.add(screenTilt);
+        makeBox(0.28, 0.018, 0.34, paperMat, cx + 0.36, 0.78, rz + 0.04);
       }
     }
 
-    // Seated Students Facing the Smart Board (-Z) + Real Photorealistic Avatar Portrait Medallions
+    // Articulated Seated Scholars Facing Smart Board (-Z) + Compact Clean Seat Pills (No Huge Floating Mugshots)
     const animatedMeshes: Array<{ mesh: THREE.Group; phase: number }> = [];
     let tutorCutoutInstance: StudioAvatarInstance | null = null;
     const previewStudents = EDVOURA_AVATARS.filter((a) => a.id !== 'tutor-edina');
@@ -813,10 +1097,9 @@ export default function Classroom360Tour({
       const studentMesh = buildClassroomPersonMesh(track, {
         shirtHex: av.shirtColor,
         hairHex: av.hairColor,
-        portraitSrc: av.src,
+        styleVariant: idx,
       });
-      studentMesh.position.set(sx, 0.12, sz + 0.52);
-      // Every student sits neatly facing the front Smart Board (-Z), with chair backrest behind them
+      studentMesh.position.set(sx, 0.06, sz + 0.56);
       studentMesh.rotation.y = Math.PI;
       scene.add(studentMesh);
       animatedMeshes.push({ mesh: studentMesh, phase: idx * 0.9 });
@@ -824,65 +1107,95 @@ export default function Classroom360Tour({
       const cleanFirst = av.label.split(' ')[0] || 'Scholar';
       const { sprite, tex, spriteMat } = createClassroomAvatarSprite({
         name: cleanFirst,
-        sublabel: 'SAMPLE CLASSMATE',
+        sublabel: 'LIVE DESK',
         portraitSrc: av.src,
       });
       track(tex);
       track(spriteMat);
-      sprite.position.set(sx, 1.76, sz + 0.52);
+      sprite.position.set(sx, 1.54, sz + 0.56);
       scene.add(sprite);
     });
 
-    // Photorealistic Tutor Edina standing beside Teacher Desk at the front (facing students & viewer)
+    // Tutor Edina Standing Unobstructed at Stage Left-Front beside Presenter Podium
     tutorCutoutInstance = createStudioAvatarCharacter({
       name: 'Tutor Edina',
       sublabel: 'FACULTY GUIDE',
       portraitSrc: TUTOR_EDINA_AVATAR.src,
       accentColor: '#F5C518',
       isTutor: true,
-      scale: 1.32,
+      scale: 1.28,
     });
-    tutorCutoutInstance.group.position.set(-1.65, 0.14, -4.35);
+    tutorCutoutInstance.group.position.set(-1.55, 0.14, -4.55);
     scene.add(tutorCutoutInstance.group);
     disposables.push(tutorCutoutInstance);
 
-    // Left Wall Wooden Bookcases + Colored Textbooks (Hotspot: 'library')
-    const bookColors = ['#ef4444', '#f5c518', '#15803d', '#1d4ed8', '#7e22ce'];
-    const bookMats = bookColors.map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 })));
+    // Subtle Golden Stage Disc beneath Tutor Edina
+    const tutorRing = new THREE.Mesh(
+      track(new THREE.RingGeometry(0.46, 0.54, 32)),
+      track(new THREE.MeshBasicMaterial({ color: '#F5C518', transparent: true, opacity: 0.55, side: THREE.DoubleSide })),
+    );
+    tutorRing.rotation.x = -Math.PI / 2;
+    tutorRing.position.set(-1.55, 0.015, -4.55);
+    scene.add(tutorRing);
+
+    // Real Recessed Open Oak Bookcases + Colorful Varied Textbooks + Planters (Hotspot: 'library')
+    const bookColors = ['#ef4444', '#f5c518', '#15803d', '#1d4ed8', '#7e22ce', '#0ea5e9', '#ea580c'];
+    const bookMats = bookColors.map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 })));
+    const leafMat = track(new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.6 }));
+    const potMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 }));
     for (const bz of [-3.6, 0.6, 4.4]) {
-      makeBox(0.65, 2.3, 2.4, oakMat, -5.5, 1.15, bz, 'library');
+      // Hollow bookcase cabinet (back panel + top/bottom + stiles + 4 recessed shelves)
+      makeBox(0.06, 2.3, 2.4, darkOakMat, -5.78, 1.15, bz, 'library');
+      makeBox(0.55, 0.08, 2.4, oakMat, -5.52, 2.28, bz, 'library', true);
+      makeBox(0.55, 0.1, 2.4, oakMat, -5.52, 0.08, bz, 'library');
+      makeBox(0.55, 2.3, 0.08, oakMat, -5.52, 1.15, bz - 1.16, 'library', true);
+      makeBox(0.55, 2.3, 0.08, oakMat, -5.52, 1.15, bz + 1.16, 'library', true);
       for (let shelf = 0; shelf < 3; shelf++) {
-        for (let b = 0; b < 6; b++) {
-          makeBox(
-            0.32,
+        const sy = 0.56 + shelf * 0.56;
+        makeBox(0.5, 0.05, 2.26, oakMat, -5.52, sy, bz, 'library');
+        for (let b = 0; b < 9; b++) {
+          const bh = 0.28 + ((shelf + b) % 4) * 0.045;
+          const bw = 0.08 + ((b + 1) % 3) * 0.025;
+          const book = makeBox(
             0.34,
-            0.12,
-            bookMats[(shelf + b) % bookMats.length],
-            -5.36,
-            0.58 + shelf * 0.68,
-            bz - 0.8 + b * 0.3,
+            bh,
+            bw,
+            bookMats[(shelf * 3 + b) % bookMats.length],
+            -5.5,
+            sy + 0.025 + bh / 2,
+            bz - 0.92 + b * 0.21,
             'library',
+            true,
           );
+          if (b === 8 && shelf === 1) book.rotation.x = 0.22;
         }
       }
+      // Small ceramic planter on top of bookcase
+      const pot = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.1, 0.22, 12)), potMat);
+      pot.position.set(-5.5, 2.43, bz + 0.6);
+      const foliage = new THREE.Mesh(track(new THREE.DodecahedronGeometry(0.22, 1)), leafMat);
+      foliage.position.set(-5.5, 2.66, bz + 0.6);
+      scene.add(pot, foliage);
     }
 
-    // Right Wall Sunlit Windows
+    // Recessed Architectural Sunlit Glass Windows + Mullions on Right Wall
     for (const wz of [-3.2, 0.4, 3.8]) {
-      makeBox(0.08, 1.85, 2.5, windowSkyMat, 5.78, 1.95, wz);
-      makeBox(0.14, 1.95, 0.1, metalMat, 5.75, 1.95, wz - 1.25);
-      makeBox(0.14, 1.95, 0.1, metalMat, 5.75, 1.95, wz + 1.25);
+      makeBox(0.08, 1.9, 2.6, metalMat, 5.79, 2.02, wz);
+      makeBox(0.04, 1.76, 2.46, windowGlassMat, 5.76, 2.02, wz);
+      makeBox(0.12, 1.82, 0.06, metalMat, 5.74, 2.02, wz); // Center vertical mullion
+      makeBox(0.12, 0.06, 2.52, metalMat, 5.74, 2.02, wz); // Crossbar mullion
+      makeBox(0.18, 0.06, 2.68, oakMat, 5.72, 1.07, wz);   // Oak window sill
     }
 
     // Back Wall Edvoura Crest Display
     makeBox(3.4, 1.6, 0.1, darkNavyMat, 0, 2.0, 6.76);
-    makeBox(3.55, 0.12, 0.14, track(new THREE.MeshStandardMaterial({ color: '#f5c518' })), 0, 2.82, 6.76);
+    makeBox(3.55, 0.12, 0.14, track(new THREE.MeshStandardMaterial({ color: '#f5c518', metalness: 0.5, roughness: 0.3 })), 0, 2.82, 6.76);
 
     // 360° Smooth Look-Around Interaction + Raycasted Classroom Hotspots
     let targetYaw = -0.04;
-    let targetPitch = -0.14;
+    let targetPitch = -0.11;
     let curYaw = -0.04;
-    let curPitch = -0.14;
+    let curPitch = -0.11;
     let dragging = false;
     let userPausedPan = false;
     let downX = 0;
@@ -966,9 +1279,9 @@ export default function Classroom360Tour({
       const dt = Math.min(clock.getDelta(), 0.08);
       // Gentle scenic classroom sweep from back view across Smart Board, Tutor Edina & seated students
       if (!dragging && !userPausedPan) {
-        targetYaw = -0.04 + Math.sin(clock.elapsedTime * 0.2) * 0.14;
+        targetYaw = -0.04 + Math.sin(clock.elapsedTime * 0.18) * 0.12;
       }
-      const damp = 1 - Math.exp(-10 * dt);
+      const damp = 1 - Math.exp(-9 * dt);
       curYaw += (targetYaw - curYaw) * damp;
       curPitch += (targetPitch - curPitch) * damp;
 
@@ -978,16 +1291,30 @@ export default function Classroom360Tour({
       camera.lookAt(lookX, lookY, lookZ);
       globeGroup.rotation.y += dt * 0.45;
       vrPodGroup.rotation.y += dt * 0.9;
+      vrRing.rotation.z += dt * 0.7;
+
       const elapsed = clock.elapsedTime;
+      secHandPivot.rotation.z = -(elapsed * (Math.PI * 2)) / 60;
+
       for (const item of animatedMeshes) {
-        item.mesh.position.y = 0.12 + Math.sin(elapsed * 2 + item.phase) * 0.015;
+        item.mesh.position.y = 0.06 + Math.sin(elapsed * 2 + item.phase) * 0.008;
+        const headPivot = item.mesh.getObjectByName('headPivot');
+        if (headPivot) {
+          // Subtle attentive glance down to laptop and up toward Tutor Edina / Smartboard
+          headPivot.rotation.x = Math.sin(elapsed * 0.9 + item.phase) * 0.09;
+          headPivot.rotation.y = Math.cos(elapsed * 0.65 + item.phase) * 0.11;
+        }
+        const leftArm = item.mesh.getObjectByName('leftArm');
         const rightArm = item.mesh.getObjectByName('rightArm');
-        if (rightArm && Math.floor(item.phase * 10) % 3 === 0) {
-          rightArm.rotation.z = -1.7 + Math.sin(elapsed * 3 + item.phase) * 0.08;
+        if (leftArm) {
+          leftArm.rotation.x = Math.sin(elapsed * 6.2 + item.phase) * 0.045;
+        }
+        if (rightArm) {
+          rightArm.rotation.x = Math.cos(elapsed * 6.5 + item.phase) * 0.045;
         }
       }
       if (tutorCutoutInstance) {
-        tutorCutoutInstance.group.position.y = 0.14 + Math.sin(elapsed * 1.8) * 0.02;
+        tutorCutoutInstance.group.position.y = 0.14 + Math.sin(elapsed * 1.8) * 0.018;
         tutorCutoutInstance.faceCamera(camera);
       }
 

@@ -204,54 +204,54 @@ function createBasketballCourtTexture(): THREE.CanvasTexture {
 
 function createSignTexture(title: string, subtitle: string, bg: string, fg = '#F8F5EE', accent = '#E2B649'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 960;
-  c.height = 200;
+  c.width = 512;
+  c.height = 112;
   const ctx = c.getContext('2d');
   if (ctx) {
     // Refined Architectural Campus Plaque (Matte Navy-Slate + Brushed Brass Trim)
-    const grad = ctx.createLinearGradient(0, 0, 960, 200);
+    const grad = ctx.createLinearGradient(0, 0, 512, 112);
     grad.addColorStop(0, bg);
     grad.addColorStop(0.5, '#16253C');
     grad.addColorStop(1, bg);
     ctx.fillStyle = '#0F1A2B';
-    ctx.fillRect(0, 0, 960, 200);
+    ctx.fillRect(0, 0, 512, 112);
     ctx.fillStyle = grad;
-    ctx.fillRect(10, 10, 940, 180);
+    ctx.fillRect(6, 6, 500, 100);
 
     // Subtle thin architectural brass rule top & bottom
     ctx.fillStyle = accent;
-    ctx.fillRect(24, 14, 912, 6);
+    ctx.fillRect(14, 8, 484, 4);
     ctx.fillStyle = 'rgba(226, 182, 73, 0.35)';
-    ctx.fillRect(24, 178, 912, 4);
+    ctx.fillRect(14, 100, 484, 3);
 
-    // Dynamically size title so no letter is ever cut off or squeezed at edges
-    const maxTextWidth = 860;
-    let titleSize = 46;
+    // O(1) proportional text sizing so plaque signs never stall initial render
+    const maxTextWidth = 464;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    while (titleSize > 26) {
-      ctx.font = `800 ${titleSize}px "Syne", "Segoe UI", system-ui, sans-serif`;
-      if (ctx.measureText(title).width <= maxTextWidth) break;
-      titleSize -= 2;
+    ctx.font = '800 26px "Syne", "Segoe UI", system-ui, sans-serif';
+    const measuredTitle = ctx.measureText(title).width || 1;
+    if (measuredTitle > maxTextWidth) {
+      const scaled = Math.max(15, Math.floor((26 * maxTextWidth) / measuredTitle));
+      ctx.font = `800 ${scaled}px "Syne", "Segoe UI", system-ui, sans-serif`;
     }
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillText(title, 480, 86);
+    ctx.fillText(title, 256, 48);
     ctx.fillStyle = fg;
-    ctx.fillText(title, 480, 84);
+    ctx.fillText(title, 256, 47);
 
-    let subSize = 23;
-    while (subSize > 15) {
-      ctx.font = `700 ${subSize}px "DM Sans", system-ui, sans-serif`;
-      if (ctx.measureText(subtitle).width <= maxTextWidth) break;
-      subSize -= 1;
+    ctx.font = '700 13px "DM Sans", system-ui, sans-serif';
+    const measuredSub = ctx.measureText(subtitle).width || 1;
+    if (measuredSub > maxTextWidth) {
+      const scaledSub = Math.max(10, Math.floor((13 * maxTextWidth) / measuredSub));
+      ctx.font = `700 ${scaledSub}px "DM Sans", system-ui, sans-serif`;
     }
     ctx.fillStyle = '#E8C563';
-    ctx.fillText(subtitle, 480, 142);
+    ctx.fillText(subtitle, 256, 79);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   return tex;
 }
 
@@ -1830,6 +1830,10 @@ export default function SchoolBackdrop3D({
       'LIVE CLASSROOM',
     );
 
+    // Stream heavy surrounding city skyline & outer foliage right after Frame 1 paints
+    let neighborhoodTimerId = 0;
+    const populateOuterNeighborhood = () => {
+    const bgDummy = new THREE.Object3D();
     // Instanced Community Houses & Distant City Skyline Blocks (Hundreds of buildings, minimal GPU cost!)
     type TownBuilding = { x: number; z: number; w: number; h: number; d: number; wallHex: string; roofHex: string; isHouse: boolean; rot: number };
     const townBuildings: TownBuilding[] = [];
@@ -1919,23 +1923,23 @@ export default function SchoolBackdrop3D({
 
       const tmpCol = new THREE.Color();
       townBuildings.forEach((b, i) => {
-        dummy.position.set(b.x, 0.12 + b.h / 2, b.z);
-        dummy.rotation.set(0, b.rot, 0);
-        dummy.scale.set(b.w, b.h, b.d);
-        dummy.updateMatrix();
-        townWallInst.setMatrixAt(i, dummy.matrix);
-        townWinInst.setMatrixAt(i, dummy.matrix);
+        bgDummy.position.set(b.x, 0.12 + b.h / 2, b.z);
+        bgDummy.rotation.set(0, b.rot, 0);
+        bgDummy.scale.set(b.w, b.h, b.d);
+        bgDummy.updateMatrix();
+        townWallInst.setMatrixAt(i, bgDummy.matrix);
+        townWinInst.setMatrixAt(i, bgDummy.matrix);
         tmpCol.set(b.wallHex);
         townWallInst.setColorAt(i, tmpCol);
       });
       if (townWallInst.instanceColor) townWallInst.instanceColor.needsUpdate = true;
 
       pitchedHomes.forEach((b, i) => {
-        dummy.position.set(b.x, 0.12 + b.h + 0.9, b.z);
-        dummy.rotation.set(0, b.rot + Math.PI / 4, 0);
-        dummy.scale.set(b.w * 1.06, 1.8, b.d * 1.06);
-        dummy.updateMatrix();
-        townRoofInst.setMatrixAt(i, dummy.matrix);
+        bgDummy.position.set(b.x, 0.12 + b.h + 0.9, b.z);
+        bgDummy.rotation.set(0, b.rot + Math.PI / 4, 0);
+        bgDummy.scale.set(b.w * 1.06, 1.8, b.d * 1.06);
+        bgDummy.updateMatrix();
+        townRoofInst.setMatrixAt(i, bgDummy.matrix);
         tmpCol.set(b.roofHex);
         townRoofInst.setColorAt(i, tmpCol);
       });
@@ -1983,27 +1987,31 @@ export default function SchoolBackdrop3D({
     const cypressInst = new THREE.InstancedMesh(cypressGeo, cypressMat, cypressList.length);
 
     allTrees.forEach(([x, z, s], idx) => {
-      dummy.position.set(x, 0.12 + 0.75 * s, z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      trunkInst.setMatrixAt(idx, dummy.matrix);
+      bgDummy.position.set(x, 0.12 + 0.75 * s, z);
+      bgDummy.rotation.set(0, 0, 0);
+      bgDummy.scale.setScalar(s);
+      bgDummy.updateMatrix();
+      trunkInst.setMatrixAt(idx, bgDummy.matrix);
     });
     deciduousList.forEach(([x, z, s], idx) => {
-      dummy.position.set(x, 0.12 + 2.2 * s, z);
-      dummy.rotation.set(0, idx * 0.7, 0);
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      canopyInst.setMatrixAt(idx, dummy.matrix);
+      bgDummy.position.set(x, 0.12 + 2.2 * s, z);
+      bgDummy.rotation.set(0, idx * 0.7, 0);
+      bgDummy.scale.setScalar(s);
+      bgDummy.updateMatrix();
+      canopyInst.setMatrixAt(idx, bgDummy.matrix);
     });
     cypressList.forEach(([x, z, s], idx) => {
-      dummy.position.set(x, 0.12 + 2.7 * s, z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      cypressInst.setMatrixAt(idx, dummy.matrix);
+      bgDummy.position.set(x, 0.12 + 2.7 * s, z);
+      bgDummy.rotation.set(0, 0, 0);
+      bgDummy.scale.setScalar(s);
+      bgDummy.updateMatrix();
+      cypressInst.setMatrixAt(idx, bgDummy.matrix);
     });
     scene.add(trunkInst, canopyInst, cypressInst);
+    };
+    neighborhoodTimerId = window.setTimeout(() => {
+      if (!disposed) populateOuterNeighborhood();
+    }, 24);
 
     // Instanced Campus Streetlamps
     const lampCoords: Array<[number, number]> = [];
@@ -3182,6 +3190,7 @@ export default function SchoolBackdrop3D({
 
     return () => {
       disposed = true;
+      window.clearTimeout(neighborhoodTimerId);
       syncPlaybackRef.current = null;
       ro?.disconnect();
       window.cancelAnimationFrame(rafId);

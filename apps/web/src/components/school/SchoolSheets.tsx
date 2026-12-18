@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -42,16 +41,11 @@ import {
   type GradeBuilding,
   type StudentLandPlot,
 } from '@/lib/school/grades';
-import type { CameraAngleId, ProjectedWaypoint, SchoolCameraControls } from '@/components/school/SchoolBackdrop3D';
-const SchoolBackdrop3D = dynamic(() => import('@/components/school/SchoolBackdrop3D'), {
-  ssr: false,
-  loading: () => (
-    <div
-      aria-hidden="true"
-      className="fixed inset-0 z-0 bg-gradient-to-b from-[#4085db] via-[#cbe4fb] to-[#8bc285]"
-    />
-  ),
-});
+import SchoolBackdrop3D, {
+  type CameraAngleId,
+  type ProjectedWaypoint,
+  type SchoolCameraControls,
+} from '@/components/school/SchoolBackdrop3D';
 import GradeDetailPanel from '@/components/school/GradeDetailPanel';
 import SchoolGatesIntro from '@/components/school/SchoolGatesIntro';
 import CampusDirectory from '@/components/school/CampusDirectory';
@@ -242,15 +236,13 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
 
   // Keep the Welcome dock persistently visible until the visitor manually minimizes it or toggles Hide Cards.
 
-  const [mount3D, setMount3D] = useState(false);
-
   useEffect(() => {
-    const check = check3DCapability();
-    setHasWebGL(check.hasWebGL);
-    setReducedMotion(check.reducedMotion);
-    // Defer heavy 3D mount by one paint frame so initial HTML, fonts, and opening gates stay instant
-    const t = window.setTimeout(() => setMount3D(true), 60);
-    return () => window.clearTimeout(t);
+    const id = window.requestAnimationFrame(() => {
+      const check = check3DCapability();
+      setHasWebGL(check.hasWebGL);
+      setReducedMotion(check.reducedMotion);
+    });
+    return () => window.cancelAnimationFrame(id);
   }, []);
 
   useEffect(() => {
@@ -487,8 +479,8 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
 
       {/* Campus Shell Ready */}
 
-      {/* Interactive 3D Campus Stage */}
-      {hasWebGL && mount3D ? (
+      {/* Interactive 3D Campus Stage (mounts immediately with zero dynamic chunk waterfall) */}
+      {hasWebGL ? (
         <SchoolBackdrop3D
           cameraAngle={cameraAngle}
           cameraControlRef={cameraControlRef}
@@ -510,11 +502,6 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
           onScrollProgress={handleScrollProgress}
           onReady={handle3DReady}
           onWebGLError={handleWebGLError}
-        />
-      ) : hasWebGL ? (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-0 bg-gradient-to-b from-[#4085db] via-[#cbe4fb] to-[#8bc285]"
         />
       ) : (
         <div className="fixed inset-0 z-0 flex items-center justify-center bg-gradient-to-br from-[#0A1628] via-[#1B3461] to-[#060E1C] text-white p-6 text-center">
@@ -758,7 +745,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
           </div>
         )}
 
-        <div className="campus-glass-card hidden md:flex items-center gap-1 px-2 py-1.5 rounded-full max-w-full overflow-x-auto no-scrollbar">
+        <div className="campus-glass-card hidden md:flex items-center gap-1 px-2 py-1.5 rounded-full max-w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <span className="hidden lg:inline-block pl-2 pr-1 text-[10px] font-heading font-bold uppercase tracking-wider text-white/75 shrink-0">
             School Wings:
           </span>
