@@ -60,13 +60,7 @@ function check3DCapability(): {
     return { hasWebGL: true, reducedMotion: false };
   }
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  let hasWebGL = false;
-  try {
-    const canvas = document.createElement('canvas');
-    hasWebGL = Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
-  } catch {
-    hasWebGL = false;
-  }
+  const hasWebGL = Boolean(window.WebGL2RenderingContext || window.WebGLRenderingContext);
   return { hasWebGL, reducedMotion };
 }
 

@@ -482,11 +482,14 @@ export default function SchoolBackdrop3D({
     const height = container.clientHeight || window.innerHeight;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     renderer.setSize(width, height);
+    renderer.setClearColor('#689ed4', 1);
     renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
+    renderer.domElement.style.opacity = '0';
+    renderer.domElement.style.transition = 'opacity 180ms ease-out';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -3143,6 +3146,7 @@ export default function SchoolBackdrop3D({
       }
       if (!signaledReady) {
         signaledReady = true;
+        renderer.domElement.style.opacity = '1';
         onReadyRef.current?.();
       }
 
@@ -3216,5 +3220,15 @@ export default function SchoolBackdrop3D({
     };
   }, []);
 
-  return <div ref={containerRef} aria-hidden="true" className="fixed inset-0 z-0 pointer-events-auto touch-pan-y" />;
+  return (
+    <div
+      ref={containerRef}
+      aria-hidden="true"
+      className="fixed inset-0 z-0 pointer-events-auto touch-pan-y"
+      style={{
+        background:
+          'linear-gradient(180deg, #0D2758 0%, #1F4E96 14%, #5293D6 45%, #C6E4FA 70%, #86BE80 100%)',
+      }}
+    />
+  );
 }
