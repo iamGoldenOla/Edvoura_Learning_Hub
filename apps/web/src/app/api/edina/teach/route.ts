@@ -274,12 +274,13 @@ async function buildStructuredVirtualLesson(params: {
     "explanation": "Warm explanation"
   },
   "podcastTurns": [
-    { "speaker": "edina", "name": "Tutor Edina", "text": "Warm energetic opening introducing ${cleanTerm} in the studio with Eddy." },
-    { "speaker": "eddy", "name": "Eddy", "text": "Brain-tasking student challenge or counter-example questioning a subtle edge case or 'why' behind ${cleanTerm}!" },
-    { "speaker": "edina", "name": "Tutor Edina", "text": "Expressive, delighted teacher answer unpacking that tricky case clearly." },
-    { "speaker": "eddy", "name": "Eddy", "text": "Second sharp follow-up question comparing ${cleanTerm} to a real-world dilemma or common trap." },
-    { "speaker": "edina", "name": "Tutor Edina", "text": "Crystal-clear analogy + golden rule that locks the concept forever." },
-    { "speaker": "eddy", "name": "Eddy", "text": "Excited sign-off cheering the student onto the 10-question final quiz." }
+    { "speaker": "eddy", "name": "Eddy", "text": "Studio Interview Host opening from Eddy introducing ${cleanTerm} and asking Tutor Edina Question 1: why it matters in everyday life and how to picture it clearly." },
+    { "speaker": "edina", "name": "Tutor Edina", "text": "In-depth, clear, multi-sentence teacher response unpacking the core idea with a vivid global real-world example." },
+    { "speaker": "eddy", "name": "Eddy", "text": "Sharp follow-up Interview Question 2 from Eddy challenging a common misconception, trap, or edge case in ${cleanTerm}!" },
+    { "speaker": "edina", "name": "Tutor Edina", "text": "Authoritative, detailed teacher breakdown resolving that exact trap step by step." },
+    { "speaker": "eddy", "name": "Eddy", "text": "Interview Question 3 from Eddy asking how a learner can quickly spot and test ${cleanTerm} on an exam or in real life." },
+    { "speaker": "edina", "name": "Tutor Edina", "text": "In-depth golden checklist and crystal-clear takeaway that locks ${cleanTerm} in forever." },
+    { "speaker": "eddy", "name": "Eddy", "text": "Energetic interviewer closing handing the mic to the student for the 10-question mastery quiz." }
   ],
   "practicalLab": {
     "title": "Hands-On Practice",

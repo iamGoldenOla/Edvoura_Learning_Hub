@@ -18,6 +18,7 @@ import {
   Hand,
   HelpCircle,
   ImageIcon,
+  Lock,
   LogOut,
   Maximize2,
   MessageCircle,
@@ -279,17 +280,6 @@ export default function EdinaVirtualClassroom({
   const [selectedStyle, setSelectedStyle] = useState<LearningStyleId>('builder');
   const [showWhyClass, setShowWhyClass] = useState(false);
 
-  const [pickedOptional, setPickedOptional] = useState<Record<ClassroomStopId, boolean>>({
-    welcome: true,
-    walkthrough: true,
-    video: true,
-    reading: true,
-    practical: true,
-    podcast: true,
-    final_quiz: true,
-    qa: true,
-  });
-
   // Synced 205+ Official Weekly Curriculum & Tutor Lesson Notes state
   const [selectedTerm, setSelectedTerm] = useState(1);
   const [selectedWeek, setSelectedWeek] = useState(1);
@@ -315,7 +305,9 @@ export default function EdinaVirtualClassroom({
   // Auto-playing Intro & Whiteboard Slides state
   const [introCardIdx, setIntroCardIdx] = useState(0);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [maxSlideReached, setMaxSlideReached] = useState(0);
   const [whiteboardComplete, setWhiteboardComplete] = useState(false);
+  const captionTimerRef = useRef<number | null>(null);
   const [autoPlayOn, setAutoPlayOn] = useState(true);
   const [playbackSpeed, setPlaybackSpeed] = useState<1 | 1.25 | 1.5>(1);
   const [captionsOn, setCaptionsOn] = useState(true);
@@ -363,6 +355,9 @@ export default function EdinaVirtualClassroom({
   // Podcast Studio (Tutor Edina + Eddy) state
   const [podcastPlaying, setPodcastPlaying] = useState(false);
   const [podcastTurnIdx, setPodcastTurnIdx] = useState(0);
+  const [podcastComplete, setPodcastComplete] = useState(false);
+  const [podcastHistoryOpen, setPodcastHistoryOpen] = useState(false);
+  const [quickAskOpen, setQuickAskOpen] = useState(false);
   const podcastTokenRef = useRef(0);
 
   // Ask Anything Q&A state
@@ -374,7 +369,6 @@ export default function EdinaVirtualClassroom({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [spokenWordIdx, setSpokenWordIdx] = useState(0);
   const [cascadeIdx, setCascadeIdx] = useState(-1);
-  const [planHintOpen, setPlanHintOpen] = useState(true);
   const [mathStudioOpen, setMathStudioOpen] = useState(false);
   const [mathLabParams, setMathLabParams] = useState<Record<string, number>>({});
   const [voiceMuted, setVoiceMuted] = useState(false);
@@ -405,16 +399,19 @@ export default function EdinaVirtualClassroom({
     []
   );
 
-  const enabledStops = useMemo(
-    () => ALL_STOPS.filter((s) => s.alwaysOn || pickedOptional[s.id]),
-    [pickedOptional]
-  );
-
-  const optionalCount = ['walkthrough', 'video', 'reading', 'practical'].filter(
-    (id) => pickedOptional[id as ClassroomStopId]
-  ).length;
-  const maxSessionSp = 300 + optionalCount * 75;
+  const enabledStops = ALL_STOPS;
+  const maxSessionSp = 600;
   const totalMinutes = enabledStops.reduce((sum, s) => sum + s.minutes, 0);
+  const highestUnlockedIdx = useMemo(() => {
+    const currentIdx = enabledStops.findIndex((s) => s.id === activeStop);
+    let reached = Math.max(0, currentIdx);
+    for (let i = 0; i < enabledStops.length - 1; i++) {
+      if (completedStops[enabledStops[i].id]) {
+        reached = Math.max(reached, i + 1);
+      }
+    }
+    return reached;
+  }, [activeStop, completedStops, enabledStops]);
 
   const activeStyleObj = useMemo(
     () => LEARNING_STYLES.find((s) => s.id === selectedStyle) || LEARNING_STYLES[1],
@@ -481,6 +478,10 @@ export default function EdinaVirtualClassroom({
     return () => {
       autoAdvanceTokenRef.current += 1;
       podcastTokenRef.current += 1;
+      if (captionTimerRef.current !== null) {
+        window.clearInterval(captionTimerRef.current);
+        captionTimerRef.current = null;
+      }
       stopGuidanceAudio();
     };
   }, []);
@@ -761,15 +762,47 @@ export default function EdinaVirtualClassroom({
     }
   };
 
+  const runSilentCaptionCadence = useCallback(
+    (line: string, speed: number, onDone: () => void) => {
+      if (captionTimerRef.current !== null) {
+        window.clearInterval(captionTimerRef.current);
+        captionTimerRef.current = null;
+      }
+      const total = Math.max(1, line.trim().split(/\s+/).filter(Boolean).length);
+      let cursor = 0;
+      setIsSpeaking(true);
+      setSpokenWordIdx(0);
+      const msPerWord = Math.max(145, Math.round(235 / Math.max(0.8, speed)));
+      captionTimerRef.current = window.setInterval(() => {
+        cursor += 1;
+        setSpokenWordIdx(cursor);
+        if (cursor >= total) {
+          if (captionTimerRef.current !== null) {
+            window.clearInterval(captionTimerRef.current);
+            captionTimerRef.current = null;
+          }
+          setIsSpeaking(false);
+          onDone();
+        }
+      }, msPerWord);
+    },
+    []
+  );
+
   // Continuous auto-playing voice engine for Intro Cards & Whiteboard Slides
   const playIntroCardAt = useCallback(
     (idx: number, targetLesson: EdinaVirtualLesson, autoContinue: boolean, speed: number) => {
       const token = ++autoAdvanceTokenRef.current;
       if (idx >= targetLesson.introCards.length) {
         // Auto-advance straight from Intro into Whiteboard Slides!
-        setCompletedStops((p) => ({ ...p, welcome: true }));
+        setCompletedStops((p) => {
+          const updated = { ...p, welcome: true };
+          void persistClassroomProgress({ completedStops: updated });
+          return updated;
+        });
         setActiveStop('walkthrough');
         setSlideIdx(0);
+        setMaxSlideReached(0);
         setWhiteboardComplete(false);
         return;
       }
@@ -779,8 +812,16 @@ export default function EdinaVirtualClassroom({
       setLiveCaption(line);
       setSpokenWordIdx(0);
 
-      if (voiceMuted || !autoContinue) {
+      if (!autoContinue) {
         setIsSpeaking(false);
+        return;
+      }
+
+      if (voiceMuted) {
+        runSilentCaptionCadence(line, speed, () => {
+          if (autoAdvanceTokenRef.current !== token) return;
+          playIntroCardAt(idx + 1, targetLesson, true, speed);
+        });
         return;
       }
 
@@ -796,7 +837,7 @@ export default function EdinaVirtualClassroom({
         },
       });
     },
-    [voiceMuted]
+    [persistClassroomProgress, runSilentCaptionCadence, voiceMuted]
   );
 
   const playSlideAt = useCallback(
@@ -805,7 +846,11 @@ export default function EdinaVirtualClassroom({
       if (idx >= targetLesson.slides.length) {
         setIsSpeaking(false);
         setWhiteboardComplete(true);
-        setCompletedStops((p) => ({ ...p, walkthrough: true }));
+        setCompletedStops((p) => {
+          const updated = { ...p, walkthrough: true };
+          void persistClassroomProgress({ completedStops: updated });
+          return updated;
+        });
         setLiveCaption(`Whiteboard complete! Take the quick comprehension quiz to unlock your Video Lesson.`);
         return;
       }
@@ -813,17 +858,27 @@ export default function EdinaVirtualClassroom({
       const slide = targetLesson.slides[idx];
       setWhiteboardComplete(false);
       setSlideIdx(idx);
-      setLiveCaption(slide.spokenScript || slide.corePoint);
+      setMaxSlideReached((m) => Math.max(m, idx));
+      const script = slide.spokenScript || `${slide.title}. ${slide.corePoint}`;
+      setLiveCaption(script);
       setSpokenWordIdx(0);
       void refreshSlideIllustration(targetLesson, idx);
 
-      if (voiceMuted || !autoContinue) {
+      if (!autoContinue) {
         setIsSpeaking(false);
         return;
       }
 
+      if (voiceMuted) {
+        runSilentCaptionCadence(script, speed, () => {
+          if (autoAdvanceTokenRef.current !== token) return;
+          playSlideAt(idx + 1, targetLesson, true, speed);
+        });
+        return;
+      }
+
       setIsSpeaking(true);
-      speakGuidanceText(slide.spokenScript || `${slide.title}. ${slide.corePoint}`, {
+      speakGuidanceText(script, {
         rate: speed,
         voiceRole: 'edina',
         onProgress: (wIdx) => setSpokenWordIdx(wIdx),
@@ -834,7 +889,7 @@ export default function EdinaVirtualClassroom({
         },
       });
     },
-    [refreshSlideIllustration, voiceMuted]
+    [persistClassroomProgress, refreshSlideIllustration, runSilentCaptionCadence, voiceMuted]
   );
 
   // Trigger sequential option-marking cascade animation when entering Gate 3 (session_plan)
@@ -843,7 +898,6 @@ export default function EdinaVirtualClassroom({
       setCascadeIdx(-1);
       return;
     }
-    setPlanHintOpen(true);
     setCascadeIdx(-1);
     let step = 0;
     const timer = window.setInterval(() => {
@@ -866,25 +920,44 @@ export default function EdinaVirtualClassroom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate, activeStop]);
 
-  // Two-person Podcast Studio playback (Tutor Edina + Eddy alternating voices!)
+  // Two-person Interview Podcast Studio playback (Eddy interviewing Tutor Edina, live CC reveal)
   const playPodcastFromTurn = useCallback(
     (idx: number, targetLesson: EdinaVirtualLesson, speed: number) => {
       const token = ++podcastTokenRef.current;
       const turns = targetLesson.podcastTurns || [];
+      if (idx === 0) {
+        setPodcastComplete(false);
+      }
       if (idx >= turns.length) {
         setPodcastPlaying(false);
+        setPodcastComplete(true);
         setIsSpeaking(false);
-        setCompletedStops((p) => ({ ...p, podcast: true }));
+        setLiveCaption(
+          'Studio Interview complete! Proceed to the 10-Question Final Mastery Quiz.'
+        );
+        setCompletedStops((p) => {
+          const updated = { ...p, podcast: true };
+          void persistClassroomProgress({ completedStops: updated });
+          return updated;
+        });
         return;
       }
       const turn = turns[idx];
       setPodcastPlaying(true);
       setPodcastTurnIdx(idx);
-      setLiveCaption(`${turn.name}: ${turn.text}`);
+      setLiveCaption(turn.text);
       setSpokenWordIdx(0);
 
+      const advanceNext = () => {
+        if (podcastTokenRef.current !== token) return;
+        window.setTimeout(() => {
+          if (podcastTokenRef.current !== token) return;
+          playPodcastFromTurn(idx + 1, targetLesson, speed);
+        }, 220);
+      };
+
       if (voiceMuted) {
-        setIsSpeaking(false);
+        runSilentCaptionCadence(turn.text, speed, advanceNext);
         return;
       }
 
@@ -893,18 +966,19 @@ export default function EdinaVirtualClassroom({
         rate: speed,
         voiceRole: turn.speaker,
         onProgress: (wIdx) => setSpokenWordIdx(wIdx),
-        onDone: () => {
-          if (podcastTokenRef.current !== token) return;
-          playPodcastFromTurn(idx + 1, targetLesson, speed);
-        },
+        onDone: advanceNext,
       });
     },
-    [voiceMuted]
+    [persistClassroomProgress, runSilentCaptionCadence, voiceMuted]
   );
 
   const stopAllAudio = () => {
     autoAdvanceTokenRef.current += 1;
     podcastTokenRef.current += 1;
+    if (captionTimerRef.current !== null) {
+      window.clearInterval(captionTimerRef.current);
+      captionTimerRef.current = null;
+    }
     stopGuidanceAudio();
     setIsSpeaking(false);
     setSpokenWordIdx(0);
@@ -916,7 +990,10 @@ export default function EdinaVirtualClassroom({
     setActiveStop('welcome');
     setIntroCardIdx(0);
     setSlideIdx(0);
+    setMaxSlideReached(0);
     setWhiteboardComplete(false);
+    setPodcastTurnIdx(0);
+    setPodcastComplete(false);
     setCompletedStops({});
     setAutoPlayOn(true);
     setTimeout(() => {
@@ -924,9 +1001,16 @@ export default function EdinaVirtualClassroom({
     }, 120);
   };
 
-  const jumpToStop = (stopId: ClassroomStopId) => {
+  const jumpToStop = (stopId: ClassroomStopId, forceAdvance = false) => {
+    const targetIdx = enabledStops.findIndex((s) => s.id === stopId);
+    if (!forceAdvance && targetIdx > highestUnlockedIdx) {
+      // Strictly sequential flow: students cannot jump ahead of uncompleted stages
+      return;
+    }
     stopAllAudio();
-    setCompletedStops((prev) => ({ ...prev, [activeStop]: true }));
+    if (forceAdvance) {
+      setCompletedStops((prev) => ({ ...prev, [activeStop]: true }));
+    }
     setActiveStop(stopId);
 
     if (stopId === 'welcome') {
@@ -937,7 +1021,7 @@ export default function EdinaVirtualClassroom({
       playSlideAt(0, lesson, autoPlayOn, playbackSpeed);
     } else if (stopId === 'video') {
       const videoNote =
-        'Watch this video carefully — right after watching, I will ask you questions directly from what you saw!';
+        'Watch this video carefully — right after watching, you will answer questions from what you saw!';
       setLiveCaption(videoNote);
       if (!voiceMuted) {
         setIsSpeaking(true);
@@ -951,6 +1035,7 @@ export default function EdinaVirtualClassroom({
       setReadingTimerModalOpen(true);
       setReadingTimerRunning(false);
     } else if (stopId === 'podcast') {
+      setPodcastHistoryOpen(false);
       playPodcastFromTurn(0, lesson, playbackSpeed);
     } else if (stopId === 'final_quiz') {
       setQuizModalConfig({
@@ -975,7 +1060,7 @@ export default function EdinaVirtualClassroom({
       questions: lesson.slideQuizQuestions,
       continueLabel: 'CONTINUE TO VIDEO →',
       spPerCorrect: 25,
-      nextStop: pickedOptional.video ? 'video' : 'reading',
+      nextStop: 'video',
       markStop: 'walkthrough',
     });
   };
@@ -994,9 +1079,9 @@ export default function EdinaVirtualClassroom({
         ? `${vid.title} · QUESTIONS FROM THIS VIDEO`
         : `${lesson.topic} · VIDEO CHECK`,
       questions: qs,
-      continueLabel: pickedOptional.reading ? 'CONTINUE TO READING →' : 'CONTINUE TO PODCAST →',
+      continueLabel: 'CONTINUE TO READING →',
       spPerCorrect: 25,
-      nextStop: pickedOptional.reading ? 'reading' : 'podcast',
+      nextStop: 'reading',
       markStop: 'video',
     });
   };
@@ -1009,9 +1094,9 @@ export default function EdinaVirtualClassroom({
       title: 'Reading Check Quiz',
       subtitle: `${lesson.topic} · NOTEBOOK CHECK`,
       questions: lesson.notebook.readingQuizQuestions,
-      continueLabel: pickedOptional.practical ? 'CONTINUE TO PRACTICAL →' : 'CONTINUE TO PODCAST →',
+      continueLabel: 'CONTINUE TO PRACTICAL →',
       spPerCorrect: 25,
-      nextStop: pickedOptional.practical ? 'practical' : 'podcast',
+      nextStop: 'practical',
       markStop: 'reading',
     });
   };
@@ -1086,9 +1171,13 @@ export default function EdinaVirtualClassroom({
     setPracticalText('');
     setWhiteboardComplete(false);
     await loadVirtualLesson(trimmed, newSubj, selectedStyle);
+    setCompletedStops({});
     setActiveStop('welcome');
     setIntroCardIdx(0);
     setSlideIdx(0);
+    setMaxSlideReached(0);
+    setPodcastTurnIdx(0);
+    setPodcastComplete(false);
   };
 
   // =========================================================================
@@ -1405,10 +1494,9 @@ export default function EdinaVirtualClassroom({
 
                 <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                   {ALL_STOPS.map((stop, stopOrderIdx) => {
-                    const checked = stop.alwaysOn || !!pickedOptional[stop.id];
                     const isStampingNow = cascadeIdx === stopOrderIdx;
                     const visibleAsChecked =
-                      cascadeIdx === -1 || stopOrderIdx <= cascadeIdx ? checked : false;
+                      cascadeIdx === -1 || stopOrderIdx <= cascadeIdx;
                     return (
                       <div
                         key={stop.id}
@@ -1432,65 +1520,28 @@ export default function EdinaVirtualClassroom({
                           </p>
                         </div>
 
-                        {stop.alwaysOn ? (
-                          <span className="shrink-0 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[10px] font-black text-emerald-700">
-                            ALWAYS ON
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPlanHintOpen(false);
-                              setPickedOptional((prev) => ({ ...prev, [stop.id]: !prev[stop.id] }));
-                            }}
-                            aria-label={`Toggle ${stop.title}`}
-                            className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 cursor-pointer ${
-                              visibleAsChecked
-                                ? `bg-blue-600 text-white ${isStampingNow ? 'scale-125' : 'scale-100'}`
-                                : 'border-2 border-slate-300 bg-white text-transparent'
-                            }`}
-                          >
-                            <Check className="w-4 h-4 stroke-[3]" />
-                          </button>
-                        )}
+                        <span
+                          className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
+                            visibleAsChecked
+                              ? `bg-emerald-600 text-white ${isStampingNow ? 'scale-125' : 'scale-100'}`
+                              : 'border-2 border-slate-300 bg-white text-transparent'
+                          }`}
+                        >
+                          <Check className="w-4 h-4 stroke-[3]" />
+                        </span>
                       </div>
                     );
                   })}
                 </div>
 
-                {cascadeIdx >= ALL_STOPS.length - 1 && planHintOpen && (
-                  <div className="rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-xl border border-slate-700 flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
+                {cascadeIdx >= ALL_STOPS.length - 1 && (
+                  <div className="rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-xl border border-slate-700 flex items-center justify-between gap-2 animate-fadeIn">
                     <p className="text-xs font-extrabold">
-                      All options highlighted — pick all (+{maxSessionSp} SP) or choose your own steps!
+                      Natural Guided Sequence Locked (+{maxSessionSp} SP) — each step unlocks as you finish the one before!
                     </p>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPickedOptional({
-                            welcome: true,
-                            walkthrough: true,
-                            video: true,
-                            reading: true,
-                            practical: true,
-                            podcast: true,
-                            final_quiz: true,
-                            qa: true,
-                          });
-                          setPlanHintOpen(false);
-                        }}
-                        className="rounded-full bg-blue-600 hover:bg-blue-700 px-3.5 py-1 text-[11px] font-black text-white cursor-pointer"
-                      >
-                        Pick all
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPlanHintOpen(false)}
-                        className="rounded-full bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-bold text-slate-200 cursor-pointer"
-                      >
-                        Choose
-                      </button>
-                    </div>
+                    <span className="shrink-0 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-0.5 text-[10px] font-black text-emerald-300">
+                      GUIDED FLOW
+                    </span>
                   </div>
                 )}
 
@@ -1625,8 +1676,10 @@ export default function EdinaVirtualClassroom({
           <AnimatedTutorAvatar
             src={TUTOR_EDINA_AVATAR.src}
             alt="Tutor Edina"
+            voiceRole="edina"
             isSpeaking={isSpeaking && (!podcastPlaying || activePodcastTurn?.speaker === 'edina')}
             wordProgress={spokenWordIdx}
+            activeText={liveCaption}
             sizeClass="w-10 h-10"
             roundedClass="rounded-xl"
             showEqualizer
@@ -1634,21 +1687,40 @@ export default function EdinaVirtualClassroom({
           <div>
             <p className="text-xs font-black text-white">Edina · Host</p>
             <p className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
-              <Mic className="w-3 h-3" /> {isSpeaking ? 'Speaking' : 'Ready'}
+              <Mic className="w-3 h-3" />{' '}
+              {isSpeaking && (!podcastPlaying || activePodcastTurn?.speaker === 'edina')
+                ? 'Speaking'
+                : 'Ready'}
             </p>
           </div>
         </div>
 
         {/* Eddy Co-Host / Classmate Tile */}
-        <div className="shrink-0 flex items-center gap-2 rounded-2xl border border-indigo-400/40 bg-[#121B2E] px-2.5 py-2">
-          <img
+        <div
+          className={`shrink-0 flex items-center gap-2 rounded-2xl border-2 px-2.5 py-2 bg-[#121B2E] transition-all ${
+            isSpeaking && podcastPlaying && activePodcastTurn?.speaker === 'eddy'
+              ? 'border-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.35)]'
+              : 'border-indigo-400/40'
+          }`}
+        >
+          <AnimatedTutorAvatar
             src={EDDY_AVATAR_SRC}
             alt="Eddy"
-            className="w-9 h-9 rounded-xl object-cover object-top border border-indigo-400"
+            voiceRole="eddy"
+            isSpeaking={isSpeaking && podcastPlaying && activePodcastTurn?.speaker === 'eddy'}
+            wordProgress={spokenWordIdx}
+            activeText={activePodcastTurn?.text || ''}
+            sizeClass="w-9 h-9"
+            roundedClass="rounded-xl"
+            showEqualizer
           />
           <div>
             <p className="text-[11px] font-black text-white">Eddy</p>
-            <p className="text-[9px] font-bold text-indigo-300">Studio Co-Host</p>
+            <p className="text-[9px] font-bold text-indigo-300">
+              {isSpeaking && podcastPlaying && activePodcastTurn?.speaker === 'eddy'
+                ? 'Asking Now'
+                : 'Studio Co-Host'}
+            </p>
           </div>
         </div>
 
@@ -1730,8 +1802,10 @@ export default function EdinaVirtualClassroom({
                       <AnimatedTutorAvatar
                         src={TUTOR_EDINA_AVATAR.src}
                         alt="Tutor Edina"
+                        voiceRole="edina"
                         isSpeaking={isSpeaking}
                         wordProgress={spokenWordIdx}
+                        activeText={currentIntroText}
                         sizeClass="w-36 h-36 sm:w-40 sm:h-40"
                         roundedClass="rounded-2xl"
                       />
@@ -1762,13 +1836,9 @@ export default function EdinaVirtualClassroom({
                         {isSpeaking ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
                         {isSpeaking ? 'Pause' : 'Auto-Play'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => jumpToStop('walkthrough')}
-                        className="rounded-full bg-white/15 hover:bg-white/25 px-4 py-1.5 text-xs font-extrabold text-white cursor-pointer"
-                      >
-                        Skip intro →
-                      </button>
+                      <span className="rounded-full bg-white/15 px-3.5 py-1.5 text-[11px] font-extrabold text-sky-100">
+                        Flows to Slides →
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1785,25 +1855,30 @@ export default function EdinaVirtualClassroom({
                   {lesson.slides.map((s, idx) => {
                     const isCurr = !whiteboardComplete && slideIdx === idx;
                     const isDone = whiteboardComplete || idx < slideIdx;
+                    const slideLocked = !whiteboardComplete && idx > maxSlideReached;
                     return (
                       <button
                         key={idx}
                         type="button"
+                        disabled={slideLocked}
                         onClick={() => {
+                          if (slideLocked) return;
                           setMathStudioOpen(false);
                           setWhiteboardComplete(false);
                           playSlideAt(idx, lesson, autoPlayOn, playbackSpeed);
                         }}
-                        className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                          isCurr
-                            ? 'bg-blue-600 border-sky-400 text-white shadow'
+                        className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                          slideLocked
+                            ? 'bg-white/[0.03] border-white/10 text-slate-500 cursor-not-allowed opacity-60'
+                            : isCurr
+                            ? 'bg-blue-600 border-sky-400 text-white shadow cursor-pointer'
                             : isDone
-                            ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
-                            : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
+                            ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300 cursor-pointer'
+                            : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10 cursor-pointer'
                         }`}
                       >
                         <span className="w-4 h-4 rounded-full bg-black/40 text-[10px] font-black flex items-center justify-center">
-                          {isDone && !isCurr ? '✓' : idx + 1}
+                          {isDone && !isCurr ? '✓' : slideLocked ? '🔒' : idx + 1}
                         </span>
                         <span className="truncate max-w-[160px]">{s.title.replace(/^\d+\.\s*/, '')}</span>
                       </button>
@@ -1955,8 +2030,10 @@ export default function EdinaVirtualClassroom({
                       <AnimatedTutorAvatar
                         src={TUTOR_EDINA_AVATAR.src}
                         alt="Tutor Edina"
+                        voiceRole="edina"
                         isSpeaking={isSpeaking}
                         wordProgress={spokenWordIdx}
+                        activeText={liveCaption || currentSlide?.spokenScript || lesson.spokenWelcome}
                         sizeClass="w-10 h-10"
                         roundedClass="rounded-full"
                         showEqualizer
@@ -1999,7 +2076,7 @@ export default function EdinaVirtualClassroom({
                       </button>
                       <button
                         type="button"
-                        onClick={() => jumpToStop('qa')}
+                        onClick={() => setQuickAskOpen(true)}
                         className="rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-xs font-black text-white cursor-pointer"
                       >
                         Ask Edina
@@ -2101,13 +2178,6 @@ export default function EdinaVirtualClassroom({
                   >
                     Refresh Videos
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => openVideoQuizModal()}
-                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-1.5 text-xs font-black text-white cursor-pointer"
-                  >
-                    SKIP VIDEO →
-                  </button>
                 </div>
               </div>
 
@@ -2184,13 +2254,9 @@ export default function EdinaVirtualClassroom({
             <div className="flex-1 rounded-3xl border-[2.5px] border-emerald-500/70 bg-[#0A101B] text-white p-4 sm:p-5 flex flex-col gap-3 relative overflow-hidden">
               {/* Top Notebook Timer Bar */}
               <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => openReadingQuizModal()}
-                  className="rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
-                >
-                  Skip Reading
-                </button>
+                <span className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-black text-emerald-300">
+                  STUDY NOTEBOOK · {lesson.cleanConcept}
+                </span>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -2432,10 +2498,18 @@ export default function EdinaVirtualClassroom({
                   </button>
                   <button
                     type="button"
-                    onClick={() => jumpToStop('podcast')}
-                    className="rounded-xl border-2 border-dark bg-yellow px-4 py-2 text-xs font-black text-dark cursor-pointer"
+                    disabled={!completedStops.practical}
+                    onClick={() => jumpToStop('podcast', true)}
+                    className={`rounded-xl border-2 px-4 py-2 text-xs font-black flex items-center gap-1.5 ${
+                      completedStops.practical
+                        ? 'border-dark bg-yellow text-dark cursor-pointer hover:bg-amber-300'
+                        : 'border-slate-300 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
                   >
-                    Enter Edina &amp; Eddy Podcast Studio →
+                    {!completedStops.practical && <Lock className="w-3.5 h-3.5" />}
+                    {completedStops.practical
+                      ? 'Continue to Edina & Eddy Interview Studio →'
+                      : 'Check Answer Above to Unlock Interview Studio'}
                   </button>
                 </div>
                 {practicalFeedback && (
@@ -2447,16 +2521,16 @@ export default function EdinaVirtualClassroom({
             </div>
           )}
 
-          {/* 06 · TWO-PERSON AUDIO PODCAST STUDIO (TUTOR EDINA + EDDY) */}
+          {/* 06 · TWO-PERSON AUDIO INTERVIEW PODCAST STUDIO (EDDY INTERVIEWING TUTOR EDINA) */}
           {activeStop === 'podcast' && (
             <div className="flex-1 rounded-3xl border-[2.5px] border-purple-500/60 bg-gradient-to-br from-[#0F1020] via-[#13182E] to-[#0B0F1A] text-white p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-purple-300">
-                    <Podcast className="w-4 h-4" /> EDVOURA AUDIO STUDIO · 2-HOST PODCAST
+                    <Podcast className="w-4 h-4" /> EDVOURA INTERVIEW STUDIO · EDDY &amp; TUTOR EDINA
                   </span>
                   <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
-                    Tutor Edina &amp; Eddy Unpack {lesson.cleanConcept}
+                    Eddy Interviews Tutor Edina on {lesson.cleanConcept}
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2466,73 +2540,111 @@ export default function EdinaVirtualClassroom({
                       if (podcastPlaying) {
                         stopAllAudio();
                       } else {
-                        playPodcastFromTurn(podcastTurnIdx, lesson, playbackSpeed);
+                        const startAt = podcastComplete ? 0 : podcastTurnIdx;
+                        playPodcastFromTurn(startAt, lesson, playbackSpeed);
                       }
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 px-4 py-2 text-xs font-black text-white cursor-pointer"
                   >
                     {podcastPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
-                    {podcastPlaying ? 'Pause Studio' : 'Play Podcast'}
+                    {podcastPlaying ? 'Pause Interview' : podcastComplete ? 'Replay Interview' : 'Play Interview'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => jumpToStop('final_quiz')}
-                    className="rounded-xl bg-yellow text-dark px-4 py-2 text-xs font-black cursor-pointer"
+                    disabled={!podcastComplete && !completedStops.podcast}
+                    onClick={() => jumpToStop('final_quiz', true)}
+                    className={`rounded-xl px-4 py-2 text-xs font-black flex items-center gap-1.5 ${
+                      podcastComplete || completedStops.podcast
+                        ? 'bg-yellow text-dark cursor-pointer hover:bg-amber-300'
+                        : 'bg-white/10 text-slate-400 border border-white/15 cursor-not-allowed'
+                    }`}
                   >
-                    Take 10-Question Final Quiz →
+                    {!podcastComplete && !completedStops.podcast && <Lock className="w-3.5 h-3.5" />}
+                    {podcastComplete || completedStops.podcast
+                      ? 'Take 10-Question Final Quiz →'
+                      : 'Finish Interview to Unlock Quiz'}
                   </button>
                 </div>
               </div>
 
-              {/* Dual Studio Host Stage */}
+              {/* Dual Studio Host Stage — Enlarged Jaw-Split Lip-Sync Avatars */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
                   {
-                    role: 'edina' as const,
-                    name: 'Tutor Edina',
-                    subtitle: 'Master Educator · Host',
-                    img: TUTOR_EDINA_AVATAR.src,
-                    ring: 'border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.28)]',
-                  },
-                  {
                     role: 'eddy' as const,
                     name: 'Eddy',
-                    subtitle: 'Edvoura Co-Host · Curious Learner',
+                    subtitle: 'Studio Interviewer · Asks Questions',
                     img: EDDY_AVATAR_SRC,
-                    ring: 'border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.28)]',
+                    badge: 'ASKING QUESTION',
+                    ring: 'border-sky-400 bg-sky-500/10 shadow-[0_0_26px_rgba(56,189,248,0.28)]',
+                  },
+                  {
+                    role: 'edina' as const,
+                    name: 'Tutor Edina',
+                    subtitle: 'Master Educator · Deep Answers',
+                    img: TUTOR_EDINA_AVATAR.src,
+                    badge: 'EXPLAINING',
+                    ring: 'border-emerald-400 bg-emerald-500/10 shadow-[0_0_26px_rgba(16,185,129,0.28)]',
                   },
                 ].map((host) => {
                   const speakingNow = podcastPlaying && activePodcastTurn?.speaker === host.role;
                   return (
                     <div
                       key={host.role}
-                      className={`rounded-2xl border-2 p-4 bg-white/[0.04] flex items-center gap-4 transition-all ${
-                        speakingNow ? host.ring : 'border-white/10 opacity-80'
+                      className={`rounded-2xl border-2 p-4 flex items-center gap-4 transition-all ${
+                        speakingNow ? host.ring : 'border-white/10 bg-white/[0.04] opacity-75'
                       }`}
                     >
                       <AnimatedTutorAvatar
                         src={host.img}
                         alt={host.name}
+                        voiceRole={host.role}
                         isSpeaking={speakingNow}
                         wordProgress={spokenWordIdx}
-                        sizeClass="w-16 h-16"
+                        activeText={speakingNow ? activePodcastTurn?.text || '' : ''}
+                        sizeClass="w-24 h-24 sm:w-28 sm:h-28"
                         roundedClass="rounded-2xl"
                       />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-black text-white">{host.name}</p>
-                        <p className="text-[11px] font-semibold text-slate-400">{host.subtitle}</p>
-                        <div className="mt-2 flex items-center gap-1 h-4">
-                          {[8, 15, 11, 16, 9].map((h, i) => (
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-base font-black text-white">{host.name}</p>
+                          {speakingNow && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase ${
+                                host.role === 'eddy'
+                                  ? 'bg-sky-400 text-dark'
+                                  : 'bg-emerald-400 text-dark'
+                              }`}
+                            >
+                              {host.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] font-semibold text-slate-300">{host.subtitle}</p>
+                        <div className="pt-1 flex items-center gap-1 h-4">
+                          {[8, 16, 12, 17, 10].map((h, i) => (
                             <span
                               key={i}
                               style={{ height: speakingNow ? `${h}px` : '4px' }}
                               className={`w-1 rounded-full transition-all ${
-                                speakingNow ? 'bg-emerald-400 animate-pulse' : 'bg-white/20'
+                                speakingNow
+                                  ? host.role === 'eddy'
+                                    ? 'bg-sky-400 animate-pulse'
+                                    : 'bg-emerald-400 animate-pulse'
+                                  : 'bg-white/20'
                               }`}
                             />
                           ))}
-                          <span className="ml-2 text-[10px] font-black text-emerald-400">
-                            {speakingNow ? 'ON MIC' : 'LISTENING'}
+                          <span
+                            className={`ml-2 text-[10px] font-black ${
+                              speakingNow
+                                ? host.role === 'eddy'
+                                  ? 'text-sky-300'
+                                  : 'text-emerald-300'
+                                : 'text-slate-400'
+                            }`}
+                          >
+                            {speakingNow ? 'ON MIC · SPEAKING' : 'LISTENING'}
                           </span>
                         </div>
                       </div>
@@ -2541,32 +2653,112 @@ export default function EdinaVirtualClassroom({
                 })}
               </div>
 
-              {/* Interactive Dialogue Transcript */}
-              <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
-                {lesson.podcastTurns.map((turn, idx) => {
-                  const isCurr = idx === podcastTurnIdx;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => playPodcastFromTurn(idx, lesson, playbackSpeed)}
-                      className={`w-full text-left rounded-xl border px-4 py-2.5 text-xs transition-all cursor-pointer ${
-                        isCurr
-                          ? 'border-purple-400 bg-purple-600/20 text-white'
-                          : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
-                      }`}
-                    >
+              {/* LIVE STUDIO CLOSED CAPTIONS (Streams Spoken Words Automatically — Never Pre-Pastes Future Dialogue) */}
+              <div className="rounded-2xl border-2 border-purple-400/40 bg-[#090D18] p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 px-2.5 py-0.5 text-[10px] font-black uppercase text-rose-200">
+                      <span className={`w-1.5 h-1.5 rounded-full bg-rose-400 ${podcastPlaying ? 'animate-ping' : ''}`} />
+                      LIVE CC
+                    </span>
+                    {activePodcastTurn && (
                       <span
-                        className={`font-black uppercase text-[10px] mr-2 ${
-                          turn.speaker === 'edina' ? 'text-amber-400' : 'text-sky-400'
+                        className={`text-xs font-black uppercase tracking-wider ${
+                          activePodcastTurn.speaker === 'eddy' ? 'text-sky-300' : 'text-amber-300'
                         }`}
                       >
-                        {turn.name}:
+                        {activePodcastTurn.speaker === 'eddy'
+                          ? 'Eddy · Asking Question'
+                          : 'Tutor Edina · Teaching Answer'}
                       </span>
-                      <span className="leading-relaxed">{turn.text}</span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-400">
+                    Turn {Math.min(podcastTurnIdx + 1, lesson.podcastTurns.length)} / {lesson.podcastTurns.length}
+                  </span>
+                </div>
+
+                {/* Live word-by-word revealed caption */}
+                <p className="min-h-[68px] text-sm sm:text-base leading-relaxed font-medium text-white">
+                  {podcastComplete && !podcastPlaying ? (
+                    <span className="text-emerald-300 font-bold">
+                      Interview complete! Eddy and Tutor Edina covered every angle of {lesson.cleanConcept}. Click &ldquo;Take 10-Question Final Quiz →&rdquo; above to earn your mastery badge!
+                    </span>
+                  ) : (
+                    (activePodcastTurn?.text || '')
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(
+                        0,
+                        podcastPlaying
+                          ? Math.max(2, spokenWordIdx + 2)
+                          : (activePodcastTurn?.text || '').split(/\s+/).filter(Boolean).length
+                      )
+                      .map((word, wIdx, visibleArr) => {
+                        const isLatestWord = podcastPlaying && wIdx >= Math.max(0, visibleArr.length - 2);
+                        return (
+                          <span
+                            key={wIdx}
+                            className={`transition-colors duration-150 ${
+                              isLatestWord ? 'text-yellow font-black' : 'text-slate-100'
+                            }`}
+                          >
+                            {word}{' '}
+                          </span>
+                        );
+                      })
+                  )}
+                </p>
+
+                {/* Progress bar across interview turns */}
+                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-sky-400 via-purple-400 to-emerald-400 transition-all duration-300"
+                    style={{
+                      width: `${Math.round(
+                        (((podcastComplete ? lesson.podcastTurns.length : podcastTurnIdx + 1) /
+                          Math.max(1, lesson.podcastTurns.length)) *
+                          100)
+                      )}%`,
+                    }}
+                  />
+                </div>
+
+                {/* Optional recap ONLY for already-spoken turns (never shows unspoken script!) */}
+                {podcastTurnIdx > 0 && (
+                  <div className="pt-1 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setPodcastHistoryOpen((v) => !v)}
+                      className="text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      {podcastHistoryOpen
+                        ? `Hide Already-Heard Recap (${podcastTurnIdx})`
+                        : `View Already-Heard Captions (${podcastTurnIdx})`}
                     </button>
-                  );
-                })}
+                    {podcastHistoryOpen && (
+                      <div className="mt-2 max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                        {lesson.podcastTurns.slice(0, podcastTurnIdx).map((pastTurn, pIdx) => (
+                          <button
+                            key={pIdx}
+                            type="button"
+                            onClick={() => playPodcastFromTurn(pIdx, lesson, playbackSpeed)}
+                            className="w-full text-left rounded-lg border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] px-3 py-2 text-[11px] text-slate-300 cursor-pointer"
+                          >
+                            <span
+                              className={`font-black uppercase mr-1.5 ${
+                                pastTurn.speaker === 'edina' ? 'text-amber-300' : 'text-sky-300'
+                              }`}
+                            >
+                              {pastTurn.name}:
+                            </span>
+                            {pastTurn.text}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -2587,7 +2779,7 @@ export default function EdinaVirtualClassroom({
               </div>
               <button
                 type="button"
-                onClick={() => jumpToStop('final_quiz')}
+                onClick={() => jumpToStop('final_quiz', true)}
                 className="rounded-xl bg-blue-600 hover:bg-blue-700 px-6 py-3.5 text-sm font-black text-white cursor-pointer shadow-xl"
               >
                 Start 10-Question Quiz →
@@ -2687,27 +2879,47 @@ export default function EdinaVirtualClassroom({
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-[#121B2E] p-4 space-y-2 flex-1">
-            <p className="text-[10px] font-black uppercase tracking-widest text-amber-400 mb-2">
-              LESSON FLOW
-            </p>
-            {enabledStops.map((stop) => {
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-amber-400">
+                LESSON FLOW
+              </p>
+              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+                Guided Order
+              </span>
+            </div>
+            {enabledStops.map((stop, stopIdx) => {
               const isCurrent = stop.id === activeStop;
               const isDone = !!completedStops[stop.id];
+              const isLocked = stopIdx > highestUnlockedIdx;
               return (
                 <button
                   key={stop.id}
                   type="button"
-                  onClick={() => jumpToStop(stop.id)}
-                  className={`w-full text-left rounded-xl px-3 py-2 text-xs font-extrabold flex items-center justify-between transition-all cursor-pointer border ${
-                    isCurrent
-                      ? 'bg-blue-600 border-sky-400 text-white'
+                  disabled={isLocked}
+                  onClick={() => {
+                    if (!isLocked) jumpToStop(stop.id);
+                  }}
+                  title={
+                    isLocked
+                      ? 'Complete earlier steps in order to unlock this stage'
+                      : stop.title
+                  }
+                  className={`w-full text-left rounded-xl px-3 py-2 text-xs font-extrabold flex items-center justify-between transition-all border ${
+                    isLocked
+                      ? 'bg-white/[0.02] border-white/5 text-slate-500 cursor-not-allowed opacity-60'
+                      : isCurrent
+                      ? 'bg-blue-600 border-sky-400 text-white cursor-default'
                       : isDone
-                      ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
-                      : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10'
+                      ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200 cursor-pointer hover:bg-emerald-950/80'
+                      : 'bg-white/[0.06] border-white/15 text-slate-200 hover:bg-white/10 cursor-pointer'
                   }`}
                 >
                   <span className="truncate">{stop.code} · {stop.title}</span>
-                  {isDone && !isCurrent && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                  {isLocked ? (
+                    <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  ) : isDone && !isCurrent ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  ) : null}
                 </button>
               );
             })}
@@ -2768,9 +2980,8 @@ export default function EdinaVirtualClassroom({
           <button
             type="button"
             onClick={() => {
-              const next = !handRaised;
-              setHandRaised(next);
-              if (next) jumpToStop('qa');
+              setHandRaised(true);
+              setQuickAskOpen((v) => !v);
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border cursor-pointer ${
               handRaised
@@ -2862,7 +3073,7 @@ export default function EdinaVirtualClassroom({
               return updated;
             });
             void awardSp(spEarned, 100, `quiz_${mark}`);
-            if (next) jumpToStop(next);
+            if (next) jumpToStop(next, true);
           }}
           onClose={() => setQuizModalConfig(null)}
         />
@@ -2874,6 +3085,90 @@ export default function EdinaVirtualClassroom({
         pdfUrl={resolvedPdfSliceUrl}
         title={`${lesson.topic} — Weekly Study Note`}
       />
+
+      {/* INLINE QUICK-ASK DRAWER (Raise Hand without skipping Lesson Flow sequence) */}
+      {quickAskOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-3xl border-[3px] border-dark bg-white text-dark p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <AnimatedTutorAvatar
+                  src={TUTOR_EDINA_AVATAR.src}
+                  alt="Tutor Edina"
+                  voiceRole="edina"
+                  isSpeaking={isSpeaking}
+                  wordProgress={spokenWordIdx}
+                  activeText={qaHistory[qaHistory.length - 1]?.text || ''}
+                  sizeClass="w-10 h-10"
+                  roundedClass="rounded-full"
+                />
+                <div>
+                  <h3 className="text-sm font-black text-dark">Ask Tutor Edina</h3>
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    Hand raised during {activeStopSpec?.title}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickAskOpen(false);
+                  setHandRaised(false);
+                }}
+                className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+              {qaHistory.length === 0 ? (
+                <p className="text-xs font-semibold text-slate-600">
+                  Have a quick question about <strong>{lesson.cleanConcept}</strong>? Ask here and keep your spot in the lesson!
+                </p>
+              ) : (
+                qaHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl p-3 text-xs leading-relaxed whitespace-pre-line ${
+                      item.role === 'edina'
+                        ? 'bg-slate-100 text-dark font-semibold'
+                        : 'bg-[#0A1628] text-white font-bold ml-6'
+                    }`}
+                  >
+                    {item.text}
+                  </div>
+                ))
+              )}
+            </div>
+            <form onSubmit={submitFollowUp} className="flex gap-2">
+              <input
+                value={followUpInput}
+                onChange={(e) => setFollowUpInput(e.target.value)}
+                placeholder={`Ask Tutor Edina about ${lesson.cleanConcept}...`}
+                className="flex-1 rounded-xl border-2 border-dark px-3 py-2 text-xs font-bold text-dark outline-none focus:border-blue-600"
+              />
+              {qaSpeech.supported && (
+                <button
+                  type="button"
+                  onClick={qaSpeech.toggleListening}
+                  className={`rounded-xl border-2 border-dark px-3 py-2 text-xs font-black cursor-pointer ${
+                    qaSpeech.isListening ? 'bg-rose-500 text-white' : 'bg-white text-dark'
+                  }`}
+                >
+                  {qaSpeech.isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={followUpBusy || !followUpInput.trim()}
+                className="rounded-xl bg-yellow border-2 border-dark px-4 py-2 text-xs font-black text-dark disabled:opacity-50 cursor-pointer"
+              >
+                {followUpBusy ? '...' : 'Ask'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* SWITCH CONCEPT MODAL */}
       {topicModalOpen && (

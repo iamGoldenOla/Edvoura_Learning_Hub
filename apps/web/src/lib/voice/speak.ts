@@ -88,26 +88,32 @@ function splitIntoSpeechChunks(rawText: string, maxLen = 190): string[] {
 }
 
 const FEMALE_VOICE_PATTERNS = [
-  /Aria Online/i,
-  /Libby Online/i,
-  /Sonia Online/i,
-  /Jenny Online/i,
+  /Sonia Online.*Natural/i,
+  /Aria Online.*Natural/i,
+  /Libby Online.*Natural/i,
+  /Jenny Online.*Natural/i,
+  /Ava Online.*Natural/i,
+  /Emma Online.*Natural/i,
+  /Natural.*(Sonia|Aria|Libby|Jenny|Ava|Emma|Maisie|Hazel)/i,
   /Google UK English Female/i,
   /Google US English/i,
-  /Natural.*English/i,
   /Samantha/i,
   /Victoria/i,
+  /Microsoft Hazel/i,
   /Microsoft Zira/i,
 ];
 
 const MALE_VOICE_PATTERNS = [
-  /Ryan Online/i,
-  /Guy Online/i,
-  /Christopher Online/i,
+  /Ryan Online.*Natural/i,
+  /Andrew Online.*Natural/i,
+  /Brian Online.*Natural/i,
+  /Christopher Online.*Natural/i,
+  /Guy Online.*Natural/i,
+  /Natural.*(Ryan|Andrew|Brian|Christopher|Guy|Steffan|Thomas)/i,
   /Google UK English Male/i,
   /Daniel/i,
-  /Microsoft David/i,
   /Microsoft George/i,
+  /Microsoft David/i,
   /Alex/i,
 ];
 
@@ -124,9 +130,25 @@ function pickVoiceForSpeaker(
     if (match) return match;
   }
   if (speaker === 'eddy') {
-    return english.find((v) => /\bmale\b/i.test(v.name)) || english[english.length - 1] || english[0];
+    const edinaMatch = pickVoiceForSpeakerByExclude(english, 'edina');
+    return (
+      english.find((v) => /\b(male|ryan|guy|daniel|david|george|andrew|brian|christopher)\b/i.test(v.name) && v.name !== edinaMatch?.name) ||
+      english.find((v) => v.name !== edinaMatch?.name) ||
+      english[0]
+    );
   }
-  return english.find((v) => /female/i.test(v.name)) || english[0];
+  return english.find((v) => /female|zira|hazel|sonia|aria|jenny|libby|samantha/i.test(v.name)) || english[0];
+}
+
+function pickVoiceForSpeakerByExclude(
+  english: SpeechSynthesisVoice[],
+  speaker: 'edina'
+): SpeechSynthesisVoice | null {
+  for (const pattern of FEMALE_VOICE_PATTERNS) {
+    const match = english.find((v) => pattern.test(v.name));
+    if (match) return match;
+  }
+  return english[0] || null;
 }
 
 function speakChunksWithBrowserSpeech(
@@ -166,8 +188,9 @@ function speakChunksWithBrowserSpeech(
     const utterance = new SpeechSynthesisUtterance(chunkText);
     utterance.lang = voice?.lang || 'en-GB';
     if (voice) utterance.voice = voice;
-    utterance.rate = Math.min(1.55, Math.max(0.84, rate));
-    utterance.pitch = voiceRole === 'eddy' ? 0.94 : 1.03;
+    const baseRate = Math.min(1.55, Math.max(0.84, rate));
+    utterance.rate = voiceRole === 'eddy' ? Math.min(1.55, baseRate * 1.03) : baseRate * 0.98;
+    utterance.pitch = voiceRole === 'eddy' ? 0.94 : 1.05;
 
     let sawBoundary = false;
     let currentChunkWord = 0;

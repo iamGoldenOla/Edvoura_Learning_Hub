@@ -1378,115 +1378,203 @@ export function enrichLessonWithStudioModules(
     ],
   };
 
+  const isEcosystem = /\b(ecosystem|habitat|food\s*chain|biome|producer|decomposer)\b/i.test(
+    base.topic
+  );
+  const isSubtraction = /\b(subtract|subtraction|minus|take\s*away|borrow|regroup)\b/i.test(
+    base.topic
+  );
+
   const defaultPodcast: PodcastTurn[] =
     base.podcastTurns && base.podcastTurns.length >= 6
       ? base.podcastTurns
       : isNoun
       ? [
           {
-            speaker: 'edina',
-            name: 'Tutor Edina',
-            text: `Welcome back into the Edvoura Audio Studio! Eddy, we just covered Nouns on the whiteboard—and I can tell from your grin you have a tricky challenge waiting for me!`,
-          },
-          {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Haha, you caught me, Tutor Edina! Okay, hear me out: you said verbs are action words and nouns are naming words. Then what happens in the sentence "Swimming builds strong lungs"? Isn't swimming an action, so how is it a noun here?`,
+            text: `Welcome back to the Edvoura Interview Desk! I'm Eddy, and today I'm interviewing Tutor Edina about Nouns. Tutor Edina, let's start from the ground up — if I'm explaining Nouns to a classmate from scratch, how should I picture them in everyday life?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Ooh, what a brilliant, brain-tasking question, Eddy! In "Swimming builds strong lungs," we are not watching someone splash right now—we are NAMING the whole activity itself! When an -ing word acts as the name of an activity, grammarians call it a gerund, and it behaves completely like a noun!`,
+            text: `Great opening question, Eddy! Every time you look around a room, walk down a street, or reflect on your feelings, your brain relies on naming words. A noun gives an identity to any person like a doctor, any place like Tokyo, any animal like an eagle, any physical thing like a notebook, or even an invisible idea like courage. Without nouns, sentences wouldn't know who or what the action belongs to!`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Wait—mind blown! Let me try another trap then: in "school bus," "school" is a place, so it's a noun, right? Why is it sitting in front of "bus" like an adjective?`,
+            text: `That really clicks! Okay, here is a tricky question students debate all the time: you taught us that verbs show action and nouns name things. So in the sentence "Swimming builds strong lungs," isn't swimming an action — how can it be a noun?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Love that! Words change jobs depending on what they are doing inside a sentence! When "school" stands before "bus," it describes WHICH kind of bus—so it acts as a noun modifier, while "bus" carries the main naming job. Always test a word by its job in that exact sentence!`,
+            text: `Ooh, what a sharp, thoughtful challenge, Eddy! Listen closely to the job the word is doing in that sentence. We aren't watching someone splash in a pool right now — we are naming the entire activity itself! When an -ing word acts as the subject or object naming an activity, grammarians call it a gerund, and it behaves completely like a noun. Always check what job a word performs inside that exact sentence!`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Aha! One last rapid-fire puzzle: what about "silence" or "music"—you can hear music, or not hear silence, yet can you touch them? Are they concrete or abstract?`,
+            text: `Aha! What about "school bus" or "silence"? If "school" is a place, why does it sit in front of "bus" like a describing word, and can something invisible like "music" or "honesty" really be tested the same way?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Listen closely: any noun you perceive with your five senses—like sound waves of music—counts as concrete, whereas ideas like honesty or wisdom you only grasp in your mind are abstract nouns!`,
+            text: `Look how neatly both rules work together, Eddy. First, when "school" stands right before "bus," it narrows down which kind of bus we mean, so it acts as a noun modifier while "bus" stays the main noun. Second, use your five senses test: if you can hear, touch, taste, see, or smell it — like sound waves of music — it is a concrete noun; if it only exists in thoughts and values — like honesty or justice — it is an abstract noun!`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `That connects EVERYTHING cleanly! Listeners, get ready—our 10-question mastery challenge is right ahead!`,
+            text: `Masterclass as always, Tutor Edina! Listeners, keep that five-senses test and word-job check locked in — let's take on our 10-question mastery quiz next!`,
+          },
+        ]
+      : isEcosystem
+      ? [
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Welcome to the Edvoura Science Interview Desk! I'm Eddy, sitting down with Tutor Edina to explore Ecosystems and Habitats. Tutor Edina, first question: if I look at a small puddle in a city park with grass, soil, and sunlight, does that count as an ecosystem, or does an ecosystem have to be as massive as the Amazon Rainforest?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Wonderful question, Eddy! Scale does not define an ecosystem — interaction does! An ecosystem is simply any community where living organisms (biotic factors like plants, microbes, insects, and birds) interact continuously with non-living elements (abiotic factors like sunlight, water, soil, temperature, and air). So yes, a pond, a backyard garden, a desert oasis, and an entire coral reef are all complete ecosystems because energy and nutrients cycle through them every second!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Whoa, that flips how I pictured it! Now let me push deeper on habitats and food chains: students often mix up "habitat" and "ecosystem," and also wonder what would actually happen if decomposers suddenly vanished from a forest. Break that down for us!`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Think of a habitat as a living thing's specific home address — for instance, a polar bear's snowy coast or a frog's lily pond — whereas the ecosystem is the whole neighbourhood connecting every living creature with water, weather, and energy. Now, if decomposers like fungi, earthworms, and soil bacteria disappeared, dead leaves and waste would pile up forever and essential minerals would stay locked away! Producers could not grow healthy soil food, and the entire food chain would collapse from the ground up.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `So decomposers are literally nature's recyclers! Before we wrap up, what is the golden rule students should remember when tracing energy from the Sun through an ecosystem test question?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Follow the arrow carefully, Eddy! In every food chain, arrows point in the direction energy flows: starting from sunlight into green producers through photosynthesis, then to herbivores (primary consumers), then to carnivores or omnivores, and finally back through decomposers to enrich the soil. Always check both the living connections and non-living supports like water and light!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Crystal clear! Thank you, Tutor Edina — and learners, let's put our ecosystem detective skills to the test in the 10-question mastery quiz!`,
+          },
+        ]
+      : isSubtraction
+      ? [
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Welcome to the Edvoura Math Interview Studio! I'm Eddy, and I have Tutor Edina in the hot seat today talking Subtraction. Tutor Edina, why do students sometimes make mistakes on vertical subtraction even when they already know basic counting?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `I love that you asked that right away, Eddy! Most subtraction slips happen not from bad counting, but from losing track of place value — Ones, Tens, and Hundreds! Imagine buying groceries for 27 dollars with a 54-dollar budget: you cannot take 7 single coins away from 4 single coins without trading one 10-note into ten 1-coins first. Subtraction is never guessing — it is fair trading across place-value columns!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Ah — trading a ten for ten ones makes regrouping so visual! What about the classic trap when there is a zero in the top number, like subtracting 16 from 40? How should learners handle that cleanly?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Zero simply tells us that column currently holds nothing to give, Eddy! So in 40 minus 16, look at the Ones column: 0 cannot take away 6. Knock calmly next door on the 4 Tens — borrow 1 Ten so the Tens column drops from 4 to 3, and carry that bundle of 10 into the Ones column so 0 becomes 10! Now 10 minus 6 equals 4, and 3 Tens minus 1 Ten equals 2 Tens — giving 24 cleanly!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `And once a student finishes calculating 24, how can they check with 100% certainty in two seconds that their answer is right before submitting?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Use the Reverse-Addition Check! Because addition and subtraction are opposite partners, adding your answer back to the number you subtracted should rebuild your starting total: 24 plus 16 equals 40! If it matches, your answer is rock solid.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Reverse-Addition Check — zero guesswork! Ready learners? Let's crush the 10-question mastery quiz next!`,
           },
         ]
       : isFraction
       ? [
           {
-            speaker: 'edina',
-            name: 'Tutor Edina',
-            text: `Studio mics are live! Eddy and I are diving deeper into Fractions—and Eddy has a brain-teaser ready.`,
-          },
-          {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Okay Tutor Edina, puzzle time! If Chidinma eats half a tiny cupcake and Tobi eats half of a giant birthday cake, both ate one half. So why aren't their portions equal?`,
+            text: `Welcome to the Edvoura Studio Interview! I'm Eddy, and today I'm grilling Tutor Edina on Fractions. Tutor Edina, here's puzzle number one: if Mia eats half a tiny cookie and Liam eats half of a giant birthday cake, both ate one half — so why aren't their portions equal?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Brilliant question, Eddy! A fraction only equals another fraction in size when BOTH come from the EXACT SAME whole! Half of a giant cake is much bigger than half of a biscuit, even though the ratio "1 out of 2 equal parts" is identical.`,
+            text: `Brilliant opening puzzle, Eddy! A fraction describes a ratio — "1 out of 2 equal shares" — NOT a fixed physical measurement by itself! For two fractions to match in actual size, both must be cut from the EXACT SAME whole. Half of a giant cake holds far more crumbs than half of a small cookie, even though both represent 1/2 of their own whole!`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Aha! And why do textbooks insist we NEVER add the bottom numbers directly—like why isn't 1/2 plus 1/4 equal to 2/6?`,
+            text: `That makes total sense! Next question: why do teachers insist we NEVER add the bottom numbers straight across — like why isn't 1/2 plus 1/4 equal to 2/6?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Think about money or slices, Eddy: if someone added halves and quarters straight across to get 2/6, two-sixths is actually SMALLER than the half you started with! Matching bottom numbers ensures all slices are the exact same size before counting them.`,
+            text: `Think about sharing a pizza, Eddy! Look at 2/6 — if you simplify 2/6, it is only 1/3, which is actually SMALLER than the 1/2 you started with! The bottom number, the denominator, tells you the SIZE of each slice, while the top number, the numerator, counts HOW MANY slices you hold. You must convert both fractions into matching-size slices (2/4 plus 1/4) before adding numerators to get 3/4!`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `That makes total sense! You can't shrink your food by adding more food—matching slice sizes keeps arithmetic honest!`,
+            text: `You can't shrink food by adding more food — matching slice sizes keeps arithmetic honest! What is your golden rule for comparing two tricky fractions fast in an exam?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `First check the benchmark 1/2! Compare whether each fraction sits above or below half of its denominator. And when two fractions are close, find a common denominator (or cross-multiply upward) so you compare equal-sized parts accurately every time.`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Crystal clear as always, Tutor Edina! Listeners, let's head straight into our 10-question mastery quiz and test our fraction radar!`,
           },
         ]
       : [
           {
-            speaker: 'edina',
-            name: 'Tutor Edina',
-            text: `Welcome into the Edvoura Studio with Eddy! Let us push beyond the textbook definitions of ${base.topic} and test our thinking on tricky real-world questions.`,
-          },
-          {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Yes! So Tutor Edina, here is the brain-tasking question students miss most on ${base.cleanConcept}: ${base.slides[0]?.corePoint || ''}—Wait, what happens when a real-life test flips that around or hides it inside an unfamiliar example?`,
+            text: `Welcome back to the Edvoura Interview Desk! I'm Eddy, and today I'm interviewing Master Educator Tutor Edina on ${base.cleanConcept}. Tutor Edina, let's open with the big picture — why does ${base.cleanConcept} matter outside the classroom, and what mental image helps a student grasp it immediately?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Great challenge, Eddy! Whenever a question disguises ${base.cleanConcept}, pause and ask two detective questions: What is the underlying rule at work, and how can I test it on a tiny everyday picture like this: ${base.slides[0]?.workedExample || base.practicalLab.sampleAnswer}`,
+            text: `Great place to begin, Eddy! Whenever we study ${base.cleanConcept}, I always want learners to picture how it works in real life before memorizing textbook terms. At its heart: ${base.slides[0]?.corePoint || base.shortRead.passage[0]}. Take a moment to picture this concrete example right beside you: ${base.slides[0]?.workedExample || base.practicalLab.sampleAnswer}. That everyday link is what turns abstract facts into lasting understanding.`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Ooh, that detective test is huge! Let me ask one tougher follow-up: why do some learners mix up ${base.cleanConcept} with neighbouring topics?`,
+            text: `That everyday picture helps immediately! Now let me ask a tougher interview question: what is the #1 mistake or hidden trap students bump into when exams twist ${base.cleanConcept} inside an unfamiliar problem?`,
           },
           {
             speaker: 'edina',
             name: 'Tutor Edina',
-            text: `Usually because they memorize labels without checking cause and effect! Look at this habit: ${base.roundUp.takeaways[0] || ''}. And check one concrete boundary example every time: ${base.slides[1]?.workedExample || base.roundUp.takeaways[1] || ''}`,
+            text: `Such an insightful question, Eddy! Most slips happen when students rush straight to guessing a surface word instead of testing the core rule step by step. Notice the key working principle: ${base.slides[1]?.corePoint || base.roundUp.takeaways[0]}. Whenever an exam problem disguises ${base.cleanConcept}, pause and trace that mechanism on one small worked case: ${base.slides[1]?.workedExample || base.slides[0]?.workedExample || base.practicalLab.sampleAnswer}`,
           },
           {
             speaker: 'eddy',
             name: 'Eddy',
-            text: `Now THAT feels like a real conversation! Ready to crush all 10 mastery questions next!`,
+            text: `Ooh, slowing down to test the core rule first saves so many marks! Before we wrap up, what final checklist should learners run through in their head before answering questions on ${base.cleanConcept}?`,
+          },
+          {
+            speaker: 'edina',
+            name: 'Tutor Edina',
+            text: `Use this clean three-step teacher check, Eddy: (1) State the core meaning in plain words, (2) verify the key rule against cause and effect (${base.roundUp.takeaways[0] || ''}), and (3) check your answer against a real-world boundary case (${base.roundUp.takeaways[1] || ''}). Do those three things and you are completely ready!`,
+          },
+          {
+            speaker: 'eddy',
+            name: 'Eddy',
+            text: `Three crystal-clear checks from Tutor Edina! Listeners, the interview studio has done its job — let's prove our mastery on the 10-question quiz next!`,
           },
         ];
 
