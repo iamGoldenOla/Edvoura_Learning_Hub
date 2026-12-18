@@ -125,6 +125,7 @@ const LOCKED_NAV_BY_BAND: Record<LearnerBand, NavSection[]> = {
         { href: '/dash/student/virtual-class', icon: Sparkles, label: 'Edina Virtual Class' },
         { href: '/dash/student/live', icon: Video, label: 'Live Class' },
         { href: '/dash/student/homework', icon: ClipboardList, label: 'Homework' },
+        { href: '/dash/student/docs', icon: ScrollText, label: 'Docs (NEW)' },
         { href: '/dash/student/correction-pod', icon: Users, label: 'Correction Pod' },
         { href: '/dash/student/read', icon: BookOpen, label: 'Read & Spelling' },
         { href: '/dash/student/flashcards', icon: Layers, label: 'Flashcards' },
@@ -230,7 +231,7 @@ class SidebarErrorBoundary extends React.Component<
     this.state = { hasError: false };
   }
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(error: any) {
+  componentDidCatch(error: unknown) {
     console.error('StudentSidebarNav caught error:', error);
   }
   render() {
