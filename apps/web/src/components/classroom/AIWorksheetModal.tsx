@@ -6,6 +6,7 @@ import {
   X,
   FileText,
   Printer,
+  Download,
   Presentation,
   CheckCircle2,
   Loader2,
@@ -15,6 +16,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateCurriculumWorksheet, GeneratedWorksheet } from '@/lib/curriculum/worksheetGenerator';
+import {
+  exportWorksheetToBrandedPdf,
+  triggerPdfDownload,
+} from '@/lib/curriculum/worksheetPdfExporter';
 
 interface AIWorksheetModalProps {
   isOpen: boolean;
@@ -802,6 +807,26 @@ export function AIWorksheetModal({
                         <span>Present Live</span>
                       </Button>
                     )}
+
+                    {/* Direct Branded A4 PDF Download */}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        if (!generatedWorksheet) return;
+                        void exportWorksheetToBrandedPdf(generatedWorksheet, {
+                          includeAnswerKey: true,
+                          studentName: pupilName,
+                        }).then((bytes) =>
+                          triggerPdfDownload(bytes, `edvoura-${generatedWorksheet.title}`)
+                        );
+                      }}
+                      className="h-8 px-2.5 border-2 border-dark text-dark text-xs font-black uppercase shadow-[1.5px_1.5px_0px_#060E1C] active:scale-95"
+                      title="Download Direct Branded A4 PDF"
+                    >
+                      <Download className="w-3.5 h-3.5 mr-1" />
+                      <span>Download PDF</span>
+                    </Button>
 
                     {/* Pure Printable Document Trigger */}
                     <Button

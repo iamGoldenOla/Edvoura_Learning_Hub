@@ -18,6 +18,7 @@ import {
   Crown,
   Info,
   DollarSign,
+  FileText,
   Flame,
   Gamepad2,
   Gift,
@@ -105,8 +106,9 @@ export default function DashboardClientShell({
   hasAccess?: boolean;
   children: React.ReactNode;
 }) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mobileMenuOpenedPath, setMobileMenuOpenedPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const isMobileMenuOpen = mobileMenuOpenedPath === pathname;
   const router = useRouter();
   const isSuperAdmin = role === 'super_admin';
   
@@ -169,6 +171,7 @@ export default function DashboardClientShell({
         { label: 'Classes', href: '/dash/student/classes' },
         { label: 'Subjects', href: '/dash/student/subjects' },
         { label: 'Assignments & Homework', href: '/dash/student/assignments' },
+        { label: 'Interactive Worksheets Studio', href: '/dash/student/worksheets' },
         { label: 'Edvoura Docs (Word Studio)', href: '/dash/student/docs' },
         { label: '3D Assignment Correction Pod', href: '/dash/student/correction-pod' },
         { label: 'AI Study Hub & Quiz', href: '/dash/student/quiz' },
@@ -189,6 +192,7 @@ export default function DashboardClientShell({
         { label: 'Student Roster', href: '/dash/tutor/roster' },
         { label: 'Attendance Register', href: '/dash/tutor/attendance' },
         { label: 'Lesson Notes & Plans', href: '/dash/tutor/lesson-notes' },
+        { label: 'Worksheets Studio (Twinkl-Style)', href: '/dash/tutor/worksheets' },
         { label: 'Assignments & Builder', href: '/dash/tutor/builder' },
         { label: 'Grading Queue', href: '/dash/tutor/grading' },
         { label: '3D Correction Pod', href: '/dash/tutor/correction-pod' },
@@ -246,7 +250,9 @@ export default function DashboardClientShell({
           .order('created_at', { ascending: false })
           .limit(12);
         if (active && data) {
-          setNotifications(data as any);
+          setNotifications(
+            data as Array<{ id: string; title: string; body: string | null; status: string; created_at: string }>
+          );
         }
       } catch (_) {}
     };
@@ -323,15 +329,6 @@ export default function DashboardClientShell({
     return () => { cancelled = true; };
   }, [viewerAvatarPath, viewerName]);
 
-  // Close mobile menu on navigation
-  const prevPathnameRef = useRef(pathname);
-  useEffect(() => {
-    if (prevPathnameRef.current !== pathname) {
-      prevPathnameRef.current = pathname;
-      setIsMobileMenuOpen(false);
-    }
-  }, [pathname]);
-
   return (
     <BandProvider initialBand={initialBand} canSwitchBand={role !== 'student'}>
       <DashboardToastViewport />
@@ -341,7 +338,7 @@ export default function DashboardClientShell({
         {isMobileMenuOpen && (
           <div 
             className="fixed inset-0 z-40 bg-dark/60 backdrop-blur-sm lg:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
+            onClick={() => setMobileMenuOpenedPath(null)}
           />
         )}
 
@@ -447,7 +444,7 @@ export default function DashboardClientShell({
                 {/* Mobile Menu Toggle */}
                 <button
                   type="button"
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                  onClick={() => setMobileMenuOpenedPath(isMobileMenuOpen ? null : pathname)}
                   aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                   className="rounded-xl border-[3px] border-dark bg-white p-2 text-dark shadow-[2px_2px_0px_#060E1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none lg:hidden shrink-0"
                 >
@@ -667,6 +664,7 @@ function TutorSidebarNav() {
     { href: '/dash/tutor/roster', label: 'Students', icon: Users },
     { href: '/dash/tutor/attendance', label: 'Attendance Register', icon: CheckSquare },
     { href: '/dash/tutor/lesson-notes', label: 'Lesson Notes & Plans', icon: ScrollText },
+    { href: '/dash/tutor/worksheets', label: 'Worksheets Studio', icon: FileText },
     { href: '/dash/tutor/builder?tool=assignment', label: 'Assignments', icon: NotebookPen },
     { href: '/dash/tutor/builder?tool=quiz', label: 'Quizzes & Challenges', icon: Star },
     { href: '/dash/tutor/grading', label: 'Grading Queue', icon: ClipboardCheck },
