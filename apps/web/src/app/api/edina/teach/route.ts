@@ -205,7 +205,7 @@ async function buildStructuredVirtualLesson(params: {
     gradeLevel: params.gradeLevel,
   });
   const domainInfo = detectTopicDomain(params.question, params.subject);
-  const extractedMatch = findCurriculumWeekLesson({
+  const extractedMatch = await findCurriculumWeekLesson({
     gradeCode: normalizeGradeCode(params.gradeLevel),
     noteId: params.noteId,
     subjectName: params.subject,

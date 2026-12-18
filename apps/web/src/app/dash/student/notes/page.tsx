@@ -176,7 +176,7 @@ export default async function NotesPage() {
     createdAt: note.created_at,
   }));
 
-  const curriculumPack = loadGradeCurriculumPack(studentGradeCode);
+  const curriculumPack = await loadGradeCurriculumPack(studentGradeCode);
   const curriculumUnlocks = await loadCurriculumUnlockMap(studentGradeCode);
 
   return (

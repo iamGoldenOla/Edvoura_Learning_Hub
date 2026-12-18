@@ -1,6 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-
 export type CurriculumWeekLesson = {
   term: number;
   week: number;
@@ -50,40 +47,66 @@ export function normalizeGradeCode(raw: string | null | undefined): string {
   return `grade_${clamped}`;
 }
 
-export function loadGradeCurriculumPack(gradeCodeInput: string | null | undefined): GradeCurriculumPack | null {
+async function importGradePackModule(gradeCode: string): Promise<GradeCurriculumPack | null> {
+  switch (gradeCode) {
+    case 'grade_1':
+      return (await import('@/data/curriculum/grade_1.json')).default as GradeCurriculumPack;
+    case 'grade_2':
+      return (await import('@/data/curriculum/grade_2.json')).default as GradeCurriculumPack;
+    case 'grade_3':
+      return (await import('@/data/curriculum/grade_3.json')).default as GradeCurriculumPack;
+    case 'grade_4':
+      return (await import('@/data/curriculum/grade_4.json')).default as GradeCurriculumPack;
+    case 'grade_5':
+      return (await import('@/data/curriculum/grade_5.json')).default as GradeCurriculumPack;
+    case 'grade_6':
+      return (await import('@/data/curriculum/grade_6.json')).default as GradeCurriculumPack;
+    case 'grade_7':
+      return (await import('@/data/curriculum/grade_7.json')).default as GradeCurriculumPack;
+    case 'grade_8':
+      return (await import('@/data/curriculum/grade_8.json')).default as GradeCurriculumPack;
+    case 'grade_9':
+      return (await import('@/data/curriculum/grade_9.json')).default as GradeCurriculumPack;
+    case 'grade_10':
+      return (await import('@/data/curriculum/grade_10.json')).default as GradeCurriculumPack;
+    case 'grade_11':
+      return (await import('@/data/curriculum/grade_11.json')).default as GradeCurriculumPack;
+    case 'grade_12':
+      return (await import('@/data/curriculum/grade_12.json')).default as GradeCurriculumPack;
+    default:
+      return null;
+  }
+}
+
+export async function loadGradeCurriculumPack(
+  gradeCodeInput: string | null | undefined
+): Promise<GradeCurriculumPack | null> {
   const gradeCode = normalizeGradeCode(gradeCodeInput);
   if (cachedByGrade.has(gradeCode)) {
     return cachedByGrade.get(gradeCode) || null;
   }
 
-  const candidatePaths = [
-    path.join(process.cwd(), 'src', 'data', 'curriculum', `${gradeCode}.json`),
-    path.join(process.cwd(), 'apps', 'web', 'src', 'data', 'curriculum', `${gradeCode}.json`),
-  ];
-
-  for (const filePath of candidatePaths) {
-    if (existsSync(filePath)) {
-      try {
-        const parsed = JSON.parse(readFileSync(filePath, 'utf-8')) as GradeCurriculumPack;
-        cachedByGrade.set(gradeCode, parsed);
-        return parsed;
-      } catch {
-        return null;
-      }
+  try {
+    const parsed = await importGradePackModule(gradeCode);
+    if (parsed) {
+      cachedByGrade.set(gradeCode, parsed);
+      return parsed;
     }
+    return null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
-export function findCurriculumWeekLesson(params: {
+export async function findCurriculumWeekLesson(params: {
   gradeCode: string;
   noteId?: string | null;
   subjectName?: string | null;
   termNumber?: number;
   weekNumber?: number;
   topicQuery?: string | null;
-}): { subject: CurriculumSubjectPack; lesson: CurriculumWeekLesson } | null {
-  const pack = loadGradeCurriculumPack(params.gradeCode);
+}): Promise<{ subject: CurriculumSubjectPack; lesson: CurriculumWeekLesson } | null> {
+  const pack = await loadGradeCurriculumPack(params.gradeCode);
   if (!pack || !Array.isArray(pack.subjects) || pack.subjects.length === 0) return null;
 
   const targetNoteId = (params.noteId || '').trim().toLowerCase();
@@ -129,8 +152,10 @@ export function findCurriculumWeekLesson(params: {
   }
 
   if (matchedSubject) {
-    const fallbackWeek = matchedSubject.terms[0]?.weeks[0];
-    if (fallbackWeek) return { subject: matchedSubject, lesson: fallbackWeek };
+    const fallback = matchedSubject.terms[0]?.weeks[0];
+    if (fallback) {
+      return { subject: matchedSubject, lesson: fallback };
+    }
   }
 
   return null;

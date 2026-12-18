@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
   const fullMode = req.nextUrl.searchParams.get('full') === '1';
 
   const unlockMap = await loadCurriculumUnlockMap(gradeCodeParam);
-  const gradePack = loadGradeCurriculumPack(gradeCodeParam);
+  const gradePack = await loadGradeCurriculumPack(gradeCodeParam);
 
   if (fullMode && gradePack) {
     return NextResponse.json({
