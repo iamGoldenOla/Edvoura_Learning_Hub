@@ -32,7 +32,13 @@ import {
 
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const BREWKEG_BASE_URL = 'https://brewkeg.dev/v1';
-const DEFAULT_BREWKEG_MODEL = process.env.BREWKEG_MODEL ?? 'brewkeg-pro';
+const RAW_BREWKEG_MODEL_ENV = (process.env.BREWKEG_MODEL || '').trim();
+const LOOKS_LIKE_BREWKEG_MODEL_ID =
+  /^(brewkeg-|gpt-|claude-|llama|gemini|mistral|uncensored-)/i.test(RAW_BREWKEG_MODEL_ENV);
+const DEFAULT_BREWKEG_MODEL =
+  RAW_BREWKEG_MODEL_ENV && LOOKS_LIKE_BREWKEG_MODEL_ID
+    ? RAW_BREWKEG_MODEL_ENV
+    : 'brewkeg-pro';
 const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? 'meta-llama/llama-3.1-70b-instruct';
 const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-flash-lite-latest';
 const MAX_RETRIES = 3;
@@ -138,24 +144,38 @@ const BREWKEG_ENV_NAMES = [
   'NEXT_PUBLIC_BREWKEG_API_KEY',
 ] as const;
 
-function getBrewkegKey() {
+function getBrewkegKeyInfo(): { key: string | null; detectedEnvNames: string[] } {
+  const detected: string[] = BREWKEG_ENV_NAMES.filter((name) =>
+    Boolean((process.env[name] || '').trim())
+  );
   for (const name of BREWKEG_ENV_NAMES) {
     const val = (process.env[name] || '').trim();
-    if (val) return val;
+    if (val) return { key: val, detectedEnvNames: detected };
   }
-  return null;
+  // Recover gracefully if the user stored their Brewkeg API key under BREWKEG_MODEL in Vercel
+  if (RAW_BREWKEG_MODEL_ENV && !LOOKS_LIKE_BREWKEG_MODEL_ID) {
+    return {
+      key: RAW_BREWKEG_MODEL_ENV,
+      detectedEnvNames: [...detected, 'BREWKEG_MODEL (used as key fallback)'],
+    };
+  }
+  return { key: null, detectedEnvNames: detected };
+}
+
+function getBrewkegKey() {
+  return getBrewkegKeyInfo().key;
 }
 
 export async function probeBrewkegGateway() {
-  const detectedEnvNames = BREWKEG_ENV_NAMES.filter((name) => Boolean((process.env[name] || '').trim()));
-  const apiKey = getBrewkegKey();
+  const { key: apiKey, detectedEnvNames } = getBrewkegKeyInfo();
   if (!apiKey) {
     return {
       configured: false,
       ok: false,
       provider: null,
       detectedEnvNames,
-      message: 'BREWKEG_API_KEY missing in this deployment environment (ensure it is checked for Production in Vercel and redeployed).',
+      message:
+        'BREWKEG_API_KEY missing in this deployment environment (rename BREWKEG_MODEL -> BREWKEG_API_KEY for Production in Vercel and redeploy).',
     };
   }
   try {
@@ -185,7 +205,16 @@ async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?
   }
 
   const candidateModels = [
-    ...new Set([DEFAULT_BREWKEG_MODEL, 'brewkeg-pro', 'brewkeg-ultra', 'brewkeg-nano', 'brewkeg-free']),
+    ...new Set([
+      DEFAULT_BREWKEG_MODEL,
+      'brewkeg-pro',
+      'brewkeg-nano',
+      'brewkeg-free',
+      'brewkeg-ultra',
+      'gpt-6.1-sol',
+      'gpt-6.2-sol',
+      'gpt-6-luna',
+    ]),
   ];
   const failures: string[] = [];
 
@@ -200,7 +229,7 @@ async function tryBrewkegText(prompt: string, temperature: number, systemPrompt?
         system: systemPrompt || SYSTEM_IDENTITY,
         prompt,
         temperature,
-        abortSignal: AbortSignal.timeout(16000),
+        abortSignal: AbortSignal.timeout(10000),
       });
       if (text?.trim()) {
         return { text: text.trim(), provider: `brewkeg:${modelName}` };
