@@ -186,7 +186,7 @@ export default function HumanSchoolHome() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/campus"
-                className="inline-flex items-center gap-2 px-6 py-4 rounded-2xl bg-[#F5C518] text-[#0A1628] border-2 border-[#0A1628] shadow-[5px_5px_0px_#0A1628] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_#0A1628] transition-all font-heading font-black text-xs sm:text-sm uppercase tracking-wider"
+                className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider"
               >
                 <Building2 className="w-4 h-4" />
                 Explore 3D School Campus
@@ -195,7 +195,7 @@ export default function HumanSchoolHome() {
 
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="inline-flex items-center gap-2 px-6 py-4 rounded-2xl bg-[#0A1628] text-white border-2 border-[#0A1628] shadow-[5px_5px_0px_#F5C518] hover:bg-[#132645] transition-all font-heading font-extrabold text-xs sm:text-sm uppercase tracking-wider"
+                className="glass-pill-btn-navy inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-extrabold text-xs sm:text-sm leading-none uppercase tracking-wider"
               >
                 {dashboardHref ? 'Open My Dashboard' : 'Enroll / Sign Up Free'}
                 <ArrowRight className="w-4 h-4" />
@@ -468,7 +468,7 @@ export default function HumanSchoolHome() {
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/campus"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs sm:text-sm uppercase tracking-wider hover:brightness-105 transition-all"
+                className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider"
               >
                 <Building2 className="w-4 h-4" />
                 Launch Pure 3D Campus
@@ -476,7 +476,7 @@ export default function HumanSchoolHome() {
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 border border-white/25 text-white font-heading font-bold text-xs sm:text-sm hover:bg-white/18 transition-all"
+                className="glass-pill-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-bold text-xs sm:text-sm leading-none"
               >
                 Choose Your Track
               </Link>
@@ -577,16 +577,16 @@ export default function HumanSchoolHome() {
                 </h2>
               </div>
 
-              <div className="inline-flex rounded-xl border-2 border-[#0A1628] bg-white p-1 gap-1">
+              <div className="inline-flex rounded-full border border-[#0A1628]/20 bg-white/70 backdrop-blur-md p-1 gap-1 shadow-sm">
                 {(['all', 'elementary', 'junior', 'senior'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setActiveWingFilter(tab)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-heading font-bold capitalize cursor-pointer transition-colors ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs leading-none font-heading font-bold capitalize cursor-pointer transition-all ${
                       activeWingFilter === tab
-                        ? 'bg-[#0A1628] text-white'
-                        : 'text-[#0A1628]/75 hover:bg-[#FAF7F0]'
+                        ? 'glass-pill-btn-navy'
+                        : 'text-[#0A1628]/75 hover:bg-white/80'
                     }`}
                   >
                     {tab === 'all' ? 'All 12' : tab}
@@ -713,7 +713,7 @@ export default function HumanSchoolHome() {
             </div>
             <Link
               href="/blog"
-              className="bg-white border-[3px] border-[#0A1628] text-[#0A1628] font-heading font-black px-6 py-3.5 rounded-2xl shadow-[5px_5px_0px_#0A1628] hover:translate-x-0.5 hover:translate-y-0.5 transition-all inline-flex items-center gap-2 self-start md:self-auto text-sm"
+              className="glass-pill-btn-light font-heading font-black px-5 py-2.5 rounded-full inline-flex items-center gap-2 self-start md:self-auto text-sm leading-none"
             >
               Visit Blog <ArrowRight className="w-4 h-4" />
             </Link>
@@ -824,14 +824,14 @@ export default function HumanSchoolHome() {
             <div className="flex flex-wrap justify-center gap-3">
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="inline-flex items-center gap-2 bg-[#F5C518] text-[#0A1628] font-heading font-black px-8 py-4 rounded-2xl border-[3px] border-[#0A1628] shadow-[5px_5px_0px_#0A1628] hover:translate-x-0.5 hover:translate-y-0.5 transition-all text-base uppercase tracking-wider"
+                className="glass-pill-btn-gold inline-flex items-center gap-2 font-heading font-black px-7 py-2.5 rounded-full text-sm sm:text-base leading-none uppercase tracking-wider"
               >
                 {dashboardHref ? 'Open Dashboard' : 'Join Edvoura Now'}
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <Link
                 href="/campus"
-                className="inline-flex items-center gap-2 bg-white text-[#0A1628] font-heading font-black px-7 py-4 rounded-2xl border-[3px] border-[#0A1628] shadow-[5px_5px_0px_#0A1628] hover:bg-[#FAF7F0] transition-all text-base uppercase tracking-wider"
+                className="glass-pill-btn-light inline-flex items-center gap-2 font-heading font-black px-6 py-2.5 rounded-full text-sm sm:text-base leading-none uppercase tracking-wider"
               >
                 Tour 3D Campus
               </Link>

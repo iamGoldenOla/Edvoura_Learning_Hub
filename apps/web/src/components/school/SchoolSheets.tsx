@@ -524,7 +524,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
       <div className={`fixed bottom-4 left-3 right-20 md:right-auto md:top-[80px] md:left-4 md:bottom-auto z-40 flex flex-wrap items-center gap-2 transition-opacity duration-300 ${curtainOpen && !isInspecting ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         <Link
           href={focusedComplex?.gradeNumbers[0] ? `/signup?role=parent&grade=${focusedComplex.gradeNumbers[0]}` : '/signup?role=parent'}
-          className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-heading font-black uppercase tracking-wider shadow-lg hover:brightness-105 transition-all"
+          className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider"
         >
           <span>{dashboardHref ? 'Open Dashboard' : 'Enroll / Sign Up Free'}</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -716,14 +716,14 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               <button
                 type="button"
                 onClick={() => openComplexTour(focusedComplex.id)}
-                className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-heading font-black uppercase tracking-wider cursor-pointer"
+                className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider cursor-pointer"
               >
                 Enter 360° Classroom
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <Link
                 href="/signup?role=parent"
-                className="campus-btn-3d hidden sm:inline-flex items-center px-3 py-2 rounded-xl text-xs font-heading font-bold"
+                className="glass-pill-btn hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-full text-xs leading-none font-heading font-bold"
               >
                 Parent Sign Up
               </Link>
@@ -804,14 +804,14 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               <button
                 type="button"
                 onClick={() => setWelcomeCollapsed(false)}
-                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-heading font-extrabold cursor-pointer"
+                className="glass-pill-btn inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-extrabold cursor-pointer"
               >
                 <span className="w-2 h-2 rounded-full bg-[#F5C518] shadow-[0_0_8px_#F5C518]" />
                 Welcome · Explore Campus
               </button>
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-heading font-black uppercase tracking-wider"
+                className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider"
               >
                 {dashboardHref ? 'Resume Dashboard' : 'Sign Up Free'}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -867,14 +867,14 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <Link
                   href={dashboardHref ?? '/signup?role=parent'}
-                  className="campus-btn-3d-gold inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-heading font-black text-[11px] uppercase tracking-wider"
+                  className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-heading font-black text-[11px] leading-none uppercase tracking-wider"
                 >
                   {dashboardHref ? 'Open My Dashboard' : 'Enroll / Sign Up'}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
                 <a
                   href="#discover"
-                  className="campus-btn-3d inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-heading font-bold text-[11px]"
+                  className="glass-pill-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-heading font-bold text-[11px] leading-none"
                 >
                   Tour School Wings
                 </a>
@@ -925,7 +925,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                     <span className="text-xs text-white/70">{complex.wingBadge}</span>
                   </div>
                   <span
-                    className="shrink-0 px-3 py-1.5 rounded-xl text-white text-xs font-heading font-black border border-white/30 shadow-[0_3px_0_rgba(6,14,28,0.5)]"
+                    className="shrink-0 px-3.5 py-1.5 rounded-full text-white text-xs leading-none font-heading font-black border border-white/35 backdrop-blur-md shadow-[0_2px_0_rgba(6,14,28,0.45)]"
                     style={{ backgroundColor: complex.accentColor }}
                   >
                     360° Tour
@@ -1188,14 +1188,14 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                 <button
                   type="button"
                   onClick={() => openComplexTour('staff-quarters')}
-                  className="campus-btn-3d-gold shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-heading font-black cursor-pointer"
+                  className="glass-pill-btn-gold shrink-0 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black cursor-pointer"
                 >
                   Enter 360°
                 </button>
               </div>
               <Link
                 href="/contact"
-                className="campus-btn-3d block p-3 rounded-2xl text-xs font-heading font-bold text-center"
+                className="glass-pill-btn block px-4 py-2 rounded-full text-xs leading-none font-heading font-bold text-center"
               >
                 Passionate educator? Join our growing faculty →
               </Link>
@@ -1261,7 +1261,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
             <div className="mt-4">
               <Link
                 href="/services"
-                className="campus-btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-heading font-bold"
+                className="glass-pill-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs leading-none font-heading font-bold"
               >
                 Explore all tutoring services
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1299,32 +1299,32 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
                 href="/signup"
-                className="campus-btn-3d-gold inline-flex items-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
+                className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
               >
                 Start Sign Up
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/signup?role=parent"
-                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs"
+                className="glass-pill-btn inline-flex items-center gap-2 px-4 py-2 rounded-full font-heading font-bold text-xs leading-none"
               >
                 Parent Enrol
               </Link>
               <Link
                 href="/dash/student/games"
-                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs text-[#F5C518]"
+                className="glass-pill-btn inline-flex items-center gap-2 px-4 py-2 rounded-full font-heading font-bold text-xs leading-none text-[#F5C518]"
               >
                 Student Games
               </Link>
               <Link
                 href="/pricing"
-                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs"
+                className="glass-pill-btn inline-flex items-center gap-2 px-4 py-2 rounded-full font-heading font-bold text-xs leading-none"
               >
                 Pricing ($20/session)
               </Link>
               <Link
                 href="/login"
-                className="campus-btn-3d inline-flex items-center gap-2 px-4 py-3 rounded-xl font-heading font-bold text-xs"
+                className="glass-pill-btn inline-flex items-center gap-2 px-4 py-2 rounded-full font-heading font-bold text-xs leading-none"
               >
                 Sign In
               </Link>
@@ -1468,7 +1468,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               {selectedFacility.route && selectedFacility.status === 'operational' && (
                 <Link
                   href={selectedFacility.route}
-                  className="campus-btn-3d-gold w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
+                  className="glass-pill-btn-gold w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
                 >
                   {selectedFacility.route === '/dash/student/games'
                     ? 'Open Student Games Arena'
@@ -1479,7 +1479,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               {selectedFacility.id !== 'sports-pitch' && selectedFacility.id !== 'basketball-court' && (
                 <Link
                   href={`/campus/${selectedFacility.id}`}
-                  className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
+                  className="glass-pill-btn w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
                 >
                   Open {selectedFacility.shortLabel} Page
                   <ArrowRight className="w-4 h-4" />
@@ -1487,14 +1487,14 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               )}
               <Link
                 href="/signup?role=parent"
-                className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-heading font-extrabold text-xs"
+                className="glass-pill-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-heading font-extrabold text-xs leading-none"
               >
                 Parent Sign Up (Creates Student Dashboard)
               </Link>
               <button
                 type="button"
                 onClick={() => setSelectedFacility(null)}
-                className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-heading font-extrabold text-xs cursor-pointer"
+                className="glass-pill-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-heading font-extrabold text-xs leading-none cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Return to Campus Tour
@@ -1556,7 +1556,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
             <div className="flex flex-col gap-2.5">
               <Link
                 href="/dash/student/garden"
-                className="campus-btn-3d-gold w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-heading font-black text-xs uppercase tracking-wider"
+                className="glass-pill-btn-gold w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
               >
                 Open Student Garden &amp; Home
                 <ArrowRight className="w-4 h-4" />
@@ -1564,7 +1564,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               <button
                 type="button"
                 onClick={() => setSelectedPlot(null)}
-                className="campus-btn-3d w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-heading font-extrabold text-xs cursor-pointer"
+                className="glass-pill-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-heading font-extrabold text-xs leading-none cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Return to Campus Tour

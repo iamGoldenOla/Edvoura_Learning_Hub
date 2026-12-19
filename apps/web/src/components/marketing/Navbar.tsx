@@ -8,6 +8,7 @@ import { Menu, X, ArrowRight } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 
 import { createClient } from '@/utils/supabase/client';
+import { EdvouraWordmark } from '@/components/ui/EdvouraWordmark';
 
 const navLinks = [
   { label: 'Home', href: '/' },
@@ -150,20 +151,17 @@ export default function Navbar() {
 
             <div className="flex min-w-0 flex-col justify-center">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="campus-title-3d premium-shimmer-text font-logo text-[clamp(1.35rem,7.8vw,2.15rem)] leading-none uppercase text-white lg:text-[2.2rem] xl:text-[2.45rem]">
-                  EDVOURA
-                </span>
-                <div className="hidden h-[2px] w-4 bg-yellow/50 xl:block xl:w-6" />
+                <EdvouraWordmark
+                  edvouraClassName="campus-title-3d premium-shimmer-text text-[clamp(1.35rem,7.8vw,2.15rem)] text-white lg:text-[2.2rem] xl:text-[2.45rem]"
+                  subClassName="text-[10px] text-white shadow-sm sm:text-[12px] xl:text-[13px]"
+                  accentClassName="text-yellow"
+                  gapClassName="mt-0.5"
+                />
+                <div className="hidden h-[2px] w-4 bg-yellow/50 xl:block xl:w-6 self-start mt-4" />
               </div>
-              <div className="flex min-w-0 flex-col mt-0.5">
-                <span className="font-logo text-[10px] leading-none tracking-[0.12em] uppercase text-white shadow-sm sm:text-[12px] xl:text-[13px]">
-                  LEARNING <span className="text-yellow">HUB</span>
-                  <span className="text-yellow">.</span>
-                </span>
-                <span className="text-[6.5px] sm:text-[8.5px] font-black uppercase tracking-[0.08em] text-yellow mt-1 leading-none">
-                  Where Learners&apos; Dreams Come True
-                </span>
-              </div>
+              <span className="text-[6.5px] sm:text-[8.5px] font-black uppercase tracking-[0.08em] text-yellow mt-1 leading-none">
+                Where Learners&apos; Dreams Come True
+              </span>
             </div>
           </Link>
 
@@ -316,7 +314,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="whitespace-nowrap rounded-lg border-2 border-white/25 px-3.5 py-1.5 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.1em] text-white transition-all hover:border-yellow hover:text-yellow"
+                    className="glass-pill-btn whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs xl:text-[13px] leading-none font-heading font-black uppercase tracking-[0.1em]"
                   >
                     Sign Out
                   </button>
@@ -327,12 +325,8 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={() => setSignInOpen((open) => !open)}
-                      className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs xl:text-[13px] font-heading font-black uppercase tracking-[0.14em] transition-all xl:px-4 cursor-pointer ${
-                        isHomeCampus
-                          ? `campus-btn-3d ${signInOpen ? 'border-yellow text-yellow' : ''}`
-                          : signInOpen
-                            ? 'border-2 border-yellow bg-white/5 text-yellow'
-                            : 'border-2 border-transparent bg-transparent text-white hover:text-yellow'
+                      className={`glass-pill-btn flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs xl:text-[13px] leading-none font-heading font-black uppercase tracking-[0.12em] cursor-pointer ${
+                        signInOpen ? 'border-yellow text-yellow' : ''
                       }`}
                     >
                       Sign In
@@ -384,11 +378,7 @@ export default function Navbar() {
 
                   <Link
                     href="/signup"
-                    className={
-                      isHomeCampus
-                        ? 'campus-btn-3d-gold whitespace-nowrap rounded-xl px-3 py-2 text-[11px] xl:text-[13px] font-heading font-black uppercase tracking-[0.08em] xl:px-4 xl:py-2.5'
-                        : 'whitespace-nowrap rounded-lg bg-yellow px-3 py-2 text-[11px] xl:text-[13px] font-heading font-black uppercase tracking-[0.08em] text-navy shadow-[4px_4px_0px_rgba(0,0,0,0.5)] transition-all duration-200 hover:translate-x-1 hover:translate-y-1 hover:bg-yellow-light hover:shadow-none active:scale-95 xl:px-4 xl:py-2.5'
-                    }
+                    className="glass-pill-btn-gold whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] xl:text-[12.5px] leading-none font-heading font-black uppercase tracking-[0.08em]"
                   >
                     Get Started
                   </Link>
@@ -527,7 +517,7 @@ export default function Navbar() {
                     <Link
                       href="/signup"
                       onClick={() => setMobileOpen(false)}
-                      className="mt-2 w-full rounded-xl bg-yellow px-8 py-4 text-center font-heading font-black uppercase tracking-widest text-navy shadow-[4px_4px_0px_#000] transition-all hover:bg-yellow-light"
+                      className="glass-pill-btn-gold mt-2 w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
                     >
                       Get Started →
                     </Link>
@@ -537,7 +527,7 @@ export default function Navbar() {
                     <Link
                       href="/dash"
                       onClick={() => setMobileOpen(false)}
-                      className="w-full rounded-xl bg-yellow px-8 py-4 text-center font-heading font-black uppercase tracking-widest text-navy shadow-[4px_4px_0px_#000] transition-all hover:bg-yellow-light"
+                      className="glass-pill-btn-gold w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
                     >
                       Go to Dashboard
                     </Link>
@@ -547,7 +537,7 @@ export default function Navbar() {
                         void handleSignOut();
                         setMobileOpen(false);
                       }}
-                      className="w-full rounded-xl border-2 border-white/10 bg-white/5 px-8 py-4 text-center font-heading font-black uppercase tracking-widest text-white transition-colors hover:border-yellow hover:text-yellow"
+                      className="glass-pill-btn w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
                     >
                       Sign Out
                     </button>

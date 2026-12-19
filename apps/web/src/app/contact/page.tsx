@@ -197,7 +197,7 @@ export default function ContactPage() {
           </h2>
           <Link
             href="/signup"
-            className="inline-block bg-navy text-white font-heading font-black px-16 py-6 rounded-2xl border-4 border-white shadow-[12px_12px_0px_#0A1628] hover:translate-x-2 hover:translate-y-2 hover:shadow-[4px_4px_0px_#0A1628] active:translate-x-3 active:translate-y-3 active:shadow-none transition-all text-2xl transform rotate-2 w-full sm:w-auto"
+            className="glass-pill-btn-navy inline-flex items-center justify-center font-heading font-black px-10 py-3 rounded-full text-lg sm:text-xl leading-none w-full sm:w-auto uppercase tracking-wider"
           >
             JOIN EDVOURA NOW
           </Link>

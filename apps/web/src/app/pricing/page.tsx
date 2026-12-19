@@ -61,7 +61,7 @@ export default function PricingPage() {
         actions={
           <Link
             href="/signup?role=parent"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[4px_4px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
+            className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
           >
             Book Free Trial Session <ArrowRight className="w-4 h-4" />
           </Link>
@@ -93,7 +93,7 @@ export default function PricingPage() {
             </div>
             <Link
               href="/signup"
-              className="bg-navy text-white font-syne font-bold px-6 py-3 rounded-xl border-2 border-navy hover:bg-navy/90 shrink-0 shadow-[4px_4px_0px_#0A1628] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
+              className="glass-pill-btn-navy font-syne font-bold px-6 py-2.5 rounded-full shrink-0 flex items-center gap-2 leading-none"
             >
               Book Free Trial <ArrowRight className="w-4 h-4" />
             </Link>

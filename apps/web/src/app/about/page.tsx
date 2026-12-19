@@ -30,13 +30,13 @@ export default function AboutPage() {
           <>
             <Link
               href="/signup?role=parent"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider border-2 border-[#0A1628] shadow-[4px_4px_0_0_#0A1628] hover:-translate-x-[1px] hover:-translate-y-[1px] transition-all"
+              className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
             >
               Get Started Today <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/services"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0A1628] font-bold text-xs border border-[#0A1628]/25 hover:border-[#0A1628] transition-colors"
+              className="glass-pill-btn inline-flex items-center gap-2 px-5 py-2 rounded-full font-bold text-xs leading-none"
             >
               Explore Programs
             </Link>
@@ -133,9 +133,9 @@ export default function AboutPage() {
           </h2>
           <Link
             href="/careers"
-            className="inline-flex items-center justify-center gap-2 bg-yellow text-navy font-heading font-black px-6 sm:px-12 py-4 sm:py-6 rounded-2xl border-4 border-navy shadow-[8px_8px_0px_#0A1628] sm:shadow-[12px_12px_0px_#0A1628] hover:translate-x-2 hover:translate-y-2 hover:shadow-[4px_4px_0px_#0A1628] active:translate-x-3 active:translate-y-3 active:shadow-none transition-all text-base sm:text-2xl transform rotate-2 w-full sm:w-auto"
+            className="glass-pill-btn-gold inline-flex items-center justify-center gap-2 font-heading font-black px-8 sm:px-10 py-3 rounded-full text-base sm:text-xl leading-none w-full sm:w-auto"
           >
-            VIEW OPENINGS <ArrowRight className="w-6 h-6" />
+            VIEW OPENINGS <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
       </section>

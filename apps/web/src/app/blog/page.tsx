@@ -122,7 +122,7 @@ export default function BlogPage() {
               </div>
               
               <div className="mt-20 flex justify-center">
-                 <button className="bg-navy text-white border-4 border-navy font-heading font-black px-12 py-5 rounded-2xl shadow-[10px_10px_0px_#F5C518] hover:translate-x-1 hover:translate-y-1 hover:shadow-[6px_6px_0px_#F5C518] transition-all text-xl">
+                 <button className="glass-pill-btn-navy font-heading font-black px-8 py-3 rounded-full text-base leading-none cursor-pointer">
                     Load More Articles
                  </button>
               </div>

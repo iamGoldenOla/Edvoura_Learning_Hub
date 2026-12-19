@@ -231,21 +231,21 @@ export default async function CampusBuildingPage({
               <div className="space-y-3 pt-1">
                 <Link
                   href={complex.gradeNumbers[0] ? `/signup?role=parent&grade=${complex.gradeNumbers[0]}` : '/signup?role=parent'}
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider hover:bg-[#FFD84D] transition-colors"
+                  className="glass-pill-btn-gold w-full inline-flex items-center justify-between gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
                 >
                   <span>Parent Sign Up (Auto-Creates Student Dashboard)</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link
                   href={complex.gradeNumbers[0] ? `/signup?role=student&grade=${complex.gradeNumbers[0]}` : '/signup?role=student'}
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-white/10 border border-white/25 text-white font-bold text-xs hover:bg-white/18 transition-colors"
+                  className="glass-pill-btn w-full inline-flex items-center justify-between gap-2 px-5 py-2.5 rounded-full font-bold text-xs leading-none"
                 >
                   <span>Student / Adult Learner Sign Up</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link
                   href="/login"
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3 rounded-xl border border-white/25 text-white/90 font-bold text-xs hover:border-[#F5C518] transition-colors"
+                  className="glass-pill-btn w-full inline-flex items-center justify-between gap-2 px-5 py-2 rounded-full font-bold text-xs leading-none"
                 >
                   <span>Sign In to Existing Portal</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -334,14 +334,14 @@ export default async function CampusBuildingPage({
               <div className="space-y-3 pt-1">
                 <Link
                   href="/signup?role=parent"
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider hover:bg-[#FFD84D] transition-colors"
+                  className="glass-pill-btn-gold w-full inline-flex items-center justify-between gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
                 >
                   <span>Parent Sign Up (Auto-Creates Student Dashboard)</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link
                   href="/signup?role=student"
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-white/10 border border-white/25 text-white font-bold text-xs hover:bg-white/18 transition-colors"
+                  className="glass-pill-btn w-full inline-flex items-center justify-between gap-2 px-5 py-2.5 rounded-full font-bold text-xs leading-none"
                 >
                   <span>Student / Adult Learner Sign Up</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -349,7 +349,7 @@ export default async function CampusBuildingPage({
                 {facility.status === 'operational' && facility.route && (
                   <Link
                     href={facility.route}
-                    className="w-full inline-flex items-center justify-between gap-2 px-5 py-3 rounded-xl bg-white text-[#0A1628] font-extrabold text-xs hover:bg-[#F5C518] transition-colors"
+                    className="glass-pill-btn-light w-full inline-flex items-center justify-between gap-2 px-5 py-2.5 rounded-full font-extrabold text-xs leading-none"
                   >
                     <span>Open {facility.shortLabel} Directly</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
@@ -357,7 +357,7 @@ export default async function CampusBuildingPage({
                 )}
                 <Link
                   href="/login"
-                  className="w-full inline-flex items-center justify-between gap-2 px-5 py-3 rounded-xl border border-white/25 text-white/90 font-bold text-xs hover:border-[#F5C518] transition-colors"
+                  className="glass-pill-btn w-full inline-flex items-center justify-between gap-2 px-5 py-2 rounded-full font-bold text-xs leading-none"
                 >
                   <span>Sign In to Existing Account</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -417,14 +417,14 @@ export default async function CampusBuildingPage({
               </p>
               <Link
                 href="/signup?role=parent"
-                className="w-full inline-flex items-center justify-between gap-2 px-5 py-3.5 rounded-xl bg-[#F5C518] text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider hover:bg-[#FFD84D]"
+                className="glass-pill-btn-gold w-full inline-flex items-center justify-between gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
               >
                 <span>Parent Sign Up (Creates Student Dashboard)</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
               <Link
                 href="/dash/student/garden"
-                className="w-full inline-flex items-center justify-between gap-2 px-5 py-3 rounded-xl bg-white/10 border border-white/25 text-white font-bold text-xs hover:bg-white/18"
+                className="glass-pill-btn w-full inline-flex items-center justify-between gap-2 px-5 py-2 rounded-full font-bold text-xs leading-none"
               >
                 <span>Open Student Progression Hub</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />

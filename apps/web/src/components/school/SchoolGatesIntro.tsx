@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { EdvouraWordmark } from '@/components/ui/EdvouraWordmark';
 
 interface SchoolGatesIntroProps {
   isLite: boolean;
@@ -187,14 +188,13 @@ export default function SchoolGatesIntro({
               <span className="font-logo text-3xl text-[#0A1628] leading-none">E</span>
               <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
-            <div className="text-left">
-              <span className="block font-logo text-3xl sm:text-[2.35rem] uppercase text-[#0A1628] leading-none">
-                EDVOURA
-              </span>
-              <span className="block font-logo text-xs sm:text-[13px] tracking-[0.14em] uppercase text-[#0A1628] mt-1">
-                LEARNING <span className="text-[#D97706]">HUB</span>.
-              </span>
-            </div>
+            <EdvouraWordmark
+              className="text-left"
+              edvouraClassName="text-3xl sm:text-[2.35rem] text-[#0A1628]"
+              subClassName="text-xs sm:text-[13px] text-[#0A1628]"
+              accentClassName="text-[#D97706]"
+              gapClassName="mt-1"
+            />
           </div>
 
           {/* Typewriter Headline */}

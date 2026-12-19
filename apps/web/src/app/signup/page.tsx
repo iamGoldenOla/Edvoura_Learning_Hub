@@ -14,6 +14,7 @@ import { UniqueCodeVerificationGate } from '@/components/ui/UniqueCodeVerificati
 import { AvatarPickerGrid } from '@/components/ui/AvatarPickerGrid';
 import { EDVOURA_AVATARS } from '@/lib/avatars';
 import { speakGuidanceText } from '@/lib/voice/speak';
+import { EdvouraWordmark } from '@/components/ui/EdvouraWordmark';
 import {
   CLASS_FORMAT_OPTIONS,
   normalizeClassFormat,
@@ -255,19 +256,17 @@ function SignupPageContent() {
             <div className="w-11 h-11 bg-[#F5C518] rounded-xl border-2 border-[#0A1628] flex items-center justify-center">
               <span className="text-[#0A1628] font-logo text-2xl leading-none">E</span>
             </div>
-            <div>
-              <span className="block text-white font-logo text-[1.7rem] leading-none">
-                EDVOURA
-              </span>
-              <span className="block text-xs font-logo uppercase tracking-[0.14em] text-[#F5C518] mt-1">
-                LEARNING HUB.
-              </span>
-            </div>
+            <EdvouraWordmark
+              edvouraClassName="text-white text-[1.7rem]"
+              subClassName="text-xs text-[#F5C518]"
+              accentClassName="text-[#F5C518]"
+              gapClassName="mt-1"
+            />
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-[#F5C518] text-white hover:text-[#0A1628] border border-white/25 hover:border-[#0A1628] text-xs font-heading font-black uppercase tracking-wider transition-colors"
+            className="glass-pill-btn inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-heading font-black uppercase tracking-wider leading-none"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Home
@@ -308,18 +307,16 @@ function SignupPageContent() {
               <div className="w-10 h-10 bg-[#F5C518] rounded-lg border-2 border-[#0A1628] flex items-center justify-center">
                 <span className="text-[#0A1628] font-logo text-2xl leading-none">E</span>
               </div>
-              <div>
-                <span className="block text-[#0A1628] font-logo text-2xl leading-none">
-                  EDVOURA
-                </span>
-                <span className="block text-[11px] font-logo uppercase tracking-[0.14em] text-[#D97706] mt-0.5">
-                  LEARNING HUB.
-                </span>
-              </div>
+              <EdvouraWordmark
+                edvouraClassName="text-[#0A1628] text-2xl"
+                subClassName="text-[11px] text-[#D97706]"
+                accentClassName="text-[#D97706]"
+                gapClassName="mt-0.5"
+              />
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A1628]/20 text-xs font-bold text-[#0A1628] hover:bg-[#FAF7F0]"
+              className="glass-pill-btn-light inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold leading-none"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Home

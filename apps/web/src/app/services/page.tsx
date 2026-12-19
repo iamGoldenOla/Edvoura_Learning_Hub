@@ -54,13 +54,13 @@ export default function ServicesPage() {
           <>
             <Link
               href="/signup?role=parent"
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-[#0A1628] bg-[#F5C518] text-[#0A1628] px-6 py-3.5 font-heading text-xs sm:text-sm font-black uppercase tracking-wider shadow-[4px_4px_0_0_#FFFFFF] hover:bg-[#FFD84D] transition-all"
+              className="glass-pill-btn-gold inline-flex items-center gap-2 rounded-full px-5 py-2 font-heading text-xs sm:text-sm leading-none font-black uppercase tracking-wider"
             >
               Start Free Trial Session <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 bg-white/10 text-white px-5 py-3.5 font-bold text-xs sm:text-sm hover:border-white transition-all"
+              className="glass-pill-btn inline-flex items-center gap-2 rounded-full px-5 py-2 font-bold text-xs sm:text-sm leading-none"
             >
               View Plans ($20/session)
             </Link>
@@ -438,13 +438,13 @@ export default function ServicesPage() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/signup"
-              className="inline-flex items-center gap-2 rounded-2xl border-4 border-navy bg-navy text-white px-8 py-4 font-heading text-base sm:text-lg font-black uppercase shadow-[6px_6px_0px_#060E1C] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+              className="glass-pill-btn-navy inline-flex items-center gap-2 rounded-full px-7 py-2.5 font-heading text-sm sm:text-base leading-none font-black uppercase tracking-wider"
             >
               Start Free Trial Session <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-2 rounded-2xl border-4 border-navy bg-white text-navy px-8 py-4 font-heading text-base sm:text-lg font-black uppercase shadow-[6px_6px_0px_#060E1C] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+              className="glass-pill-btn-light inline-flex items-center gap-2 rounded-full px-7 py-2.5 font-heading text-sm sm:text-base leading-none font-black uppercase tracking-wider"
             >
               View Transparent Pricing ($20/session)
             </Link>

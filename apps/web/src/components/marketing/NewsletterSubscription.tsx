@@ -107,7 +107,7 @@ export default function NewsletterSubscription({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="rounded-xl border-3 border-navy bg-navy text-white px-6 py-3.5 font-heading font-black text-xs uppercase tracking-wider shadow-[4px_4px_0px_#FFFFFF] hover:bg-navy/90 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_#FFFFFF] transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-70"
+                  className="glass-pill-btn-navy px-6 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-70"
                 >
                   {loading ? (
                     <>
@@ -190,7 +190,7 @@ export default function NewsletterSubscription({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="campus-btn-3d-gold rounded-xl px-5 py-2.5 font-heading font-black text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+                  className="glass-pill-btn-gold rounded-full px-5 py-2.5 font-heading font-black text-xs leading-none uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
                 >
                   {loading ? (
                     <>

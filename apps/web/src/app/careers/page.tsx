@@ -165,7 +165,7 @@ export default function CareersPage() {
                            <p className="text-navy font-black text-sm uppercase tracking-widest">Click to upload your CV</p>
                         </div>
                      </div>
-                     <button type="submit" className="w-full bg-navy text-white font-heading font-black py-6 rounded-2xl border-4 border-navy shadow-[8px_8px_0px_#F5C518] hover:translate-x-2 hover:translate-y-2 hover:shadow-[4px_4px_0px_#F5C518] transition-all text-xl uppercase tracking-widest">
+                     <button type="submit" className="glass-pill-btn-navy w-full font-heading font-black py-3.5 rounded-full text-base leading-none uppercase tracking-widest cursor-pointer">
                         Submit Application
                      </button>
                   </form>
@@ -206,7 +206,7 @@ export default function CareersPage() {
                     <span className="flex items-center gap-2 text-xs sm:text-sm font-black text-navy/60"><Briefcase className="w-4 h-4 shrink-0" /> <span className="break-words">{job.type}</span></span>
                   </div>
 
-                  <button className="w-full bg-navy text-white border-4 border-navy font-heading font-black py-4 rounded-xl shadow-[4px_4px_0px_#0A1628] sm:shadow-[6px_6px_0px_#0A1628] group-hover:bg-info transition-colors flex items-center justify-center gap-2 max-w-full break-words">
+                  <button className="glass-pill-btn-navy w-full font-heading font-black py-3 rounded-full flex items-center justify-center gap-2 max-w-full break-words leading-none cursor-pointer">
                     APPLY NOW <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform shrink-0" />
                   </button>
                 </div>

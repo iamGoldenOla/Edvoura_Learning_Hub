@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 
 import { siteContact } from '@/lib/site';
+import { EdvouraWordmark } from '@/components/ui/EdvouraWordmark';
 import NewsletterSubscription from './NewsletterSubscription';
 
 const platformLinks = [
@@ -69,15 +70,13 @@ export default function Footer({
                 </div>
               </div>
 
-              <div className="flex flex-col -space-y-1.5 pt-1">
-                <span className="premium-shimmer-text font-logo text-[1.9rem] uppercase leading-none text-white md:text-[2.25rem]">
-                  EDVOURA
-                </span>
-                <span className="mt-1.5 font-logo text-xs uppercase leading-none tracking-[0.14em] text-white md:text-[13px]">
-                  LEARNING <span className="text-yellow">HUB</span>
-                  <span className="text-yellow">.</span>
-                </span>
-              </div>
+              <EdvouraWordmark
+                className="pt-1"
+                edvouraClassName="premium-shimmer-text text-[1.9rem] text-white md:text-[2.25rem]"
+                subClassName="text-xs text-white md:text-[13px]"
+                accentClassName="text-yellow"
+                gapClassName="mt-1"
+              />
             </Link>
 
             <div className="group relative mb-6 overflow-hidden py-1 pl-4">

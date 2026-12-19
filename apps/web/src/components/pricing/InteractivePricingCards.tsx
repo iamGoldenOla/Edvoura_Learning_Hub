@@ -120,7 +120,7 @@ export default function InteractivePricingCards() {
       popular: false,
       color: 'bg-white',
       textColor: 'text-navy',
-      btnColor: 'bg-white border-4 border-navy text-navy hover:bg-yellow shadow-[4px_4px_0px_#0A1628]',
+      btnColor: 'glass-pill-btn-light',
     },
     {
       name: 'Growth Acceleration',
@@ -141,7 +141,7 @@ export default function InteractivePricingCards() {
       popular: true,
       color: 'bg-navy',
       textColor: 'text-white',
-      btnColor: 'bg-yellow border-4 border-navy text-navy hover:bg-yellow-light shadow-[6px_6px_0px_#0A1628]',
+      btnColor: 'glass-pill-btn-gold',
     },
     {
       name: 'Elite Immersion & Exam Prep',
@@ -161,7 +161,7 @@ export default function InteractivePricingCards() {
       popular: false,
       color: 'bg-white',
       textColor: 'text-navy',
-      btnColor: 'bg-white border-4 border-navy text-navy hover:bg-yellow shadow-[4px_4px_0px_#0A1628]',
+      btnColor: 'glass-pill-btn-light',
     },
   ];
 
@@ -193,10 +193,10 @@ export default function InteractivePricingCards() {
                 key={code}
                 type="button"
                 onClick={() => setSelectedCurrency(code)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-navy text-xs font-black transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs leading-none font-black transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-yellow text-navy shadow-[3px_3px_0px_#0A1628] scale-105'
-                    : 'bg-off-white text-navy/70 hover:bg-slate-100 hover:text-navy'
+                    ? 'glass-pill-btn-gold scale-105'
+                    : 'glass-pill-btn-light opacity-80 hover:opacity-100'
                 }`}
               >
                 <span>{c.flag}</span>
@@ -255,7 +255,7 @@ export default function InteractivePricingCards() {
 
             <Link
               href="/signup"
-              className={`block w-full text-center py-4 px-4 rounded-xl font-heading font-black text-sm uppercase tracking-wider transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none ${plan.btnColor}`}
+              className={`block w-full text-center py-2.5 px-5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider ${plan.btnColor}`}
             >
               Start Free Trial Session →
             </Link>
@@ -307,7 +307,7 @@ export default function InteractivePricingCards() {
             )}`}
             target="_blank"
             rel="noreferrer"
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border-3 border-navy bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black text-xs sm:text-sm uppercase tracking-wider px-6 py-3.5 shadow-[3px_3px_0px_#0A1628] hover:-translate-y-0.5 transition-transform"
+            className="glass-pill-btn-navy w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider px-6 py-2.5"
           >
             <MessageSquare className="w-4 h-4" />
             <span>Send Receipt on WhatsApp</span>
@@ -342,7 +342,7 @@ export default function InteractivePricingCards() {
             <button
               type="button"
               onClick={() => copyToClipboard(bankDetails.accountNumber)}
-              className="ml-3 px-3 py-2 rounded-xl border-2 border-navy bg-white hover:bg-yellow font-black text-xs text-navy flex items-center gap-1.5 shadow-[2px_2px_0px_#0A1628] transition-colors"
+              className="glass-pill-btn-light ml-3 px-3.5 py-1.5 rounded-full font-black text-xs leading-none flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? (
                 <>
