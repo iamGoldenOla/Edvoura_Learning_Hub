@@ -6,8 +6,10 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import { notifyStudentsAndGuardians } from '@/lib/notifications/dispatch';
+import { requireServerActionApprovedTutorOrAdmin } from '@/lib/auth/guards';
 
 export async function createTutorLiveSlot(formData: FormData) {
+  await requireServerActionApprovedTutorOrAdmin();
   const supabase = await createClient();
   const {
     data: { session },
@@ -262,6 +264,7 @@ export async function createTutorLiveSlot(formData: FormData) {
 }
 
 export async function startLesson(lessonId: string) {
+  await requireServerActionApprovedTutorOrAdmin();
   const supabase = await createClient();
   const {
     data: { user },
@@ -364,6 +367,7 @@ export async function startLesson(lessonId: string) {
 }
 
 export async function deleteLesson(lessonId: string) {
+  await requireServerActionApprovedTutorOrAdmin();
   const supabase = await createClient();
 
   // 1. Get the class_id before deleting the lesson

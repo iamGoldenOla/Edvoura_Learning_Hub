@@ -93,6 +93,18 @@ export function ExamPrepDashboardStudio({
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
+              href="/dash/student/podcast"
+              className="inline-flex items-center gap-2 rounded-xl border-[2.5px] border-dark bg-sky-200 hover:bg-sky-300 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-dark shadow-[3px_3px_0px_#000]"
+            >
+              Join Live Podcast Class
+            </Link>
+            <Link
+              href="/dash/student/practice"
+              className="inline-flex items-center gap-2 rounded-xl border-[2.5px] border-dark bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-dark shadow-[3px_3px_0px_#000]"
+            >
+              <Sparkles className="w-4 h-4" /> Edina Practice Mode
+            </Link>
+            <Link
               href="/dash/student/exam-prep"
               className="inline-flex items-center gap-2 rounded-xl border-[2.5px] border-dark bg-[#F5C518] hover:bg-yellow-300 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-dark shadow-[3px_3px_0px_#000]"
             >

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 import { notifyParentsOfClassroomPublication } from '@/lib/dashboard/distribution';
 import { notifyStudentsAndGuardians } from '@/lib/notifications/dispatch';
+import { requireServerActionApprovedTutorOrAdmin } from '@/lib/auth/guards';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -11,11 +12,14 @@ const supabaseAdmin = createClient(
 );
 
 export async function createQuizOrResource(formData: FormData) {
+  const viewer = await requireServerActionApprovedTutorOrAdmin();
   const type = formData.get('type') as string;
   const title = formData.get('title') as string;
   const subjectName = formData.get('subjectName') as string;
   const gradeCode = formData.get('gradeCode') as string;
-  const tutorId = formData.get('tutorId') as string;
+  const requestedTutorId = (formData.get('tutorId') as string) || '';
+  const isAdmin = viewer.currentUser.roles.some((r) => r === 'admin' || r === 'super_admin');
+  const tutorId = isAdmin && requestedTutorId ? requestedTutorId : viewer.currentUser.userId;
   const targetStudentId = (formData.get('targetStudentId') as string)?.trim() || null;
 
   if (!title || !subjectName || !gradeCode || !tutorId) {
@@ -349,10 +353,16 @@ export async function createQuizOrResource(formData: FormData) {
 }
 
 export async function deleteAssignment(assignmentId: string) {
-  const { error } = await supabaseAdmin
+  const viewer = await requireServerActionApprovedTutorOrAdmin();
+  const isAdmin = viewer.currentUser.roles.some((r) => r === 'admin' || r === 'super_admin');
+  let query = supabaseAdmin
     .from('assignments')
     .update({ status: 'archived' })
     .eq('id', assignmentId);
+  if (!isAdmin) {
+    query = query.eq('created_by', viewer.currentUser.userId);
+  }
+  const { error } = await query;
 
   if (error) throw new Error(error.message);
   
@@ -361,6 +371,7 @@ export async function deleteAssignment(assignmentId: string) {
 }
 
 export async function deleteQuiz(quizId: string, title?: string) {
+  await requireServerActionApprovedTutorOrAdmin();
   const { error } = await supabaseAdmin
     .from('quizzes')
     .delete()
@@ -387,6 +398,7 @@ export async function deleteQuiz(quizId: string, title?: string) {
 }
 
 export async function deleteResource(eventId: string, title?: string) {
+  await requireServerActionApprovedTutorOrAdmin();
   // First find if there's a backing assignment
   const { data: event } = await supabaseAdmin
     .from('learning_activity_events')
@@ -433,13 +445,19 @@ export async function deleteResource(eventId: string, title?: string) {
 }
 
 export async function updateAssignment(assignmentId: string, title: string, instructions: string) {
-  const { error } = await supabaseAdmin
+  const viewer = await requireServerActionApprovedTutorOrAdmin();
+  const isAdmin = viewer.currentUser.roles.some((r) => r === 'admin' || r === 'super_admin');
+  let query = supabaseAdmin
     .from('assignments')
     .update({
       title: title.trim(),
       instructions: instructions?.trim() || null,
     })
     .eq('id', assignmentId);
+  if (!isAdmin) {
+    query = query.eq('created_by', viewer.currentUser.userId);
+  }
+  const { error } = await query;
 
   if (error) throw new Error(error.message);
 
@@ -456,6 +474,10 @@ export async function createScopedAssignmentAction(params: {
   dueAt?: string | null;
   targetStudentId?: string | null;
 }) {
+  const viewer = await requireServerActionApprovedTutorOrAdmin();
+  const isAdmin = viewer.currentUser.roles.some((r) => r === 'admin' || r === 'super_admin');
+  const effectiveTutorId = isAdmin && params.tutorId ? params.tutorId : viewer.currentUser.userId;
+  params = { ...params, tutorId: effectiveTutorId };
   const cleanTitle = params.title.trim();
   const cleanSubject = params.subjectName.trim();
   const cleanGrade = params.gradeCode.trim();

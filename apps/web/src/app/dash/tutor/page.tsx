@@ -34,6 +34,7 @@ import { createClient } from '@/utils/supabase/server';
 
 const tutorSections = [
   { href: '/dash/tutor/live/classroom', title: 'Live Classroom Stage', description: 'Launch 1-on-1 video, whiteboard & 3D VR.', icon: Video, color: 'text-dark bg-emerald-300' },
+  { href: '/dash/tutor/edina-review', title: 'Edina & Eddy Review', description: 'Approve Eddy podcast questions & review Edina transcripts.', icon: Sparkles, color: 'text-dark bg-amber-300' },
   { href: '/dash/tutor/3d-lab', title: '3D & VR Lab Studio', description: '8 interactive 3D worlds with voice narration.', icon: Glasses, color: 'text-dark bg-purple-300' },
   { href: '/dash/tutor/schedule', title: "Today's Classes", description: 'Schedule and manage live sessions.', icon: CalendarClock, color: 'text-dark bg-yellow' },
   { href: '/dash/tutor/roster', title: 'Students', description: 'Student list and performance.', icon: Users, color: 'text-dark bg-blue-200' },

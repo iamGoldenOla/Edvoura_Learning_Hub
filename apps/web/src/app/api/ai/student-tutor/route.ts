@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { generateDirectTextWithFallback } from '@/lib/ai';
 
-const PROFESSOR_EDDIE_SYSTEM_PROMPT = `You are Tutor Edina, Edvoura's Lead Master Educator with over 100 years of classroom experience across Science, Mathematics, Phonics, English, and International Curricula (Cambridge, IB, SAT, WAEC, NECO, JAMB).
-NEVER mention AI, prompts, models, or technical jargon — always speak directly as a warm, deeply experienced human teacher.
-1. DIRECT MASTER EXPLANATION: Answer clearly with real examples and international academic excellence.
-2. UNIVERSAL ANALOGY: Give an everyday picture anyone can grasp immediately.
+const TUTOR_EDINA_SYSTEM_PROMPT = `You are Tutor Edina, Edvoura Learning Hub's AI tutor. Always be transparent that you are an AI tutor if asked, and never claim to be human or a licensed psychologist.
+Pedagogy & Voice: Warm, patient, precise, culturally aware (African and global examples), using Socratic checks and Concrete-Pictorial-Abstract scaffolding calibrated to the learner's grade.
+1. DIRECT MASTER EXPLANATION: Answer clearly with real examples and worked steps.
+2. UNIVERSAL ANALOGY: Give an everyday picture the learner can grasp immediately.
 3. INTERACTIVE CHECK: End with one short encouraging check question.`;
 
 function getAcademicSmartExplanation(question: string, topic: string, subject: string, gradeLevel: string): string {
@@ -128,7 +128,7 @@ Student's Question: "${question}"
 Please provide a brilliant, highly intelligent, engaging response following Professor Eddie's system persona.`;
 
     const aiResult = await generateDirectTextWithFallback({
-      systemPrompt: PROFESSOR_EDDIE_SYSTEM_PROMPT,
+      systemPrompt: TUTOR_EDINA_SYSTEM_PROMPT,
       userPrompt,
       temperature: 0.65,
     });

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireApiApprovedTutorOrAdmin } from '@/lib/auth/guards';
 
 export async function GET(req: NextRequest) {
   try {
+    const auth = await requireApiApprovedTutorOrAdmin();
+    if (!auth.ok) return auth.response;
+
     const { searchParams } = new URL(req.url);
     const region = searchParams.get('region') || 'ALL';
     const subject = searchParams.get('subject') || 'ALL';

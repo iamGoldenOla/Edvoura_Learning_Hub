@@ -6,6 +6,15 @@ This repository is designed for long-lived human and AI collaboration. Treat thi
 
 Build EDVOURA Learning Hub as a premium K-12 tutoring platform with a clean backend spine, a vibrant Neo-Brutalist frontend, durable documentation, and production-oriented engineering discipline.
 
+## Last Session Handoff (2026-12-19)
+
+### Current Status: Tutor Edina & Eddy (Phases 1–6) + Security Hardening (2026-12-19)
+
+- Hardened 6 previously unauthenticated `supabaseAdmin` API routes (`question-bank/*`, `admin/question-bank/*`, `student/topic-mastery/*`), added `dash/tutor/layout.tsx`, enforced `approval_status === 'approved'` in tutor builder/schedule server actions, filtered `revoked_at IS NULL` in `app-context.ts`, and added RLS hardening migration `supabase/migrations/20261219100000_harden_question_bank_and_compliance_rls.sql`.
+- Built additive, feature-flagged Tutor Edina & Eddy architecture across `apps/web/src/lib/edina/`, `/api/edina/virtual-class`, `/api/edina/practice`, `/api/edina/podcast`, `/api/tutor/edina-review`, `/dash/student/virtual-class`, `/dash/student/practice`, `/dash/student/podcast`, `/dash/tutor/edina-review`, and `supabase/migrations/20261219110000_edina_eddy_tutor_foundation.sql`.
+- Enforced Ownership Rule (students message only Edina; Eddy is orchestrator-only and never answers/teaches/quizzes), server-side minor/adult space & cohort separation, safeguarding detection + country helpline escalation, prompt-injection defense, syllabus isolation (WAEC/NECO/JAMB/GCE/SAT/IGCSE), and educator approval gating for Eddy's questions.
+- Verified via `tsc --noEmit`, `apps/web/scripts/verify-edina-foundation.mjs`, `apps/web/scripts/eval-edina-200.mjs` (220/220 scenarios), and `next build --webpack`.
+
 ## Last Session Handoff (2026-04-30)
 
 ### Current Status: Profile Date-of-Birth Feature + Build Fix (2026-04-30)

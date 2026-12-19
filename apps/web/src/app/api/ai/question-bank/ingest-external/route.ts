@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireApiRole } from '@/lib/auth/guards';
 import { ingestGeneratedQuestions } from '@/lib/ai/questionBankService';
 import { 
   fetchFromALOC, 
@@ -11,6 +12,9 @@ import {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireApiRole(['admin', 'super_admin']);
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
     const { source, params } = body;
 

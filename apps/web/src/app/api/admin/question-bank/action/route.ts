@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireApiApprovedTutorOrAdmin } from '@/lib/auth/guards';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireApiApprovedTutorOrAdmin();
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
     const { action, questionId, questionText, options, correctAnswer, explanation } = body;
 
@@ -13,7 +17,11 @@ export async function POST(req: NextRequest) {
     if (action === 'approve') {
       await supabaseAdmin
         .from('question_bank')
-        .update({ status: 'approved', reviewed_at: new Date().toISOString() })
+        .update({
+          status: 'approved',
+          reviewed_by: auth.viewer.currentUser.userId,
+          reviewed_at: new Date().toISOString(),
+        })
         .eq('id', questionId);
 
       await supabaseAdmin
@@ -27,7 +35,11 @@ export async function POST(req: NextRequest) {
     if (action === 'reject') {
       await supabaseAdmin
         .from('question_bank')
-        .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
+        .update({
+          status: 'rejected',
+          reviewed_by: auth.viewer.currentUser.userId,
+          reviewed_at: new Date().toISOString(),
+        })
         .eq('id', questionId);
 
       await supabaseAdmin
@@ -47,6 +59,7 @@ export async function POST(req: NextRequest) {
           correct_answer: correctAnswer,
           explanation,
           status: 'approved',
+          reviewed_by: auth.viewer.currentUser.userId,
           reviewed_at: new Date().toISOString(),
         })
         .eq('id', questionId);

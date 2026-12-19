@@ -1,6 +1,7 @@
 import ParentReportsClient, { type ParentChildReport } from '@/components/dashboards/ParentReportsClient';
 import { getParentDashboardData, requireAppViewer } from '@/lib/app-context';
 import { createClient } from '@/utils/supabase/server';
+import { supabaseAdmin } from '@/utils/supabase/admin';
 
 export default async function ReportsPage() {
   await requireAppViewer();
@@ -244,5 +245,62 @@ export default async function ReportsPage() {
     };
   });
 
-  return <ParentReportsClient linkedChildren={parentData.children} childReports={childReports} />;
+  let edinaMasteryRows: Array<{
+    student_user_id: string;
+    subject: string;
+    topic: string;
+    mastery_score: number;
+    confidence_level: string;
+    next_review_at: string;
+  }> = [];
+
+  try {
+    const { data: mRows } = await supabaseAdmin
+      .from('mastery_records')
+      .select('student_user_id, subject, topic, mastery_score, confidence_level, next_review_at')
+      .in('student_user_id', childIds)
+      .order('updated_at', { ascending: false })
+      .limit(12);
+    edinaMasteryRows = mRows ?? [];
+  } catch {
+    edinaMasteryRows = [];
+  }
+
+  const childNameById = new Map(parentData.children.map((c) => [c.userId, c.fullName || 'Child']));
+
+  return (
+    <div className="space-y-8">
+      <ParentReportsClient linkedChildren={parentData.children} childReports={childReports} />
+
+      <section className="mx-auto max-w-[1320px] rounded-[24px] border-[3px] border-dark bg-white p-6 shadow-[6px_6px_0px_#060E1C] space-y-4">
+        <div>
+          <h2 className="font-heading text-xl font-black text-dark">
+            Tutor Edina AI Mastery &amp; Spaced-Repetition Summary
+          </h2>
+          <p className="text-xs font-semibold text-dark/70">
+            Live mastery progress and upcoming spaced-repetition reviews across your linked children.
+          </p>
+        </div>
+        {edinaMasteryRows.length === 0 ? (
+          <p className="text-xs font-semibold text-dark/65">
+            No Virtual Class or Practice Mode mastery records logged yet.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {edinaMasteryRows.map((row, idx) => (
+              <div key={idx} className="rounded-2xl border-2 border-dark bg-off-white p-4 space-y-1">
+                <span className="text-[10px] font-black uppercase text-navy">
+                  {childNameById.get(row.student_user_id) || 'Learner'} · {row.subject}
+                </span>
+                <p className="text-sm font-black text-dark">{row.topic}</p>
+                <p className="text-xs font-bold text-dark/75">
+                  Mastery: {Number(row.mastery_score).toFixed(0)}% ({row.confidence_level})
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }

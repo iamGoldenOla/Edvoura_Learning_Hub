@@ -284,7 +284,7 @@ async function buildDirectCurrentUser(
 
   const [{ data: profile }, { data: rolesData }] = await Promise.all([
     supabase.from('profiles').select('id, email, full_name, avatar_path, date_of_birth').eq('id', sessionUser.id).single(),
-    supabase.from('user_roles').select('role').eq('user_id', sessionUser.id),
+    supabase.from('user_roles').select('role').eq('user_id', sessionUser.id).is('revoked_at', null),
   ]);
 
   const roles = (rolesData ?? []).map((entry) => entry.role).filter(Boolean);
@@ -1019,7 +1019,7 @@ async function getDirectBillingSummaryFromSupabase(
   supabase: SupabaseServerClient,
   sessionUser: SessionUserLike
 ): Promise<BillingSummary> {
-  const { data: rolesData } = await supabase.from('user_roles').select('role').eq('user_id', sessionUser.id);
+  const { data: rolesData } = await supabase.from('user_roles').select('role').eq('user_id', sessionUser.id).is('revoked_at', null);
   const roles = (rolesData ?? []).map((r) => r.role);
 
   let ownerIds = [sessionUser.id];
@@ -1645,9 +1645,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       { count: classCount },
       { count: pendingTutorCount },
     ] = await Promise.all([
-      supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
-      supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('role', 'tutor'),
-      supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('role', 'parent'),
+      supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('role', 'student').is('revoked_at', null),
+      supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('role', 'tutor').is('revoked_at', null),
+      supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('role', 'parent').is('revoked_at', null),
       supabase.from('classes').select('*', { count: 'exact', head: true }),
       supabase.from('tutor_profiles').select('*', { count: 'exact', head: true }).eq('approval_status', 'pending'),
     ]);
@@ -1663,7 +1663,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     const profileIds = normalizedProfiles.map((p) => p.id);
 
     const { data: rolesData = [] } = profileIds.length
-      ? await supabase.from('user_roles').select('user_id, role').in('user_id', profileIds)
+      ? await supabase.from('user_roles').select('user_id, role').in('user_id', profileIds).is('revoked_at', null)
       : { data: [] as Array<{ user_id: string; role: string }> };
 
     const roleByUserId = new Map((rolesData ?? []).map((r) => [r.user_id, r.role]));

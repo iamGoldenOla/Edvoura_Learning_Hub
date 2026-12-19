@@ -1,10 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { canViewerAccessStudent, requireApiViewer } from '@/lib/auth/guards';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireApiViewer();
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
-    const { studentId, subject, topic, isCorrect } = body;
+    const { subject, topic, isCorrect } = body;
+    const requestedStudentId = typeof body?.studentId === 'string' ? body.studentId.trim() : '';
+    const studentId =
+      auth.viewer.currentUser.primaryRole === 'student'
+        ? auth.viewer.currentUser.userId
+        : requestedStudentId || auth.viewer.currentUser.userId;
+
+    if (
+      studentId !== auth.viewer.currentUser.userId &&
+      !(await canViewerAccessStudent(auth.viewer, studentId))
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     if (!studentId || !subject || !topic) {
       return NextResponse.json({ error: 'Missing required parameters: studentId, subject, topic' }, { status: 400 });

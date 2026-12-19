@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireApiApprovedTutorOrAdmin } from '@/lib/auth/guards';
 import {
   generateQuestionsWithGemini,
   ingestGeneratedQuestions,
@@ -8,6 +9,9 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireApiApprovedTutorOrAdmin();
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
     const {
       subject,

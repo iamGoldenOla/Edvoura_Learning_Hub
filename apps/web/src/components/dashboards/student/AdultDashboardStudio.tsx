@@ -300,6 +300,27 @@ export function AdultDashboardStudio({ dashboard, variant }: AdultDashboardStudi
             <div className="text-[10px] font-bold uppercase tracking-wider text-yellow">Progress</div>
             <div className="text-lg font-black">{dashboard.skillPoints ?? 0} pts</div>
           </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/dash/student/virtual-class"
+              className="rounded-xl border-2 border-dark bg-yellow px-3.5 py-2 text-xs font-black uppercase text-dark"
+            >
+              Start Class (Edina)
+            </Link>
+            <Link
+              href="/dash/student/podcast"
+              className="rounded-xl border-2 border-white/30 bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-black uppercase text-white"
+            >
+              Live Podcast
+            </Link>
+            <Link
+              href="/dash/student/practice"
+              className="rounded-xl border-2 border-white/30 bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-black uppercase text-white"
+            >
+              Practice &amp; Goals
+            </Link>
+          </div>
         </div>
       </section>
 

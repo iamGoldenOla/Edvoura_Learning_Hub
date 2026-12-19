@@ -1,5 +1,28 @@
 # CHANGELOG_INTERNAL.md
 
+## [1.1.0] - 2026-12-19
+
+### Tutor Edina & Eddy (Phases 1–6) + Security Hardening
+
+- **Security & Foundation Hardening**:
+  - Added shared server-side guards in `apps/web/src/lib/auth/guards.ts` and authenticated 6 previously open `supabaseAdmin` routes (`question-bank/generate`, `question-bank/ingest-external`, `admin/question-bank/review-list`, `admin/question-bank/action`, `student/topic-mastery/update`, `student/topic-mastery/list`).
+  - Added `apps/web/src/app/dash/tutor/layout.tsx` and enforced `requireServerActionApprovedTutorOrAdmin()` across tutor builder & schedule server actions.
+  - Filtered `.is('revoked_at', null)` on `user_roles` queries in `apps/web/src/lib/app-context.ts`.
+  - Added RLS hardening migration `supabase/migrations/20261219100000_harden_question_bank_and_compliance_rls.sql`.
+- **Phase 1 (Prompts, Safety & Schema)**:
+  - Added feature flags (`featureFlags.ts`), versioned Pedagogy Canon & Ownership Rule prompt configs (`prompts/config.ts`), safeguarding + helpline + injection + PII + ownership routing (`safetyRules.ts`, `safety.ts`), server-side age/space separation (`spaceGuard.ts`), rate/token quotas (`quota.ts`), and model-agnostic adapter (`aiAdapter.ts`).
+  - Added `supabase/migrations/20261219110000_edina_eddy_tutor_foundation.sql` (`lesson_plans`, `tutor_sessions`, `podcast_sessions`, `session_messages`, `mastery_records`, `class_signals`, `safeguarding_flags`, `tutor_feedback`, `ai_usage_quotas`).
+- **Phase 2 (Virtual Class MVP)**:
+  - Added SNAP lesson service (`snapLessonService.ts`), `/api/edina/virtual-class`, and `EdinaVirtualClassV2.tsx` with Read-Ahead pack, Check-for-Understanding diagnostics, Feynman teach-back, exit ticket, downloadable notes, accessibility toggles, and single-channel Edina input.
+- **Phase 3 (Edina Practice Mode)**:
+  - Added syllabus isolation (`examSyllabuses.ts` for WAEC, NECO, JAMB, GCE, SAT, IGCSE), `/api/edina/practice`, `/dash/student/practice`, and `EdinaPracticeStudio.tsx` (Socratic 4-step homework help, untaught-topic SNAP teaching, exam drills, and spaced-repetition revision plans).
+- **Phase 4 (Live Podcast Class with Eddy)**:
+  - Added server-only `podcastOrchestrator.ts`, `/api/edina/podcast`, `/dash/student/podcast`, and `EdinaPodcastStage.tsx` with pacing guards, anonymized `class_signals`, cohort separation, replays, and educator pre-approval gating for Eddy questions.
+- **Phase 5 (Exam Prep & Adult Spaces + Educator/Parent Review)**:
+  - Added `/api/tutor/edina-review`, `/dash/tutor/edina-review` (`EdinaEducatorReviewPanel.tsx`), and parent Edina mastery summary on `/dash/parent/reports`.
+- **Phase 6 (Evaluation Harness)**:
+  - Added 220-scenario evaluation suite in `apps/web/scripts/eval-edina-200.mjs` alongside `apps/web/scripts/verify-edina-foundation.mjs`.
+
 ## [1.0.0] - 2026-05-01
 
 ### Phase 5: Billing and Entitlements
