@@ -378,7 +378,7 @@ export default function Navbar() {
 
                   <Link
                     href="/signup"
-                    className="glass-pill-btn-gold whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] xl:text-[12.5px] leading-none font-heading font-black uppercase tracking-[0.08em]"
+                    className="glass-pill-btn inline-flex items-center justify-center text-center whitespace-nowrap rounded-full px-4 py-1.5 text-xs xl:text-[13px] leading-none font-heading font-black uppercase tracking-[0.12em]"
                   >
                     Get Started
                   </Link>
@@ -517,7 +517,7 @@ export default function Navbar() {
                     <Link
                       href="/signup"
                       onClick={() => setMobileOpen(false)}
-                      className="glass-pill-btn-gold mt-2 w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
+                      className="glass-pill-btn mt-2 w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
                     >
                       Get Started →
                     </Link>
@@ -527,7 +527,7 @@ export default function Navbar() {
                     <Link
                       href="/dash"
                       onClick={() => setMobileOpen(false)}
-                      className="glass-pill-btn-gold w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
+                      className="glass-pill-btn-navy w-full rounded-full px-6 py-2.5 text-center font-heading font-black uppercase tracking-widest leading-none"
                     >
                       Go to Dashboard
                     </Link>

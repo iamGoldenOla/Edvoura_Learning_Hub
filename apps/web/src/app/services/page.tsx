@@ -54,7 +54,7 @@ export default function ServicesPage() {
           <>
             <Link
               href="/signup?role=parent"
-              className="glass-pill-btn-gold inline-flex items-center gap-2 rounded-full px-5 py-2 font-heading text-xs sm:text-sm leading-none font-black uppercase tracking-wider"
+              className="glass-pill-btn-navy inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 font-heading text-xs sm:text-sm leading-none font-black uppercase tracking-wider"
             >
               Start Free Trial Session <ArrowRight className="w-4 h-4" />
             </Link>

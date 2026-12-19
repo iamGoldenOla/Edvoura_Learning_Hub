@@ -64,7 +64,7 @@ export default function InfoPageShell({
             <p className="text-lg font-bold sm:text-xl">Need help with something more specific?</p>
             <Link
               href={ctaHref}
-              className="glass-pill-btn-gold mt-6 inline-flex w-full items-center justify-center rounded-full px-7 py-2.5 font-heading text-sm sm:text-base leading-none font-black uppercase tracking-[0.12em] sm:w-auto"
+              className="glass-pill-btn-navy mt-6 inline-flex w-full items-center justify-center rounded-full px-7 py-2.5 font-heading text-sm sm:text-base leading-none font-black uppercase tracking-[0.12em] sm:w-auto"
             >
               {ctaLabel}
             </Link>

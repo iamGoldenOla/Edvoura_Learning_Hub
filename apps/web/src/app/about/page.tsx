@@ -30,7 +30,7 @@ export default function AboutPage() {
           <>
             <Link
               href="/signup?role=parent"
-              className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
+              className="glass-pill-btn-navy inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
             >
               Get Started Today <ArrowRight className="w-4 h-4" />
             </Link>
@@ -133,7 +133,7 @@ export default function AboutPage() {
           </h2>
           <Link
             href="/careers"
-            className="glass-pill-btn-gold inline-flex items-center justify-center gap-2 font-heading font-black px-8 sm:px-10 py-3 rounded-full text-base sm:text-xl leading-none w-full sm:w-auto"
+            className="glass-pill-btn-navy inline-flex items-center justify-center gap-2 font-heading font-black px-8 sm:px-10 py-3 rounded-full text-base sm:text-xl leading-none w-full sm:w-auto"
           >
             VIEW OPENINGS <ArrowRight className="w-5 h-5" />
           </Link>

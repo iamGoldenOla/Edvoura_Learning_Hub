@@ -61,7 +61,7 @@ export default function PricingPage() {
         actions={
           <Link
             href="/signup?role=parent"
-            className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
+            className="glass-pill-btn-navy inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
           >
             Book Free Trial Session <ArrowRight className="w-4 h-4" />
           </Link>

@@ -438,23 +438,41 @@ input, textarea, select, button {
 
 /* Shared fitted frosted-glass pill buttons across home & marketing pages */
 .glass-pill-btn {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(255, 255, 255, 0.06) 52%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
   border-radius: 9999px;
   color: #ffffff;
   box-shadow:
     0 3px 0 rgba(6, 14, 28, 0.42),
-    0 8px 18px rgba(6, 14, 28, 0.22),
-    inset 0 1px 1px rgba(255, 255, 255, 0.56);
+    0 8px 20px rgba(6, 14, 28, 0.24),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.18);
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .glass-pill-btn:hover {
   transform: translateY(-1px);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.14) 100%);
-  border-color: rgba(245, 197, 24, 0.82);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.2) 48%,
+    rgba(255, 255, 255, 0.1) 52%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 4px 0 rgba(6, 14, 28, 0.48),
+    0 12px 24px rgba(6, 14, 28, 0.3),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.24);
 }
 
 .glass-pill-btn:active {
@@ -462,27 +480,35 @@ input, textarea, select, button {
 }
 
 .glass-pill-btn-gold {
-  background: linear-gradient(180deg, rgba(255, 224, 92, 0.86) 0%, rgba(245, 197, 24, 0.72) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid rgba(255, 246, 196, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(59, 130, 246, 0.68) 0%,
+    rgba(29, 78, 216, 0.78) 48%,
+    rgba(15, 42, 102, 0.88) 52%,
+    rgba(24, 68, 158, 0.82) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(191, 219, 254, 0.78);
   border-radius: 9999px;
-  color: #0A1628;
+  color: #ffffff;
   box-shadow:
-    0 3px 0 rgba(154, 116, 0, 0.72),
-    0 8px 18px rgba(10, 22, 40, 0.18),
-    inset 0 1px 1px rgba(255, 255, 255, 0.82);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease, background 0.15s ease;
+    0 3px 0 rgba(6, 14, 28, 0.56),
+    0 10px 22px rgba(15, 42, 102, 0.32),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.8),
+    inset 0 -1px 2px rgba(96, 165, 250, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .glass-pill-btn-gold:hover {
   transform: translateY(-1px);
-  filter: brightness(1.03);
-  background: linear-gradient(180deg, rgba(255, 232, 118, 0.94) 0%, rgba(245, 197, 24, 0.82) 100%);
+  filter: brightness(1.06);
+  border-color: rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 4px 0 rgba(154, 116, 0, 0.8),
-    0 12px 24px rgba(10, 22, 40, 0.24),
-    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+    0 4px 0 rgba(6, 14, 28, 0.62),
+    0 14px 28px rgba(29, 78, 216, 0.38),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(147, 197, 253, 0.55);
 }
 
 .glass-pill-btn-gold:active {
@@ -490,23 +516,35 @@ input, textarea, select, button {
 }
 
 .glass-pill-btn-navy {
-  background: linear-gradient(180deg, rgba(18, 45, 86, 0.86) 0%, rgba(10, 22, 40, 0.78) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(
+    180deg,
+    rgba(59, 130, 246, 0.68) 0%,
+    rgba(29, 78, 216, 0.78) 48%,
+    rgba(15, 42, 102, 0.88) 52%,
+    rgba(24, 68, 158, 0.82) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(191, 219, 254, 0.78);
   border-radius: 9999px;
   color: #ffffff;
   box-shadow:
-    0 3px 0 rgba(6, 14, 28, 0.55),
-    0 8px 18px rgba(10, 22, 40, 0.22),
-    inset 0 1px 1px rgba(255, 255, 255, 0.38);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    0 3px 0 rgba(6, 14, 28, 0.56),
+    0 10px 22px rgba(15, 42, 102, 0.32),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.8),
+    inset 0 -1px 2px rgba(96, 165, 250, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
 }
 
 .glass-pill-btn-navy:hover {
   transform: translateY(-1px);
-  background: linear-gradient(180deg, rgba(24, 58, 108, 0.92) 0%, rgba(10, 22, 40, 0.86) 100%);
-  border-color: rgba(245, 197, 24, 0.72);
+  filter: brightness(1.06);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 4px 0 rgba(6, 14, 28, 0.62),
+    0 14px 28px rgba(29, 78, 216, 0.38),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(147, 197, 253, 0.55);
 }
 
 .glass-pill-btn-navy:active {
@@ -514,23 +552,35 @@ input, textarea, select, button {
 }
 
 .glass-pill-btn-light {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(236, 244, 255, 0.56) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid rgba(10, 22, 40, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(232, 242, 255, 0.62) 48%,
+    rgba(214, 230, 252, 0.54) 52%,
+    rgba(238, 246, 255, 0.72) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(29, 78, 216, 0.28);
   border-radius: 9999px;
   color: #0A1628;
   box-shadow:
     0 3px 0 rgba(10, 22, 40, 0.16),
-    0 8px 18px rgba(10, 22, 40, 0.1),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    0 8px 18px rgba(29, 78, 216, 0.12),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(191, 219, 254, 0.45);
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .glass-pill-btn-light:hover {
   transform: translateY(-1px);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(236, 244, 255, 0.76) 100%);
-  border-color: rgba(10, 22, 40, 0.48);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(239, 246, 255, 0.82) 50%,
+    rgba(219, 234, 254, 0.78) 100%
+  );
+  border-color: rgba(29, 78, 216, 0.55);
 }
 
 .glass-pill-btn-light:active {

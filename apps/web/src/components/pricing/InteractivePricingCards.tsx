@@ -141,7 +141,7 @@ export default function InteractivePricingCards() {
       popular: true,
       color: 'bg-navy',
       textColor: 'text-white',
-      btnColor: 'glass-pill-btn-gold',
+      btnColor: 'glass-pill-btn-navy',
     },
     {
       name: 'Elite Immersion & Exam Prep',
@@ -195,7 +195,7 @@ export default function InteractivePricingCards() {
                 onClick={() => setSelectedCurrency(code)}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs leading-none font-black transition-all cursor-pointer ${
                   isSelected
-                    ? 'glass-pill-btn-gold scale-105'
+                    ? 'glass-pill-btn-navy scale-105'
                     : 'glass-pill-btn-light opacity-80 hover:opacity-100'
                 }`}
               >

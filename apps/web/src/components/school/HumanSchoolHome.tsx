@@ -186,16 +186,16 @@ export default function HumanSchoolHome() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/campus"
-                className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider"
+                className="glass-pill-btn-navy inline-flex items-center justify-center text-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider"
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-4 h-4 shrink-0" />
                 Explore 3D School Campus
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
 
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="glass-pill-btn-navy inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-extrabold text-xs sm:text-sm leading-none uppercase tracking-wider"
+                className="glass-pill-btn-light inline-flex items-center justify-center text-center gap-2 px-5 py-2.5 rounded-full font-heading font-extrabold text-xs sm:text-sm leading-none uppercase tracking-wider"
               >
                 {dashboardHref ? 'Open My Dashboard' : 'Enroll / Sign Up Free'}
                 <ArrowRight className="w-4 h-4" />
@@ -468,11 +468,11 @@ export default function HumanSchoolHome() {
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/campus"
-                className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider"
+                className="glass-pill-btn-navy inline-flex items-center justify-center text-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs sm:text-sm leading-none uppercase tracking-wider"
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-4 h-4 shrink-0" />
                 Launch Pure 3D Campus
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
               <Link
                 href="/signup"
@@ -824,7 +824,7 @@ export default function HumanSchoolHome() {
             <div className="flex flex-wrap justify-center gap-3">
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="glass-pill-btn-gold inline-flex items-center gap-2 font-heading font-black px-7 py-2.5 rounded-full text-sm sm:text-base leading-none uppercase tracking-wider"
+                className="glass-pill-btn-navy inline-flex items-center justify-center text-center gap-2 font-heading font-black px-7 py-2.5 rounded-full text-sm sm:text-base leading-none uppercase tracking-wider"
               >
                 {dashboardHref ? 'Open Dashboard' : 'Join Edvoura Now'}
                 <ArrowRight className="w-5 h-5" />

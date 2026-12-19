@@ -524,10 +524,10 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
       <div className={`fixed bottom-4 left-3 right-20 md:right-auto md:top-[80px] md:left-4 md:bottom-auto z-40 flex flex-wrap items-center gap-2 transition-opacity duration-300 ${curtainOpen && !isInspecting ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         <Link
           href={focusedComplex?.gradeNumbers[0] ? `/signup?role=parent&grade=${focusedComplex.gradeNumbers[0]}` : '/signup?role=parent'}
-          className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider"
+          className="glass-pill-btn inline-flex items-center justify-center text-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-[0.1em]"
         >
-          <span>{dashboardHref ? 'Open Dashboard' : 'Enroll / Sign Up Free'}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <span className="text-center">{dashboardHref ? 'Open Dashboard' : 'Enroll / Sign Up Free'}</span>
+          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
         </Link>
         {campusOnly && (
           <div className="campus-glass-card inline-flex items-center gap-1 p-1 rounded-full">
@@ -582,7 +582,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                 aria-label={cameraAngle === 'birdseye' ? 'Return to street-level tour' : 'Switch to Aerial Campus Map'}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                   cameraAngle === 'birdseye'
-                    ? 'campus-btn-3d-gold'
+                    ? 'glass-pill-btn-navy'
                     : 'text-white/85 hover:bg-white/15'
                 }`}
               >
@@ -596,7 +596,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                   aria-label={pureView ? 'Show info cards' : 'Hide info cards for clean view'}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                     pureView
-                      ? 'campus-btn-3d-gold'
+                      ? 'glass-pill-btn-navy'
                       : 'text-white/85 hover:bg-white/15'
                   }`}
                 >
@@ -628,7 +628,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               }}
               title="Return to full campus overview"
               aria-label="Return to campus overview"
-              className="campus-btn-3d-gold inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-heading font-extrabold cursor-pointer"
+              className="glass-pill-btn-navy inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full text-[11px] leading-none font-heading font-extrabold cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span className="hidden sm:inline">Overview</span>
@@ -716,7 +716,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               <button
                 type="button"
                 onClick={() => openComplexTour(focusedComplex.id)}
-                className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider cursor-pointer"
+                className="glass-pill-btn-navy inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider cursor-pointer"
               >
                 Enter 360° Classroom
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -752,7 +752,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                 onClick={() => focusAudienceComplex(active ? null : item.id)}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-heading font-bold cursor-pointer transition-all ${
                   active
-                    ? 'campus-btn-3d-gold'
+                    ? 'glass-pill-btn-navy'
                     : 'text-white/90 hover:bg-white/15 hover:text-[#F5C518]'
                 }`}
               >
@@ -811,7 +811,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               </button>
               <Link
                 href={dashboardHref ?? '/signup?role=parent'}
-                className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-wider"
+                className="glass-pill-btn inline-flex items-center justify-center text-center gap-1.5 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black uppercase tracking-[0.1em]"
               >
                 {dashboardHref ? 'Resume Dashboard' : 'Sign Up Free'}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -867,7 +867,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <Link
                   href={dashboardHref ?? '/signup?role=parent'}
-                  className="glass-pill-btn-gold inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-heading font-black text-[11px] leading-none uppercase tracking-wider"
+                  className="glass-pill-btn inline-flex items-center justify-center text-center gap-1.5 px-4 py-1.5 rounded-full font-heading font-black text-[11px] leading-none uppercase tracking-wider"
                 >
                   {dashboardHref ? 'Open My Dashboard' : 'Enroll / Sign Up'}
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -949,7 +949,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                   type="button"
                   onClick={() => setGradeTab('grid')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-heading font-extrabold cursor-pointer transition-all ${
-                    gradeTab === 'grid' ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-[#F5C518]'
+                    gradeTab === 'grid' ? 'glass-pill-btn-navy' : 'text-white/85 hover:text-[#F5C518]'
                   }`}
                 >
                   Grades 1–12
@@ -958,7 +958,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                   type="button"
                   onClick={() => setGradeTab('plots')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-heading font-extrabold cursor-pointer transition-all ${
-                    gradeTab === 'plots' ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-[#F5C518]'
+                    gradeTab === 'plots' ? 'glass-pill-btn-navy' : 'text-white/85 hover:text-[#F5C518]'
                   }`}
                 >
                   Student Homes
@@ -967,7 +967,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                   type="button"
                   onClick={() => setGradeTab('directory')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-heading font-extrabold cursor-pointer transition-all ${
-                    gradeTab === 'directory' ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-[#F5C518]'
+                    gradeTab === 'directory' ? 'glass-pill-btn-navy' : 'text-white/85 hover:text-[#F5C518]'
                   }`}
                 >
                   Search
@@ -997,12 +997,12 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                       onClick={() => openGradeTour(grade.gradeNumber)}
                       className={`p-2.5 rounded-xl text-left cursor-pointer ${
                         isSel
-                          ? 'campus-btn-3d-gold'
+                          ? 'glass-pill-btn-navy !rounded-xl'
                           : 'campus-glass-tile'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className={`text-xs font-heading font-extrabold ${isSel ? 'text-[#0A1628]' : 'text-white'}`}>
+                        <span className="text-xs font-heading font-extrabold text-white">
                           Grade {grade.gradeNumber}
                         </span>
                         <span
@@ -1010,7 +1010,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                           style={{ backgroundColor: grade.accentColor }}
                         />
                       </div>
-                      <span className={`block text-[11px] mt-0.5 ${isSel ? 'text-[#0A1628]/80 font-bold' : 'text-white/75'}`}>
+                      <span className={`block text-[11px] mt-0.5 ${isSel ? 'text-white/90 font-bold' : 'text-white/75'}`}>
                         {grade.gemstoneName} · {grade.gradeNumber <= 6 ? 'Elementary' : grade.gradeNumber <= 9 ? 'Junior' : 'Senior'}
                       </span>
                     </button>
@@ -1029,11 +1029,11 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                       key={plot.id}
                       href={`/campus/${plot.id}`}
                       className={`p-2.5 rounded-xl text-left cursor-pointer ${
-                        isSel ? 'campus-btn-3d-gold' : 'campus-glass-tile'
+                        isSel ? 'glass-pill-btn-navy !rounded-xl' : 'campus-glass-tile'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className={`inline-flex items-center gap-1 text-xs font-heading font-extrabold ${isSel ? 'text-[#0A1628]' : 'text-white'}`}>
+                        <span className="inline-flex items-center gap-1 text-xs font-heading font-extrabold text-white">
                           <Home className="w-3 h-3" />
                           {plot.label}
                         </span>
@@ -1188,7 +1188,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
                 <button
                   type="button"
                   onClick={() => openComplexTour('staff-quarters')}
-                  className="glass-pill-btn-gold shrink-0 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black cursor-pointer"
+                  className="glass-pill-btn-navy shrink-0 px-4 py-1.5 rounded-full text-xs leading-none font-heading font-black cursor-pointer"
                 >
                   Enter 360°
                 </button>
@@ -1299,7 +1299,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
                 href="/signup"
-                className="glass-pill-btn-gold inline-flex items-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
+                className="glass-pill-btn inline-flex items-center justify-center text-center gap-2 px-5 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
               >
                 Start Sign Up
                 <ArrowRight className="w-4 h-4" />
@@ -1468,7 +1468,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
               {selectedFacility.route && selectedFacility.status === 'operational' && (
                 <Link
                   href={selectedFacility.route}
-                  className="glass-pill-btn-gold w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
+                  className="glass-pill-btn-navy w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
                 >
                   {selectedFacility.route === '/dash/student/games'
                     ? 'Open Student Games Arena'
@@ -1556,7 +1556,7 @@ export default function SchoolSheets({ campusOnly = false }: { campusOnly?: bool
             <div className="flex flex-col gap-2.5">
               <Link
                 href="/dash/student/garden"
-                className="glass-pill-btn-gold w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
+                className="glass-pill-btn-navy w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider"
               >
                 Open Student Garden &amp; Home
                 <ArrowRight className="w-4 h-4" />

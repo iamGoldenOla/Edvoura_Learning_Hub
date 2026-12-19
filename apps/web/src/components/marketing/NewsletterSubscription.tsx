@@ -190,7 +190,7 @@ export default function NewsletterSubscription({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="glass-pill-btn-gold rounded-full px-5 py-2.5 font-heading font-black text-xs leading-none uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+                  className="glass-pill-btn-navy rounded-full px-5 py-2.5 font-heading font-black text-xs leading-none uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
                 >
                   {loading ? (
                     <>
