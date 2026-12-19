@@ -45,10 +45,11 @@ const studentTutorRoute = fs.readFileSync(
 assert.doesNotMatch(studentTutorRoute, /NEVER mention AI/i);
 assert.match(studentTutorRoute, /transparent that you are an AI tutor/i);
 
-console.log('4. Checking Virtual Class V2 & Practice Studio have NO Eddy student input...');
+console.log('4. Checking Unified Virtual Classroom & Practice Studio have NO Eddy student input...');
 for (const uiRel of [
-  'src/components/dashboards/student/EdinaVirtualClassV2.tsx',
+  'src/components/dashboards/student/EdinaVirtualClassroom.tsx',
   'src/components/dashboards/student/EdinaPracticeStudio.tsx',
+  'src/components/dashboards/student/EdinaPodcastStage.tsx',
 ]) {
   const uiTxt = fs.readFileSync(path.join(webRoot, uiRel), 'utf8');
   assert.doesNotMatch(uiTxt, /Ask Eddy|Chat with Eddy|Eddy Quiz/i, `Found forbidden Eddy input in ${uiRel}`);

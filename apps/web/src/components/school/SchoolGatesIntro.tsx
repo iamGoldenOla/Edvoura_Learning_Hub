@@ -183,15 +183,15 @@ export default function SchoolGatesIntro({
         <div className="px-6 py-8 sm:px-10 sm:py-10">
           {/* Solid Edvoura Logo Crest & Wordmark */}
           <div className="inline-flex items-center gap-3.5 mb-5 animate-fade-up">
-            <div className="relative h-12 w-12 shrink-0 flex items-center justify-center rounded-xl border-[3px] border-[#0A1628] bg-[#F5C518]">
-              <span className="font-logo text-2xl text-[#0A1628] leading-none">E</span>
+            <div className="relative h-14 w-14 shrink-0 flex items-center justify-center rounded-xl border-[3px] border-[#0A1628] bg-[#F5C518]">
+              <span className="font-logo text-3xl text-[#0A1628] leading-none">E</span>
               <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
             <div className="text-left">
-              <span className="block font-logo text-2xl sm:text-[1.75rem] uppercase text-[#0A1628] leading-none">
+              <span className="block font-logo text-3xl sm:text-[2.35rem] uppercase text-[#0A1628] leading-none">
                 EDVOURA
               </span>
-              <span className="block font-logo text-[10px] tracking-[0.14em] uppercase text-[#0A1628] mt-1">
+              <span className="block font-logo text-xs sm:text-[13px] tracking-[0.14em] uppercase text-[#0A1628] mt-1">
                 LEARNING <span className="text-[#D97706]">HUB</span>.
               </span>
             </div>

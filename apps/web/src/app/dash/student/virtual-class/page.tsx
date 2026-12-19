@@ -1,7 +1,6 @@
 import { getStudentDashboardData, requireAppViewer } from '@/lib/app-context';
 import { createClient } from '@/utils/supabase/server';
-import { isEdinaFeatureEnabled } from '@/lib/edina/featureFlags';
-import VirtualClassHubClient from '@/components/dashboards/student/VirtualClassHubClient';
+import EdinaVirtualClassroom from '@/components/dashboards/student/EdinaVirtualClassroom';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -35,14 +34,10 @@ export default async function StudentVirtualClassPage(props: PageProps) {
   }
 
   const studentName = viewer.currentUser.profile?.fullName || 'Student';
-  const gradeLevelName =
+  const gradeLevel =
     viewer.currentUser.learnerProfile?.gradeLevelName ||
     dashboard?.profile.gradeLevelName ||
     'Grade 5';
-  const gradeLevelCode =
-    viewer.currentUser.learnerProfile?.gradeLevelCode ||
-    dashboard?.profile.gradeLevelCode ||
-    'grade_5';
   const rawAvatarPath = viewer.currentUser.profile?.avatarPath || null;
   const studentAvatarSrc =
     rawAvatarPath && (rawAvatarPath.startsWith('/') || rawAvatarPath.startsWith('http'))
@@ -51,17 +46,15 @@ export default async function StudentVirtualClassPage(props: PageProps) {
 
   return (
     <div className="mx-auto w-full max-w-[1640px] pb-8">
-      <VirtualClassHubClient
-        enableV2={isEdinaFeatureEnabled('EDINA_VIRTUAL_CLASS_V2')}
+      <EdinaVirtualClassroom
         initialTopic={searchParams.topic || ''}
-        initialSubject={searchParams.subject || 'Mathematics'}
+        initialSubject={searchParams.subject || 'General Studies'}
         initialNoteId={searchParams.noteId || ''}
         initialTerm={searchParams.term ? Number(searchParams.term) : undefined}
         initialWeek={searchParams.week ? Number(searchParams.week) : undefined}
         studentName={studentName}
         studentAvatarSrc={studentAvatarSrc}
-        gradeLevelName={gradeLevelName}
-        gradeLevelCode={gradeLevelCode}
+        gradeLevel={gradeLevel}
         learnerTrack={learnerTrack}
         initialSp={dashboard?.skillPoints ?? 0}
         initialStreak={dashboard?.dailyStreak ?? 1}

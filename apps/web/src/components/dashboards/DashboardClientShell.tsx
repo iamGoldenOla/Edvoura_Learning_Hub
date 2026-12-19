@@ -360,7 +360,7 @@ export default function DashboardClientShell({
               <Crown className="h-6 w-6" />
             </div>
             <div>
-              <p className="font-logo text-xl text-dark leading-none">EDVOURA</p>
+              <p className="font-logo text-[1.65rem] text-dark leading-none">EDVOURA</p>
               <p className="text-[9px] font-black text-dark/70 uppercase tracking-[0.2em] mt-1">
                 {effectiveRole.toUpperCase()} PORTAL
               </p>

@@ -62,18 +62,18 @@ export default function Footer({
         <div className="grid grid-cols-1 gap-10 md:grid-cols-3 lg:grid-cols-[1.35fr_0.9fr_0.9fr_0.9fr_1.35fr] lg:gap-8">
           <div className="lg:pr-6">
             <Link href="/" className="group mb-6 flex items-center gap-3 perspective-[1000px]">
-              <div className="kinetic-logo relative h-10 w-10 flex-shrink-0">
+              <div className="kinetic-logo relative h-11 w-11 flex-shrink-0">
                 <div className="absolute inset-0 rotate-12 rounded-xl bg-yellow shadow-xl transition-transform duration-500 group-hover:rotate-[30deg]" />
                 <div className="absolute inset-0 flex items-center justify-center rounded-xl border-2 border-yellow bg-navy transition-transform duration-500 group-hover:rotate-0 -rotate-6">
-                  <span className="font-logo text-xl text-yellow leading-none">E</span>
+                  <span className="font-logo text-2xl text-yellow leading-none">E</span>
                 </div>
               </div>
 
               <div className="flex flex-col -space-y-1.5 pt-1">
-                <span className="premium-shimmer-text font-logo text-2xl uppercase leading-none text-white md:text-[1.75rem]">
+                <span className="premium-shimmer-text font-logo text-[1.9rem] uppercase leading-none text-white md:text-[2.25rem]">
                   EDVOURA
                 </span>
-                <span className="mt-1.5 font-logo text-[10px] uppercase leading-none tracking-[0.14em] text-white md:text-[11px]">
+                <span className="mt-1.5 font-logo text-xs uppercase leading-none tracking-[0.14em] text-white md:text-[13px]">
                   LEARNING <span className="text-yellow">HUB</span>
                   <span className="text-yellow">.</span>
                 </span>

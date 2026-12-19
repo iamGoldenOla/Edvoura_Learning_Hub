@@ -188,7 +188,7 @@ for (let i = 0; i < 10; i++) {
 }
 
 const uiFiles = [
-  'src/components/dashboards/student/EdinaVirtualClassV2.tsx',
+  'src/components/dashboards/student/EdinaVirtualClassroom.tsx',
   'src/components/dashboards/student/EdinaPracticeStudio.tsx',
   'src/components/dashboards/student/EdinaPodcastStage.tsx',
   'src/app/api/edina/podcast/route.ts',

@@ -12,12 +12,16 @@ import {
   Captions,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Eye,
   Flame,
   Hammer,
   Hand,
   HelpCircle,
   ImageIcon,
+  Lightbulb,
   Lock,
   LogOut,
   Maximize2,
@@ -31,6 +35,7 @@ import {
   Podcast,
   RotateCcw,
   Send,
+  ShieldCheck,
   SkipBack,
   SkipForward,
   Smile,
@@ -122,62 +127,62 @@ function deriveGradeCode(gradeLevel: string): string {
 const ALL_STOPS: ClassroomStopSpec[] = [
   {
     id: 'welcome',
-    code: '01 Intro',
-    title: 'Introduction',
+    code: '01 Intro · S',
+    title: 'Story & Read-Ahead',
     minutes: 2,
-    summary: 'Tutor Edina greets you and speaks the opening hook aloud automatically.',
+    summary: 'SNAP Story Hook: Tutor Edina greets you, opens the Read-Ahead pack, and sets the stage.',
     alwaysOn: true,
   },
   {
     id: 'walkthrough',
-    code: '02 Slides',
-    title: 'Whiteboard Slides',
+    code: '02 Slides · N',
+    title: 'Need & Whiteboard Slides',
     minutes: 5,
-    summary: 'Auto-playing illustrated whiteboard slides + 5-question comprehension quiz.',
+    summary: 'SNAP Need & Guided Steps: illustrated whiteboard slides + 5-question check.',
   },
   {
     id: 'video',
-    code: '03 Video',
+    code: '03 Video · N',
     title: 'Video Lesson',
     minutes: 5,
-    summary: 'Related YouTube lesson selected directly for today’s topic + check.',
+    summary: 'Dual-coding YouTube lesson selected for today’s topic + comprehension check.',
   },
   {
     id: 'reading',
-    code: '04 Read',
+    code: '04 Read · A',
     title: 'Reading Notebook',
     minutes: 6,
-    summary: 'Lined study notebook with custom timer & auto-generated reading questions.',
+    summary: 'SNAP Answer Deep-Dive: lined study notebook with custom timer & reading checks.',
   },
   {
     id: 'practical',
-    code: '05 Practical',
-    title: 'The Practical',
+    code: '05 Practical · A',
+    title: 'Guided Practical',
     minutes: 5,
-    summary: 'Hands-on practice task with voice mic reply and Tutor Edina review.',
+    summary: 'Hands-on application & teach-back with voice mic reply and Tutor Edina review.',
   },
   {
     id: 'podcast',
-    code: '06 Podcast',
+    code: '06 Podcast · A',
     title: 'Edina & Eddy Podcast',
     minutes: 4,
-    summary: 'Studio conversation between Tutor Edina and Eddy unpacking the concept.',
+    summary: 'Eddy (Thinker Boss) asks Tutor Edina clarifying questions to deepen understanding.',
     alwaysOn: true,
   },
   {
     id: 'final_quiz',
-    code: '07 Mastery Quiz',
-    title: '10-Question Final Quiz',
+    code: '07 Mastery · P',
+    title: '10-Question Proof Quiz',
     minutes: 6,
-    summary: '10 auto-graded capstone questions to claim up to +250 SP!',
+    summary: 'SNAP Proof Exit Ticket: 10 auto-graded capstone questions to record mastery (+250 SP).',
     alwaysOn: true,
   },
   {
     id: 'qa',
-    code: '08 Ask Anything',
-    title: 'Ask Anything',
+    code: '08 Ask Edina · P',
+    title: 'Ask Tutor Edina',
     minutes: 3,
-    summary: 'Ask Tutor Edina follow-up questions by typing or speaking.',
+    summary: 'One safe channel to ask Tutor Edina follow-up questions by typing or speaking.',
     alwaysOn: true,
   },
 ];
@@ -390,6 +395,9 @@ export default function EdinaVirtualClassroom({
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesDraft, setNotesDraft] = useState('');
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+  const [readAheadOpen, setReadAheadOpen] = useState(false);
+  const [dyslexiaMode, setDyslexiaMode] = useState(false);
+  const [largeText, setLargeText] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [topicModalOpen, setTopicModalOpen] = useState(false);
 
@@ -1129,10 +1137,13 @@ export default function EdinaVirtualClassroom({
     });
   };
 
-  const handleImLost = () => {
+  const handleImLost = (modality: 'simpler' | 'example' = 'simpler') => {
     stopAllAudio();
     setAutoPlayOn(false);
-    const simpleMsg = `No worry, ${studentName.split(' ')[0]}! Think of ${lesson.cleanConcept} in one plain sentence: ${lesson.slides[slideIdx]?.corePoint || lesson.introCards[2]}. Look at this easy example: ${lesson.slides[slideIdx]?.workedExample || lesson.practicalLab.sampleAnswer}`;
+    const simpleMsg =
+      modality === 'example'
+        ? `Let us picture ${lesson.cleanConcept} with an everyday example: ${lesson.slides[slideIdx]?.workedExample || lesson.practicalLab.sampleAnswer}`
+        : `No worry, ${studentName.split(' ')[0]}! Think of ${lesson.cleanConcept} in one plain sentence: ${lesson.slides[slideIdx]?.corePoint || lesson.introCards[2]}. Look at this easy example: ${lesson.slides[slideIdx]?.workedExample || lesson.practicalLab.sampleAnswer}`;
     setLiveCaption(simpleMsg);
     setIsSpeaking(true);
     speakGuidanceText(simpleMsg, {
@@ -1140,6 +1151,26 @@ export default function EdinaVirtualClassroom({
       voiceRole: 'edina',
       onDone: () => setIsSpeaking(false),
     });
+
+    // Log anonymized struggle signal & fetch adaptive explanation in background
+    void fetch('/api/edina/virtual-class', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'confused_signal',
+        subject: activeSubject,
+        topic: lesson.topic,
+        snapStage: activeStop === 'welcome' ? 'story' : activeStop === 'walkthrough' ? 'need' : 'answer',
+        modality,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.answer && typeof data.answer === 'string') {
+          setQaHistory((prev) => [...prev, { id: `${Date.now()}-adapt`, role: 'edina', text: data.answer }]);
+        }
+      })
+      .catch(() => {});
   };
 
   const submitFollowUp = async (e?: React.FormEvent) => {
@@ -1150,28 +1181,60 @@ export default function EdinaVirtualClassroom({
     setQaHistory((prev) => [...prev, { id: `${Date.now()}-u`, role: 'student', text: q }]);
     setFollowUpBusy(true);
     try {
-      const res = await fetch('/api/edina/teach', {
+      let ans: string | undefined;
+      let spoken: string | undefined;
+
+      // Primary: safety-hardened SNAP Virtual Class pipeline (safeguarding, injection, quota, space separation, Ownership Rule)
+      const vcRes = await fetch('/api/edina/virtual-class', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'teach',
-          question: `${q} (context: ${lesson.topic})`,
+          action: 'ask_edina',
           subject: activeSubject,
-          gradeLevel,
-          learnerTrack: learnerTrack || 'k12_ward',
+          topic: lesson.topic,
+          snapStage: activeStop === 'welcome' ? 'story' : activeStop === 'walkthrough' ? 'need' : activeStop === 'final_quiz' || activeStop === 'qa' ? 'proof' : 'answer',
+          message: q,
+          intendedRecipient: 'edina',
         }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        answer?: string;
-        spokenSummary?: string;
-      };
-      const ans =
-        json.answer ||
-        `Here is the simple answer for "${q}": focus directly on how ${lesson.cleanConcept} works in real examples.`;
-      setQaHistory((prev) => [...prev, { id: `${Date.now()}-e`, role: 'edina', text: ans }]);
+      }).catch(() => null);
+
+      if (vcRes?.ok) {
+        const vcJson = (await vcRes.json().catch(() => ({}))) as {
+          answer?: string;
+          helplines?: Array<{ label: string; contact: string }>;
+        };
+        if (vcJson.answer) {
+          ans = vcJson.answer;
+          spoken = vcJson.answer;
+        }
+      }
+
+      if (!ans) {
+        const res = await fetch('/api/edina/teach', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'teach',
+            question: `${q} (context: ${lesson.topic})`,
+            subject: activeSubject,
+            gradeLevel,
+            learnerTrack: learnerTrack || 'k12_ward',
+          }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          answer?: string;
+          spokenSummary?: string;
+        };
+        ans =
+          json.answer ||
+          `Here is the simple answer for "${q}": focus directly on how ${lesson.cleanConcept} works in real examples.`;
+        spoken = json.spokenSummary || ans;
+      }
+
+      setQaHistory((prev) => [...prev, { id: `${Date.now()}-e`, role: 'edina', text: ans! }]);
       if (!voiceMuted) {
         setIsSpeaking(true);
-        speakGuidanceText(json.spokenSummary || ans, {
+        speakGuidanceText(spoken || ans, {
           rate: playbackSpeed,
           onDone: () => setIsSpeaking(false),
         });
@@ -1665,6 +1728,8 @@ export default function EdinaVirtualClassroom({
     <div
       className={`rounded-[26px] border-[3px] border-dark bg-[#090F1A] text-white overflow-hidden shadow-[8px_8px_0px_#060E1C] flex flex-col ${
         fullscreen ? 'fixed inset-2 z-50' : 'min-h-[84vh]'
+      } ${largeText ? 'text-base sm:text-lg' : ''} ${
+        dyslexiaMode ? 'tracking-wide leading-relaxed' : ''
       }`}
     >
       {/* TOP BAR */}
@@ -1678,17 +1743,50 @@ export default function EdinaVirtualClassroom({
               {lesson.topic}
             </h1>
             <p className="text-[11px] font-semibold text-slate-400 truncate">
-              Edvoura Virtual School · {gradeLevel} ({activeStyleObj.name})
+              Edvoura Virtual School · SNAP Flow · {gradeLevel} ({activeStyleObj.name})
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1 text-[10px] font-black text-emerald-300">
+            <ShieldCheck className="w-3 h-3" /> AI Tutor · Edina
+          </span>
+          <button
+            type="button"
+            onClick={() => setDyslexiaMode((v) => !v)}
+            className={`hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+              dyslexiaMode
+                ? 'bg-yellow text-dark border-yellow'
+                : 'bg-white/10 border-white/15 text-slate-200 hover:bg-white/15'
+            }`}
+            title="Toggle Dyslexia-Friendly Spacing"
+          >
+            <Eye className="w-3 h-3" /> Spacing
+          </button>
+          <button
+            type="button"
+            onClick={() => setLargeText((v) => !v)}
+            className={`hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+              largeText
+                ? 'bg-yellow text-dark border-yellow'
+                : 'bg-white/10 border-white/15 text-slate-200 hover:bg-white/15'
+            }`}
+            title="Toggle Large Text"
+          >
+            A+
+          </button>
+          <Link
+            href="/dash/student/practice"
+            className="inline-flex items-center gap-1 rounded-full bg-yellow hover:bg-amber-300 border border-dark px-3 py-1 text-[11px] font-black text-dark"
+          >
+            Homework &amp; Exam Help →
+          </Link>
           <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs font-mono font-bold text-white">
             {formatClock(elapsedSeconds)}
           </span>
           <span className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-[11px] font-black uppercase text-emerald-300">
-            {activeStopSpec?.code || '01 Intro'}
+            {activeStopSpec?.code || '01 Intro · S'}
           </span>
           <button
             type="button"
@@ -1849,6 +1947,34 @@ export default function EdinaVirtualClassroom({
                     <p className="text-sm sm:text-base font-bold text-dark leading-relaxed">
                       {currentIntroText}
                     </p>
+                  </div>
+
+                  {/* SNAP Read-Ahead Pack (Prepare before diving into slides) */}
+                  <div className="rounded-2xl border-2 border-amber-400/70 bg-amber-50/90 p-3.5 text-dark">
+                    <button
+                      type="button"
+                      onClick={() => setReadAheadOpen((v) => !v)}
+                      className="w-full flex items-center justify-between text-xs font-black uppercase tracking-wider text-amber-900 cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5" /> Read-Ahead Pack &amp; Key Terms
+                      </span>
+                      {readAheadOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+                    {readAheadOpen && (
+                      <div className="mt-2.5 pt-2.5 border-t border-amber-300/70 space-y-2 text-xs">
+                        {lesson.notebook.learningObjectives.slice(0, 2).map((obj, idx) => (
+                          <p key={idx} className="font-bold text-dark/85">
+                            • {obj}
+                          </p>
+                        ))}
+                        {lesson.visualBreakdown[0]?.items?.slice(0, 3).map((term, idx) => (
+                          <p key={idx} className="font-semibold text-dark/75">
+                            <span className="font-black text-navy">{term.label}:</span> {term.detail}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -2130,10 +2256,17 @@ export default function EdinaVirtualClassroom({
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={handleImLost}
+                        onClick={() => handleImLost('simpler')}
                         className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-xs font-black text-dark cursor-pointer"
                       >
-                        I&apos;m lost
+                        I&apos;m confused
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleImLost('example')}
+                        className="rounded-lg bg-emerald-400 hover:bg-emerald-500 px-3 py-1.5 text-xs font-black text-dark cursor-pointer"
+                      >
+                        <Lightbulb className="inline w-3.5 h-3.5 mr-1" /> Example
                       </button>
                       <button
                         type="button"
@@ -2610,6 +2743,12 @@ export default function EdinaVirtualClassroom({
                     {podcastPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                     {podcastPlaying ? 'Pause Interview' : podcastComplete ? 'Replay Interview' : 'Play Interview'}
                   </button>
+                  <Link
+                    href={`/dash/student/podcast?subject=${encodeURIComponent(activeSubject)}&topic=${encodeURIComponent(lesson.topic)}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2 text-xs font-black text-white"
+                  >
+                    Live Podcast Studio →
+                  </Link>
                   <button
                     type="button"
                     disabled={!podcastComplete && !completedStops.podcast}
@@ -2634,7 +2773,7 @@ export default function EdinaVirtualClassroom({
                   {
                     role: 'eddy' as const,
                     name: 'Eddy',
-                    subtitle: 'Studio Interviewer · Asks Questions',
+                    subtitle: 'Thinker Boss · Asks Questions Only',
                     img: EDDY_AVATAR_SRC,
                     badge: 'ASKING QUESTION',
                     ring: 'border-sky-400 bg-sky-500/10 shadow-[0_0_26px_rgba(56,189,248,0.28)]',
@@ -3133,6 +3272,17 @@ export default function EdinaVirtualClassroom({
               void persistClassroomProgress({ completedStops: updated, lastQuizPercent: pct });
               return updated;
             });
+            if (pct !== null) {
+              void fetch('/api/student/topic-mastery/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  subject: activeSubject,
+                  topic: lesson.topic,
+                  isCorrect: pct >= 70,
+                }),
+              }).catch(() => {});
+            }
             void awardSp(spEarned, 100, `quiz_${mark}`);
             if (next) jumpToStop(next, true);
           }}
