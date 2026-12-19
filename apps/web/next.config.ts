@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
       '../../comprehension_pdf/**',
       './comprehension_pdf/**',
       './public/sounds/**',
+      './public/fonts/**',
     ],
   },
   allowedDevOrigins: ['localhost', '127.0.0.1', '192.168.203.147'],

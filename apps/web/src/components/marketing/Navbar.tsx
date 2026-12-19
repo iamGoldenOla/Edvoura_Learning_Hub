@@ -143,20 +143,20 @@ export default function Navbar() {
             <div className="kinetic-logo relative h-8 w-8 flex-shrink-0 sm:h-10 sm:w-10 xl:h-11 xl:w-11">
               <div className="absolute inset-0 rotate-12 rounded-xl bg-yellow shadow-[4px_4px_0px_rgba(0,0,0,0.2)] transition-transform duration-500 group-hover:rotate-[30deg]" />
               <div className="absolute inset-0 flex items-center justify-center rounded-xl border-2 border-yellow bg-navy shadow-xl transition-transform duration-500 group-hover:rotate-0 -rotate-6">
-                <span className="font-heading text-base font-black text-yellow sm:text-xl xl:text-2xl">E</span>
+                <span className="font-logo text-base text-yellow sm:text-xl xl:text-2xl leading-none">E</span>
               </div>
               <div className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-navy bg-success shadow-lg" />
             </div>
 
             <div className="flex min-w-0 flex-col justify-center">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="campus-title-3d premium-shimmer-text font-heading text-[clamp(0.96rem,6.8vw,1.55rem)] font-black leading-none tracking-[-0.045em] uppercase text-white lg:text-[1.6rem] xl:text-[1.8rem]">
+                <span className="campus-title-3d premium-shimmer-text font-logo text-[clamp(1.05rem,7vw,1.68rem)] leading-none uppercase text-white lg:text-[1.72rem] xl:text-[1.92rem]">
                   EDVOURA
                 </span>
                 <div className="hidden h-[2px] w-4 bg-yellow/50 xl:block xl:w-6" />
               </div>
               <div className="flex min-w-0 flex-col mt-0.5">
-                <span className="font-heading text-[7px] font-black leading-none tracking-[0.14em] uppercase text-white shadow-sm sm:text-[9px] xl:text-[10px]">
+                <span className="font-logo text-[8px] leading-none tracking-[0.12em] uppercase text-white shadow-sm sm:text-[10px] xl:text-[11px]">
                   LEARNING <span className="text-yellow">HUB</span>
                   <span className="text-yellow">.</span>
                 </span>
@@ -435,7 +435,7 @@ export default function Navbar() {
             </div>
 
             <div className="mb-6 rounded-2xl border-2 border-white/10 bg-navy px-4 py-3">
-              <p className="font-heading text-lg font-black uppercase text-white">Edvoura Learning Hub</p>
+              <p className="font-logo text-xl uppercase text-white">Edvoura Learning Hub</p>
               <p className="mt-1 text-xs font-bold uppercase tracking-[0.16em] text-yellow">
                 Where learners&apos; dreams come true
               </p>

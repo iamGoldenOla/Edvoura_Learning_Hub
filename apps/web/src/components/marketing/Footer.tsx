@@ -65,15 +65,15 @@ export default function Footer({
               <div className="kinetic-logo relative h-10 w-10 flex-shrink-0">
                 <div className="absolute inset-0 rotate-12 rounded-xl bg-yellow shadow-xl transition-transform duration-500 group-hover:rotate-[30deg]" />
                 <div className="absolute inset-0 flex items-center justify-center rounded-xl border-2 border-yellow bg-navy transition-transform duration-500 group-hover:rotate-0 -rotate-6">
-                  <span className="font-heading text-xl font-black text-yellow">E</span>
+                  <span className="font-logo text-xl text-yellow leading-none">E</span>
                 </div>
               </div>
 
               <div className="flex flex-col -space-y-1.5 pt-1">
-                <span className="premium-shimmer-text font-heading text-xl font-black uppercase leading-none tracking-tighter text-white md:text-2xl">
+                <span className="premium-shimmer-text font-logo text-2xl uppercase leading-none text-white md:text-[1.75rem]">
                   EDVOURA
                 </span>
-                <span className="mt-1 font-heading text-[9px] font-black uppercase leading-none tracking-[0.2em] text-white md:text-[10px]">
+                <span className="mt-1.5 font-logo text-[10px] uppercase leading-none tracking-[0.14em] text-white md:text-[11px]">
                   LEARNING <span className="text-yellow">HUB</span>
                   <span className="text-yellow">.</span>
                 </span>

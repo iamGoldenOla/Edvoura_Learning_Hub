@@ -228,11 +228,14 @@ function createSignTexture(title: string, subtitle: string, bg: string, fg = '#F
     const maxTextWidth = 464;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 26px "Syne", "Segoe UI", system-ui, sans-serif';
+    const isEdvouraBrand = /EDVOURA/i.test(title);
+    const titleFontFamily = isEdvouraBrand ? '"Baseball Club Solid", "Archivo", sans-serif' : '"Archivo", system-ui, sans-serif';
+    const titleWeight = isEdvouraBrand ? '400' : '700';
+    ctx.font = `${titleWeight} 26px ${titleFontFamily}`;
     const measuredTitle = ctx.measureText(title).width || 1;
     if (measuredTitle > maxTextWidth) {
       const scaled = Math.max(15, Math.floor((26 * maxTextWidth) / measuredTitle));
-      ctx.font = `800 ${scaled}px "Syne", "Segoe UI", system-ui, sans-serif`;
+      ctx.font = `${titleWeight} ${scaled}px ${titleFontFamily}`;
     }
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -240,11 +243,11 @@ function createSignTexture(title: string, subtitle: string, bg: string, fg = '#F
     ctx.fillStyle = fg;
     ctx.fillText(title, 256, 47);
 
-    ctx.font = '700 13px "DM Sans", system-ui, sans-serif';
+    ctx.font = '700 13px "Archivo", system-ui, sans-serif';
     const measuredSub = ctx.measureText(subtitle).width || 1;
     if (measuredSub > maxTextWidth) {
       const scaledSub = Math.max(10, Math.floor((13 * maxTextWidth) / measuredSub));
-      ctx.font = `700 ${scaledSub}px "DM Sans", system-ui, sans-serif`;
+      ctx.font = `700 ${scaledSub}px "Archivo", system-ui, sans-serif`;
     }
     ctx.fillStyle = '#E8C563';
     ctx.fillText(subtitle, 256, 79);

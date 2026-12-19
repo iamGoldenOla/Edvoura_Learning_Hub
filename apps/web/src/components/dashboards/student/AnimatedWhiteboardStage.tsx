@@ -239,7 +239,7 @@ export default function AnimatedWhiteboardStage({
             {/* Cobalt Blue Handwritten Heading */}
             <h2
               className="text-lg sm:text-2xl font-black text-blue-700 tracking-tight underline decoration-blue-300/80 decoration-2 underline-offset-4"
-              style={{ fontFamily: '"Comic Sans MS", "Trebuchet MS", cursive, sans-serif' }}
+              style={{ fontFamily: "var(--font-archivo), 'Archivo', sans-serif" }}
             >
               {shownTitle}
               {writingTitle && <MarkerNib />}
@@ -250,7 +250,7 @@ export default function AnimatedWhiteboardStage({
               <div className="rounded-xl bg-amber-100/75 border-l-4 border-rose-500 px-3 py-2 transition-all duration-300">
                 <p
                   className="text-xs sm:text-sm font-extrabold text-rose-700 leading-snug"
-                  style={{ fontFamily: '"Comic Sans MS", "Trebuchet MS", cursive, sans-serif' }}
+                  style={{ fontFamily: "var(--font-archivo), 'Archivo', sans-serif" }}
                 >
                   {shownCore}
                   {writingCore && <MarkerNib />}

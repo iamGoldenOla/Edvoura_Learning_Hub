@@ -19,7 +19,7 @@ export default function SchoolGatesIntro({
   sceneReady,
   onRevealStart,
 }: SchoolGatesIntroProps) {
-  const [typedOne, setTypedOne] = useState(LINE_ONE.slice(0, 1));
+  const [typedOne, setTypedOne] = useState(reducedMotion ? LINE_ONE : LINE_ONE.slice(0, 1));
   const [typedTwo, setTypedTwo] = useState(reducedMotion ? LINE_TWO : '');
   const [typingDone, setTypingDone] = useState(reducedMotion);
   const [opening, setOpening] = useState(false);
@@ -38,16 +38,12 @@ export default function SchoolGatesIntro({
 
   useEffect(() => {
     if (reducedMotion) {
-      setTypedOne(LINE_ONE);
-      setTypedTwo(LINE_TWO);
-      setTypingDone(true);
       return;
     }
 
     let i1 = 1;
     let i2 = 0;
     let timer2: number | undefined;
-    setTypedOne(LINE_ONE.slice(0, 1));
 
     const timer1 = window.setInterval(() => {
       i1 += 1;
@@ -188,14 +184,14 @@ export default function SchoolGatesIntro({
           {/* Solid Edvoura Logo Crest & Wordmark */}
           <div className="inline-flex items-center gap-3.5 mb-5 animate-fade-up">
             <div className="relative h-12 w-12 shrink-0 flex items-center justify-center rounded-xl border-[3px] border-[#0A1628] bg-[#F5C518]">
-              <span className="font-heading text-2xl font-black text-[#0A1628] leading-none">E</span>
+              <span className="font-logo text-2xl text-[#0A1628] leading-none">E</span>
               <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
             <div className="text-left">
-              <span className="block font-heading text-xl sm:text-2xl font-black tracking-[-0.04em] uppercase text-[#0A1628] leading-none">
+              <span className="block font-logo text-2xl sm:text-[1.75rem] uppercase text-[#0A1628] leading-none">
                 EDVOURA
               </span>
-              <span className="block font-heading text-[9px] font-black tracking-[0.18em] uppercase text-[#0A1628] mt-1">
+              <span className="block font-logo text-[10px] tracking-[0.14em] uppercase text-[#0A1628] mt-1">
                 LEARNING <span className="text-[#D97706]">HUB</span>.
               </span>
             </div>

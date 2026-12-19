@@ -109,7 +109,7 @@ export default function GameLayout({ title, icon, children, score, showTimer = f
               color: '#94a3b8'
             }}>
               <Clock size={14} />
-              <span style={{ fontFamily: 'monospace', fontSize: '13px', fontWeight: 700, color: 'white' }}>
+              <span style={{ fontFamily: "var(--font-archivo), 'Archivo', sans-serif", fontSize: '13px', fontWeight: 700, color: 'white' }}>
                 {formatTime(elapsed)}
               </span>
             </div>

@@ -192,7 +192,7 @@ export default function BrandedWorksheetSheet({
       {/* TWINKL-STYLE EDVOURA BRANDED HEADER BANNER */}
       <div className="bg-[#0A1628] px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-white">
         <div className="flex items-center gap-2">
-          <span className="rounded-md bg-yellow px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-dark">
+          <span className="rounded-md bg-yellow px-2.5 py-0.5 font-logo text-xs uppercase tracking-wider text-dark">
             EDVOURA LEARNING HUB
           </span>
           <span className="text-[11px] font-bold text-sky-200">

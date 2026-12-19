@@ -253,13 +253,13 @@ function SignupPageContent() {
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-3">
             <div className="w-10 h-10 bg-[#F5C518] rounded-xl border-2 border-[#0A1628] flex items-center justify-center">
-              <span className="text-[#0A1628] font-heading font-black text-xl leading-none">E</span>
+              <span className="text-[#0A1628] font-logo text-xl leading-none">E</span>
             </div>
             <div>
-              <span className="block text-white font-heading font-black text-lg tracking-tight leading-none">
+              <span className="block text-white font-logo text-xl leading-none">
                 EDVOURA
               </span>
-              <span className="block text-[9px] font-heading font-black uppercase tracking-[0.18em] text-[#F5C518] mt-1">
+              <span className="block text-[10px] font-logo uppercase tracking-[0.14em] text-[#F5C518] mt-1">
                 LEARNING HUB.
               </span>
             </div>
@@ -306,13 +306,13 @@ function SignupPageContent() {
           <div className="lg:hidden flex items-center justify-between gap-3 mb-8">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <div className="w-9 h-9 bg-[#F5C518] rounded-lg border-2 border-[#0A1628] flex items-center justify-center">
-                <span className="text-[#0A1628] font-heading font-black text-lg leading-none">E</span>
+                <span className="text-[#0A1628] font-logo text-lg leading-none">E</span>
               </div>
               <div>
-                <span className="block text-[#0A1628] font-heading font-black text-base tracking-tight leading-none">
+                <span className="block text-[#0A1628] font-logo text-lg leading-none">
                   EDVOURA
                 </span>
-                <span className="block text-[8px] font-heading font-black uppercase tracking-[0.16em] text-[#D97706] mt-0.5">
+                <span className="block text-[9px] font-logo uppercase tracking-[0.14em] text-[#D97706] mt-0.5">
                   LEARNING HUB.
                 </span>
               </div>
@@ -912,15 +912,15 @@ function SignupPageContent() {
                       <p className="text-xs text-grey">Specifies which lesson notes & curriculum subjects you have authorization to manage.</p>
                       
                       <div className="grid grid-cols-3 gap-2">
-                        {[
+                        {([
                           { id: 'class_teacher', label: 'Class Teacher', desc: 'Grade Level Only' },
                           { id: 'subject_teacher', label: 'Subject Teacher', desc: 'Specific Subjects' },
                           { id: 'both', label: 'Both Roles', desc: 'Grade & Subject' },
-                        ].map((item) => (
+                        ] as const).map((item) => (
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => setTutorType(item.id as any)}
+                            onClick={() => setTutorType(item.id)}
                             className={`p-2.5 rounded-lg border text-center transition-all ${
                               tutorType === item.id
                                 ? 'border-yellow bg-yellow font-bold text-navy shadow-sm'

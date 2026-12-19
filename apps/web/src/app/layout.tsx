@@ -1,32 +1,28 @@
 import type { Metadata } from "next";
-import { Syne, DM_Sans, Geist_Mono, Newsreader } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import FloatingQuickChat from "@/components/marketing/FloatingQuickChat";
 import { OfflineStatusIndicator } from "@/components/offline/OfflineStatusIndicator";
 
-const syne = Syne({
-  variable: "--font-syne",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const baseballClubLogo = localFont({
+  src: "../fonts/BaseballClubSolid.otf",
+  variable: "--font-logo",
+  weight: "400",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const archivoBold = localFont({
+  src: [
+    { path: "../fonts/Archivo-Bold.ttf", weight: "400", style: "normal" },
+    { path: "../fonts/Archivo-Bold.ttf", weight: "500", style: "normal" },
+    { path: "../fonts/Archivo-Bold.ttf", weight: "600", style: "normal" },
+    { path: "../fonts/Archivo-Bold.ttf", weight: "700", style: "normal" },
+    { path: "../fonts/Archivo-Bold.ttf", weight: "800", style: "normal" },
+    { path: "../fonts/Archivo-Bold.ttf", weight: "900", style: "normal" },
+    { path: "../fonts/Archivo-BoldItalic.ttf", weight: "700", style: "italic" },
+  ],
+  variable: "--font-archivo",
   display: "swap",
-});
-
-const newsreader = Newsreader({
-  variable: "--font-editorial",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
 });
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://edvouralearninghub.com";
@@ -238,7 +234,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${syne.variable} ${dmSans.variable} ${newsreader.variable} ${geistMono.variable} h-full`}
+      className={`${baseballClubLogo.variable} ${archivoBold.variable} h-full`}
       data-scroll-behavior="smooth"
     >
       <head>

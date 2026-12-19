@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Baseball Club Solid';
+  src: url('/fonts/BaseballClubSolid.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-Bold.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   /* Primary Navy Scale */
   --color-navy: #0A1628;
@@ -31,11 +47,12 @@
   --color-edvoura-gold-light: #FFD84D;
 
   /* Fonts */
-  --font-heading: var(--font-syne);
-  --font-editorial: var(--font-editorial);
-  --font-body: var(--font-dm-sans);
-  --font-sans: var(--font-dm-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-logo: var(--font-logo), 'Baseball Club Solid', sans-serif;
+  --font-heading: var(--font-archivo), 'Archivo', sans-serif;
+  --font-editorial: var(--font-archivo), 'Archivo', sans-serif;
+  --font-body: var(--font-archivo), 'Archivo', sans-serif;
+  --font-sans: var(--font-archivo), 'Archivo', sans-serif;
+  --font-mono: var(--font-archivo), 'Archivo', sans-serif;
 }
 
 /* Smooth scrolling */
@@ -66,7 +83,8 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-family: var(--font-archivo), 'Archivo', sans-serif;
+  font-weight: 700;
   overflow-x: clip;
   @apply antialiased;
 }
@@ -75,10 +93,23 @@ body[data-mobile-menu='open'] {
   overflow: hidden;
 }
 
-/* Headings use Syne */
+/* All headings & interactive text use Archivo Bold */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading, 'Syne', sans-serif);
+  font-family: var(--font-archivo), 'Archivo', sans-serif;
+  font-weight: 700;
   line-height: 1.35;
+}
+
+input, textarea, select, button {
+  font-family: inherit;
+}
+
+/* Edvoura brand logo wordmark uses Baseball Club Solid */
+.font-logo {
+  font-family: var(--font-logo), 'Baseball Club Solid', sans-serif !important;
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0.03em;
 }
 
 /* Custom scrollbar */
@@ -333,7 +364,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .campus-title-3d {
-  font-family: var(--font-heading, 'Syne', sans-serif);
+  font-family: var(--font-archivo), 'Archivo', sans-serif;
   letter-spacing: -0.025em;
   text-shadow:
     0 2px 0 rgba(6, 14, 28, 0.62),
