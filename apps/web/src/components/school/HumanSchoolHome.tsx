@@ -293,9 +293,9 @@ export default function HumanSchoolHome() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Stage 1: Explorer Band */}
             <CinematicReveal preset="flip-up" delayMs={0} className="flex">
-            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col w-full">
-              <div className="h-2 bg-[#0EA5E9] border-b-2 border-[#0A1628]" />
-              <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
+            <div className="rounded-3xl border border-[#0A1628]/12 bg-white/90 backdrop-blur-md shadow-[0_14px_34px_rgba(10,22,40,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_44px_rgba(14,165,233,0.14)] transition-all duration-300 overflow-hidden flex flex-col w-full">
+              <div className="h-1.5 bg-gradient-to-r from-[#38BDF8] to-[#0284C7]" />
+              <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#0A1628]/10 bg-white">
                 <img
                   src="/images/teddy.png"
                   alt="Explorer Band friendly teddy bear mascot and learning blocks"
@@ -304,7 +304,7 @@ export default function HumanSchoolHome() {
               </div>
               <div className="p-6 flex-1 flex flex-col justify-between gap-5">
                 <div>
-                  <span className="inline-block px-3 py-1 rounded-full bg-[#0EA5E9] text-white border-2 border-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+                  <span className="glass-pill-sky inline-flex items-center px-3.5 py-1.5 rounded-full font-heading font-black text-[10px] leading-none uppercase tracking-wider mb-3">
                     Grades 1–3 · Explorer Band
                   </span>
                   <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-[#0A1628] mb-2">
@@ -329,9 +329,9 @@ export default function HumanSchoolHome() {
 
                 <Link
                   href="/signup?role=parent"
-                  className="inline-flex items-center gap-2 font-heading font-black text-xs uppercase tracking-wider text-[#0A1628] hover:text-[#0EA5E9] transition-colors pt-2"
+                  className="glass-pill-sky self-start inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider mt-1"
                 >
-                  Start Explorer Track <ArrowRight className="w-4 h-4" />
+                  Start Explorer Track <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
               </div>
             </div>
@@ -339,9 +339,9 @@ export default function HumanSchoolHome() {
 
             {/* Stage 2: Builder Band */}
             <CinematicReveal preset="flip-up" delayMs={140} className="flex">
-            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col w-full">
-              <div className="h-2 bg-[#22C55E] border-b-2 border-[#0A1628]" />
-              <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
+            <div className="rounded-3xl border border-[#0A1628]/12 bg-white/90 backdrop-blur-md shadow-[0_14px_34px_rgba(10,22,40,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_44px_rgba(16,185,129,0.14)] transition-all duration-300 overflow-hidden flex flex-col w-full">
+              <div className="h-1.5 bg-gradient-to-r from-[#34D399] to-[#059669]" />
+              <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#0A1628]/10 bg-white">
                 <img
                   src="/images/client_china.png"
                   alt="Intermediate Builder Band learner studying online"
@@ -350,7 +350,7 @@ export default function HumanSchoolHome() {
               </div>
               <div className="p-6 flex-1 flex flex-col justify-between gap-5">
                 <div>
-                  <span className="inline-block px-3 py-1 rounded-full bg-[#22C55E] text-white border-2 border-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+                  <span className="glass-pill-emerald inline-flex items-center px-3.5 py-1.5 rounded-full font-heading font-black text-[10px] leading-none uppercase tracking-wider mb-3">
                     Grades 4–6 · Builder Band
                   </span>
                   <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-[#0A1628] mb-2">
@@ -375,9 +375,9 @@ export default function HumanSchoolHome() {
 
                 <Link
                   href="/signup?role=parent"
-                  className="inline-flex items-center gap-2 font-heading font-black text-xs uppercase tracking-wider text-[#0A1628] hover:text-[#16A34A] transition-colors pt-2"
+                  className="glass-pill-emerald self-start inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider mt-1"
                 >
-                  Start Builder Track <ArrowRight className="w-4 h-4" />
+                  Start Builder Track <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
               </div>
             </div>
@@ -385,9 +385,9 @@ export default function HumanSchoolHome() {
 
             {/* Stage 3: Achiever Band & Exam Prep */}
             <CinematicReveal preset="flip-up" delayMs={280} className="flex">
-            <div className="rounded-3xl border-[3px] border-[#0A1628] bg-[#FAF7F0] overflow-hidden flex flex-col w-full">
-              <div className="h-2 bg-[#F5C518] border-b-2 border-[#0A1628]" />
-              <div className="aspect-[16/10] w-full overflow-hidden border-b-[3px] border-[#0A1628] bg-white">
+            <div className="rounded-3xl border border-[#0A1628]/12 bg-white/90 backdrop-blur-md shadow-[0_14px_34px_rgba(10,22,40,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_44px_rgba(29,78,216,0.14)] transition-all duration-300 overflow-hidden flex flex-col w-full">
+              <div className="h-1.5 bg-gradient-to-r from-[#3B82F6] to-[#1E3A8A]" />
+              <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#0A1628]/10 bg-white">
                 <img
                   src="/images/hero_student.png"
                   alt="Senior school scholar preparing for exams"
@@ -396,7 +396,7 @@ export default function HumanSchoolHome() {
               </div>
               <div className="p-6 flex-1 flex flex-col justify-between gap-5">
                 <div>
-                  <span className="inline-block px-3 py-1 rounded-full bg-[#F5C518] text-[#0A1628] border-2 border-[#0A1628] font-heading font-black text-[10px] uppercase tracking-wider mb-3">
+                  <span className="glass-pill-btn-navy inline-flex items-center px-3.5 py-1.5 rounded-full font-heading font-black text-[10px] leading-none uppercase tracking-wider mb-3">
                     Grades 7–12 · Achiever &amp; Exam Prep
                   </span>
                   <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-[#0A1628] mb-2">
@@ -412,7 +412,7 @@ export default function HumanSchoolHome() {
                       'Live Tutor Meet links & school Assembly Hall',
                     ].map((feature) => (
                       <li key={feature} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
                         <span>{feature}</span>
                       </li>
                     ))}
@@ -421,9 +421,9 @@ export default function HumanSchoolHome() {
 
                 <Link
                   href="/signup"
-                  className="inline-flex items-center gap-2 font-heading font-black text-xs uppercase tracking-wider text-[#0A1628] hover:text-[#B8860B] transition-colors pt-2"
+                  className="glass-pill-btn-navy self-start inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-heading font-black text-xs leading-none uppercase tracking-wider mt-1"
                 >
-                  Choose Exam or Study Track <ArrowRight className="w-4 h-4" />
+                  Choose Exam or Study Track <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
               </div>
             </div>
@@ -641,11 +641,15 @@ export default function HumanSchoolHome() {
       </section>
 
       {/* ===== SAMPLE FAMILY STORIES ===== */}
-      <section className="py-20 px-3 sm:px-6 lg:px-8 bg-white border-b-4 border-[#0A1628] overflow-hidden">
-        <div className="w-full">
+      <section className="relative py-20 px-3 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-[#F4F8FF] to-white border-b-4 border-[#0A1628] overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-[780px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.12),transparent_65%)]"
+        />
+        <div className="relative w-full">
           <CinematicReveal preset="lift">
             <div className="text-center mb-14">
-              <span className="inline-block text-[10px] font-heading font-black uppercase tracking-[0.16em] px-3 py-1 rounded-full border border-[#0A1628]/25 bg-[#FAF7F0] text-[#0A1628]/70 mb-3">
+              <span className="glass-pill-btn-light inline-flex items-center text-[10px] font-heading font-black uppercase tracking-[0.16em] px-4 py-1.5 rounded-full mb-3">
                 Sample Testimonials
               </span>
               <h2 className="font-heading font-black text-[#0A1628] text-4xl sm:text-5xl mb-3">
@@ -657,65 +661,89 @@ export default function HumanSchoolHome() {
             </div>
           </CinematicReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {SAMPLE_STORIES.map((client, idx) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+            {SAMPLE_STORIES.map((client, idx) => {
+              const accentBars = [
+                'from-[#0EA5E9] via-[#38BDF8] to-[#1D4ED8]',
+                'from-[#10B981] via-[#34D399] to-[#059669]',
+                'from-[#2563EB] via-[#3B82F6] to-[#1E3A8A]',
+              ];
+              return (
               <CinematicReveal key={client.name} preset="zoom" delayMs={idx * 130} className="flex">
               <div
-                className="bg-[#FAF7F0] border-[3px] border-[#0A1628] rounded-3xl p-7 shadow-[8px_8px_0px_#0A1628] flex flex-col justify-between w-full"
+                className="group relative bg-white/85 backdrop-blur-md border border-[#0A1628]/12 rounded-3xl shadow-[0_14px_34px_rgba(10,22,40,0.08),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:-translate-y-1.5 hover:shadow-[0_22px_46px_rgba(29,78,216,0.14)] transition-all duration-300 flex flex-col justify-between w-full overflow-hidden"
               >
-                <div>
-                  <div className="flex gap-1 mb-5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="w-4 h-4 fill-[#F5C518] text-[#0A1628]" />
-                    ))}
-                  </div>
-                  <p className="text-[#0A1628] text-base font-bold italic leading-relaxed mb-6">
-                    &ldquo;{client.quote}&rdquo;
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3.5 border-t-2 border-[#0A1628]/10 pt-5">
-                  <img
-                    src={client.img}
-                    alt={client.name}
-                    className="w-14 h-14 rounded-2xl border-2 border-[#0A1628] object-cover object-[50%_20%] shrink-0 bg-white"
-                  />
+                <div className={`h-1.5 w-full bg-gradient-to-r ${accentBars[idx % accentBars.length]}`} />
+                <div className="p-7 flex-1 flex flex-col justify-between">
                   <div>
-                    <p className="font-heading font-black text-[#0A1628] text-base">{client.name}</p>
-                    <p className="text-[#0A1628]/70 text-xs font-bold">{client.role}</p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Globe className="w-3 h-3 text-[#0A1628]/50" />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-[#0A1628] bg-white px-2 py-0.5 rounded border border-[#0A1628]/15">
-                        {client.location}
-                      </span>
+                    <div className="flex items-center justify-between gap-2 mb-5">
+                      <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#0A1628]/10 shadow-xs">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                        ))}
+                      </div>
+                      <span className="font-heading text-3xl leading-none text-[#1D4ED8]/20 select-none">&ldquo;</span>
+                    </div>
+                    <p className="text-[#0A1628]/90 text-[15px] sm:text-base font-semibold leading-relaxed mb-6">
+                      &ldquo;{client.quote}&rdquo;
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3.5 border-t border-[#0A1628]/10 pt-5">
+                    <img
+                      src={client.img}
+                      alt={client.name}
+                      className="w-14 h-14 rounded-2xl border border-[#0A1628]/15 object-cover object-[50%_20%] shrink-0 bg-white shadow-sm"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-heading font-black text-[#0A1628] text-base truncate">{client.name}</p>
+                      <p className="text-[#0A1628]/65 text-xs font-bold">{client.role}</p>
+                      <div className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#1D4ED8]/15">
+                        <Globe className="w-3 h-3 text-[#1D4ED8]" />
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#0A1628]">
+                          {client.location}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
               </CinematicReveal>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* ===== LATEST INSIGHTS (BLOG PREVIEW) ===== */}
-      <section className="bg-[#F5C518] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] overflow-hidden">
-        <div className="w-full">
+      <section className="relative bg-gradient-to-br from-[#FFFDF8] via-[#FBF4DE] to-[#EEF5FF] py-20 px-3 sm:px-6 lg:px-8 border-b-4 border-[#0A1628] overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(245,197,24,0.22),transparent_70%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.14),transparent_70%)]"
+        />
+        <div className="relative w-full">
           <CinematicReveal preset="lift">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div>
+              <span className="inline-flex items-center text-[10px] font-heading font-black uppercase tracking-[0.16em] px-3.5 py-1 rounded-full border border-[#0A1628]/15 bg-white/75 backdrop-blur-sm text-[#0A1628]/75 mb-2.5">
+                Editorial &amp; Pedagogy
+              </span>
               <h2 className="font-heading font-black text-[#0A1628] text-4xl sm:text-5xl mb-2">
                 Latest Insights
               </h2>
-              <p className="text-[#0A1628]/85 text-base sm:text-lg font-bold max-w-xl">
+              <p className="text-[#0A1628]/75 text-base sm:text-lg font-bold max-w-xl">
                 Deep dives into structured pedagogy, study habits, and global education.
               </p>
             </div>
             <Link
               href="/blog"
-              className="glass-pill-btn-light font-heading font-black px-5 py-2.5 rounded-full inline-flex items-center gap-2 self-start md:self-auto text-sm leading-none"
+              className="glass-pill-btn-navy font-heading font-black px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-2 self-start md:self-auto text-sm leading-none"
             >
-              Visit Blog <ArrowRight className="w-4 h-4" />
+              Visit Blog <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
           </div>
           </CinematicReveal>
@@ -738,23 +766,23 @@ export default function HumanSchoolHome() {
               <CinematicReveal key={post.title} preset={idx === 0 ? 'slide-left' : 'slide-right'} delayMs={idx * 120} className="flex">
               <Link
                 href="/blog"
-                className="group rounded-3xl border-[3px] border-[#0A1628] bg-white p-5 shadow-[8px_8px_0px_#0A1628] hover:-translate-y-1 transition-all flex flex-col w-full"
+                className="group rounded-3xl border border-[#0A1628]/15 bg-white/90 backdrop-blur-md p-5 shadow-[0_14px_34px_rgba(10,22,40,0.08)] hover:-translate-y-1.5 hover:shadow-[0_22px_44px_rgba(29,78,216,0.14)] transition-all duration-300 flex flex-col w-full"
               >
-                <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border-2 border-[#0A1628] mb-5">
+                <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border border-[#0A1628]/15 mb-5">
                   <img
                     src={post.img}
                     alt={post.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <span className="inline-block bg-[#FAF7F0] border-2 border-[#0A1628] text-[#0A1628] text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-lg mb-3 self-start">
+                <span className="inline-block bg-[#EFF6FF] border border-[#1D4ED8]/20 text-[#0A1628] text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full mb-3 self-start">
                   {post.date}
                 </span>
                 <h3 className="font-heading font-black text-[#0A1628] text-2xl mb-2 group-hover:text-blue-700 transition-colors">
                   {post.title}
                 </h3>
                 <p className="text-[#0A1628]/75 font-semibold text-sm mb-4 flex-1">{post.excerpt}</p>
-                <span className="inline-flex items-center gap-2 text-[#0A1628] font-heading font-black text-xs uppercase tracking-wider">
+                <span className="inline-flex items-center gap-2 text-[#1D4ED8] font-heading font-black text-xs uppercase tracking-wider">
                   Read Articles <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </span>
               </Link>
